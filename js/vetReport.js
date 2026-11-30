@@ -40,7 +40,7 @@ function openVetOfficeInfoModal() {
   document.getElementById('voi-bank-name').value = o.bankName || '';
   document.getElementById('voi-bank-account').value = o.bankAccount || '';
   document.getElementById('voi-travel-fee').value = o.travelFeePerVisit ?? 20000;
-  document.getElementById('voi-activity-allowance').value = o.monthlyActivityAllowance ?? '';
+  document.getElementById('voi-activity-allowance').value = VET_ACTIVITY_ALLOWANCE.toLocaleString(); // 고정 금액(읽기 전용)
   openModal('modal-vet-office-info');
 }
 
@@ -52,7 +52,7 @@ async function saveVetOfficeInfo() {
     address: val('voi-address'), residentNo: val('voi-resident-no'),
     bankName: val('voi-bank-name'), bankAccount: val('voi-bank-account'),
     travelFeePerVisit: numVal('voi-travel-fee') ?? 20000,
-    monthlyActivityAllowance: numVal('voi-activity-allowance'),
+    monthlyActivityAllowance: VET_ACTIVITY_ALLOWANCE,
   };
   try {
     if (vetOfficeInfo().id != null) await updateRow('vetOfficeInfo', true, data);
@@ -594,6 +594,10 @@ async function printVetWorkReport() {
 }
 
 // ─── 여비청구서 / 활동수당 청구서 ───────────────────────────────────────────
+// 활동수당은 매달 1,300,000원으로 고정(사용자 요청). 사무실 정보의 「월 활동수당」 값과 상관없이 이 금액을 쓰고,
+// 그 입력칸은 읽기 전용으로 이 금액만 보여준다(저장할 때도 이 금액으로 맞춰 DB 값이 따로 놀지 않게).
+const VET_ACTIVITY_ALLOWANCE = 1300000;
+
 function renderVetInvoiceSummary() {
   const monthEl = document.getElementById('vetinvoice-month');
   if (!monthEl.value) monthEl.value = vetDefaultYm();
@@ -602,7 +606,7 @@ function renderVetInvoiceSummary() {
   const travelFee = count * (o.travelFeePerVisit || 20000);
   document.getElementById('vetinvoice-summary').textContent =
     `${vetMonthLabel(monthEl.value)} 방문 ${count}건 · 여비 ${travelFee.toLocaleString()}원 (건당 ${(o.travelFeePerVisit || 20000).toLocaleString()}원)` +
-    (o.monthlyActivityAllowance ? ` · 활동수당 ${Number(o.monthlyActivityAllowance).toLocaleString()}원` : ' · 활동수당 금액이 사무실 정보에 없습니다') +
+    ` · 활동수당 ${VET_ACTIVITY_ALLOWANCE.toLocaleString()}원(고정)` +
     (o.vetName && o.residentNo && o.bankAccount ? '' : ' · ⚠️ 성명·주민등록번호·계좌번호가 사무실 정보에 없습니다(상단 ⚙️ 사무실 정보에서 입력)');
 }
 
@@ -635,7 +639,7 @@ function buildVetInvoiceHtml(kind, ym) {
   const { count } = vetMonthStats(ym);
   const isTravel = kind === 'travel';
   const widths = VI_COL_CHARS[kind].map(c => Math.round(c * 7));
-  const amount = isTravel ? count * (o.travelFeePerVisit || 20000) : (o.monthlyActivityAllowance || 0);
+  const amount = isTravel ? count * (o.travelFeePerVisit || 20000) : VET_ACTIVITY_ALLOWANCE;
   const month = Number(ym.split('-')[1]);
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
   const spaced = (o.vetName || '').split('').join('&nbsp;&nbsp;');
