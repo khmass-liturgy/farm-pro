@@ -670,7 +670,7 @@
           </div>
         </div>
         <p class="text-muted" id="vetinvoice-summary"></p>
-        <p class="text-muted mt-16">서식은 첨부하신 청구서.xlsx(청구서(여비)·청구서 (활동수당))와 같은 배치입니다. 월만 고르면 월 문구와 월말 날짜가 바뀌고, 여비는 그달 방문 건수 × 건당 여비로 자동 계산됩니다. 금액·계좌·주민등록번호 등은 상단 "⚙️ 사무실 정보"에서 관리합니다.</p>
+        <p class="text-muted mt-16">서식은 첨부하신 청구서.xlsx(청구서(여비)·청구서 (활동수당))와 같은 배치입니다. 월만 고르면 월 문구와 월말 날짜가 바뀌고, 여비는 그달 근무일수(방문한 날짜 수, 하루 여러 건은 1일) × 1일 여비(20,000원)로 자동 계산되고, 활동수당은 1,300,000원 고정입니다. 금액·계좌·주민등록번호 등은 상단 "⚙️ 사무실 정보"에서 관리합니다.</p>
       </div>
     </div>
 
@@ -2063,7 +2063,7 @@
       <div class="form-group"><label>계좌번호</label><input id="voi-bank-account"></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>건당 여비(원)</label><input id="voi-travel-fee" type="number" min="0" placeholder="20000"></div>
+      <div class="form-group"><label>1일 여비(원)</label><input id="voi-travel-fee" type="number" min="0" placeholder="20000"></div>
       <div class="form-group"><label>월 활동수당(원) <span class="text-muted" style="font-weight:400">— 고정</span></label><input id="voi-activity-allowance" readonly title="활동수당 청구서 금액은 1,300,000원으로 고정되어 있습니다" style="background:var(--bg);color:var(--text-secondary)"></div>
     </div>
     <div class="modal-footer">
@@ -2224,7 +2224,7 @@
 <script src="js/movePermitBulk.js?v=20261030g"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
 <script src="js/necropsyReport.js?v=20261116a"></script>
-<script src="js/vetReport.js?v=20261130a"></script>
+<script src="js/vetReport.js?v=20261130b"></script>
 <script src="js/clinicalAssessment.js?v=20261015a"></script>
 <script src="js/rodentControl.js?v=20261015a"></script>
 <script src="js/schedule.js?v=20261110b"></script>
