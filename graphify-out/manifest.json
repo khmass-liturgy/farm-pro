@@ -193,9 +193,9 @@
     "semantic_hash": ""
   },
   "js/vetReport.js": {
-    "mtime": 1796022692.3008566,
-    "seen": 1796022711.3668528,
-    "ast_hash": "c582c7b8f4333fcafa0484c701119d06",
+    "mtime": 1796022918.2562253,
+    "seen": 1796022937.0038602,
+    "ast_hash": "ef5d6dae1a14487740ab6827e9613fbb",
     "semantic_hash": ""
   },
   "scripts/send_daily_age.py": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796022692.3032362,
-    "seen": 1796022711.3670547,
-    "ast_hash": "d0940e31748edd6713039451b550a5f0",
+    "mtime": 1796022905.6657617,
+    "seen": 1796022937.0042496,
+    "ast_hash": "2135567730bdef2388fa5f8515590914",
     "semantic_hash": ""
   },
   "kakao-view.html": {

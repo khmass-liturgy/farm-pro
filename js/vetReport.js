@@ -31,6 +31,30 @@ function vetMonthStats(ym) {
   return { list, count: list.length, days, scaleSum: list.reduce((s, e) => s + (Number(e.scale) || 0), 0) };
 }
 
+// 근무상황보고서의 예찰 농가수·비고(수수)용 — 입력대장의 그달 기록을 "농가 단위"로 묶어 센다.
+// 같은 농가를 여러 번 방문해도 농가수 1, 사육두수도 한 번만 더한다(그 농가의 가장 최근 방문 기록의 두수).
+// 농가 구분: 농장을 골라 넣은 기록은 farmId, 엑셀로 올려 farmId가 없는 기록은 농장명·농장주·주소로 묶는다.
+// 기록에 사육두수가 비어 있으면 농장 등록/관리의 입추수수로 대신하고(fromFarm), 그것도 없으면 missing으로 센다.
+function vetMonthFarmStats(ym) {
+  const byFarm = new Map();
+  vetEntriesForYm(ym).forEach(e => {   // 방문일 오름차순 → 나중 기록이 덮어써 최근 값이 남는다
+    const key = e.farmId || `${e.farmName || ''}|${e.owner || ''}|${e.address || ''}`;
+    const prev = byFarm.get(key);
+    const scale = e.scale != null && e.scale !== '' ? Number(e.scale) : null;
+    byFarm.set(key, { farmId: e.farmId, scale: scale != null ? scale : (prev ? prev.scale : null) });
+  });
+  const farms = load('farms');
+  let scaleSum = 0, fromFarm = 0, missing = 0;
+  byFarm.forEach(f => {
+    if (f.scale != null && Number.isFinite(f.scale)) { scaleSum += f.scale; return; }
+    const reg = f.farmId ? farms.find(x => x.id === f.farmId) : null;
+    const n = reg ? Number(reg.count) : NaN;
+    if (reg && reg.count != null && reg.count !== '' && Number.isFinite(n)) { scaleSum += n; fromFarm++; }
+    else missing++;
+  });
+  return { farms: byFarm.size, scaleSum, fromFarm, missing };
+}
+
 // ─── ⚙ 사무실 정보(민감정보) ─────────────────────────────────────────────────
 function openVetOfficeInfoModal() {
   const o = vetOfficeInfo();
@@ -390,7 +414,8 @@ function downloadVetEntryTemplate() {
 
 // ─── 근무상황보고서 ─────────────────────────────────────────────────────────
 // 첨부 「근무상황보고.xlsx」의 칸 배치를 그대로 옮긴 서식. 비고(수수)·예찰 횟수·예찰 농가수는 그달
-// 입력대장에서 온다(비고(수수) = 그달 방문한 농장들의 사육두수 합계, 횟수·농가수 = 방문 건수).
+// 입력대장에서 온다(예찰 횟수 = 방문 건수, 예찰 농가수 = 방문한 서로 다른 농가 수,
+// 비고(수수) = 그 농가들의 사육두수 합계 — 같은 농가는 한 번만, vetMonthFarmStats).
 // "2. 예방주사 및 채혈내역"·"3. 동물질병예찰 실적"은 이 앱에 그 수치를 따로 기록하는 화면이 없어
 // 원본과 같이 "-"로 찍는다. "4. 기타실적"의 추진실적은 원본에 적혀 있던 내용을 기본 선택지로 두고,
 // 직접 입력한 내용은 인쇄할 때 vet_office_info.work_etc_options에 저장돼 다음부터 선택지에 나온다.
@@ -417,7 +442,7 @@ const WR_ROWS = [
   [14.25,[[7,1,"1. 공수의 근무상황","","l","m",12.0,1,0]]],
   [20.1,[[3,1,"공 수 의","lrtb","c","m",10.0,0,0],[1,2,"담 당 지 역","lrtb","c","m",10.0,0,0],[2,1,"예찰내역","lrtb","c","m",10.0,0,0],[1,2,"비 고\n(수수)","lrtb","c","m",10.0,0,0]]],
   [20.1,[[1,1,"동물병원","lrtb","c","m",10.0,0,0],[1,1,"성 명","lrtb","c","m",10.0,0,0],[1,1,"면허번호","lrtb","c","m",10.0,0,0],[1,1,"예찰 횟수","lrtb","c","m",9.0,0,0],[1,1,"예찰 농가수","lrtb","c","m",10.0,0,0]]],
-  [20.1,[[1,1,"{clinic}","lrtb","c","m",10.0,0,0],[1,1,"{vet}","lrtb","c","m",10.0,0,0],[1,1,"{license}","lrtb","c","m",10.0,0,0],[1,1,"경기 파주","lrtb","c","m",10.0,0,0],[1,1,"{count}","lrtb","c","m",9.0,0,0],[1,1,"{count}","lrtb","c","m",10.0,0,0],[1,1,"{scale}","lrtb","c","m",10.0,0,0]]],
+  [20.1,[[1,1,"{clinic}","lrtb","c","m",10.0,0,0],[1,1,"{vet}","lrtb","c","m",10.0,0,0],[1,1,"{license}","lrtb","c","m",10.0,0,0],[1,1,"경기 파주","lrtb","c","m",10.0,0,0],[1,1,"{count}","lrtb","c","m",9.0,0,0],[1,1,"{farms}","lrtb","c","m",10.0,0,0],[1,1,"{scale}","lrtb","c","m",10.0,0,0]]],
   [null,[[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0]]],
   [14.25,[[5,1,"2. 예방주사 및 채혈내역","","l","m",12.0,1,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0]]],
   [20.1,[[3,1,"예 방 주 사","lrtb","c","m",10.0,0,0],[3,1,"혈 청 검 사 용 채 혈 내 역","lrtb","c","m",10.0,0,0],[1,2,"비 고","lrtb","c","m",10.0,0,0]]],
@@ -530,21 +555,25 @@ function renderVetWorkReportSummary() {
     renderVetWorkEtc(vetSavedFor(ymNow, 'work')?.meta?.etc);
     vetWorkEtcYm = ymNow;
   }
-  const { count, scaleSum } = vetMonthStats(monthEl.value);
+  const { count } = vetMonthStats(monthEl.value);
+  const fs = vetMonthFarmStats(monthEl.value);
   document.getElementById('vetwork-summary').textContent =
-    `${vetMonthLabel(monthEl.value)} 예찰 ${count}건 · 비고(수수) ${scaleSum.toLocaleString()} — 입력대장에서 가져옵니다.`;
+    `${vetMonthLabel(monthEl.value)} 예찰 ${count}건 · 예찰 농가 ${fs.farms}곳 · 비고(수수) ${fs.scaleSum.toLocaleString()}` +
+    (fs.fromFarm ? ` (사육두수 빈 기록 ${fs.fromFarm}농가는 농장 정보의 입추수수로 계산)` : '') +
+    (fs.missing ? ` · ⚠️ 사육두수 없는 농가 ${fs.missing}곳` : '') + ' — 입력대장에서 농가별로 합산합니다.';
   renderVetSavedPanel('work', ymNow);
 }
 
 function buildVetWorkReportHtml(ym, etc) {
   const S = WR_SCALE;
   const o = vetOfficeInfo();
-  const { count, scaleSum } = vetMonthStats(ym);
+  const { count } = vetMonthStats(ym);
+  const fs = vetMonthFarmStats(ym);
   const widths = WR_COL_CHARS.map(c => Math.round(c * 7 * S * WR_WIDTH_SCALE));
   const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const fill = {
     '{clinic}': o.clinicName || '대한동물병원', '{vet}': o.vetName || '최동명', '{license}': o.licenseNo || '8433',
-    '{count}': `${count} 건 방문`, '{scale}': scaleSum.toLocaleString(),
+    '{count}': `${count} 건 방문`, '{farms}': `${fs.farms} 농가`, '{scale}': fs.scaleSum.toLocaleString(),
   };
   etc.forEach((t, i) => { fill[`{etc${i}}`] = t; });
   const align = { c: 'center', l: 'left', r: 'right' };
