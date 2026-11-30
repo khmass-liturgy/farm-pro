@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-11-30)
 
 ## Corpus Check
-- 40 files · ~95,060 words
+- 40 files · ~95,091 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
 
 ## Summary
-- 831 nodes · 1547 edges · 40 communities (35 shown, 5 thin omitted)
+- 831 nodes · 1548 edges · 40 communities (35 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `83c89688`
+- Built from commit: `18298327`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -63,7 +63,7 @@
 7. `kakaoSendPrintPages()` - 11 edges
 8. `sendKakao()` - 11 edges
 9. `process_telegram_commands()` - 11 edges
-10. `renderVetSavedPanel()` - 10 edges
+10. `vetMonthStats()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
@@ -143,16 +143,16 @@ Cohesion: 0.16
 Nodes (14): collectDrugTypes(), deleteDrug(), deleteFeed(), deleteVaccine(), DRUG_TYPE_BASE, openDrugModal(), populateDrugTypeFilter(), populateDrugTypeSelect() (+6 more)
 
 ### Community 17 - "vetOfficeInfo"
-Cohesion: 0.29
-Nodes (12): buildVetWorkReportHtml(), deleteVetWorkEtcSaved(), onVetWorkEtcChange(), openVetOfficeInfoModal(), printVetWorkReport(), renderVetInvoiceSummary(), renderVetWorkEtc(), saveVetOfficeInfo() (+4 more)
+Cohesion: 0.31
+Nodes (11): deleteVetWorkEtcSaved(), onVetWorkEtcChange(), openVetOfficeInfoModal(), printVetWorkReport(), renderVetInvoiceSummary(), renderVetWorkEtc(), saveVetOfficeInfo(), saveVetWorkEtcOptions() (+3 more)
 
 ### Community 18 - "henShipment.js"
 Cohesion: 0.20
 Nodes (17): buildHenShipmentHtml(), deleteSelectedHenShipments(), editSelectedHenShipment(), HS_FIXED, hsNextDocNo(), hsSelectedIds, kakaoSendSelectedHenShipments(), onHsAppliedAtChange() (+9 more)
 
 ### Community 19 - "renderVetSavedPanel"
-Cohesion: 0.30
-Nodes (12): buildVetPatrolPageHtml(), deleteVetSaved(), printVetPatrol(), renderVetPatrolSummary(), renderVetSavedPanel(), renderVetTripSummary(), renderVetWorkReportSummary(), vetMonthFarmStats() (+4 more)
+Cohesion: 0.36
+Nodes (10): buildVetPatrolPageHtml(), deleteVetSaved(), printVetPatrol(), renderVetPatrolSummary(), renderVetSavedPanel(), renderVetWorkReportSummary(), vetMonthLabel(), vetPatrolHalves() (+2 more)
 
 ### Community 20 - "dashboard.js"
 Cohesion: 0.21
@@ -211,8 +211,8 @@ Cohesion: 0.13
 Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(), editSelectedNecropsy(), kakaoSendSelectedNecropsies(), NC_ISSUER, ncEsc(), ncExcelRange() (+24 more)
 
 ### Community 39 - "vetMonthStats"
-Cohesion: 0.38
-Nodes (7): buildVetInvoiceHtml(), buildVetTripHtml(), printVetInvoice(), printVetTrip(), vetMonthEndLabel(), vetMonthStats(), viResidentNo()
+Cohesion: 0.29
+Nodes (10): buildVetInvoiceHtml(), buildVetTripHtml(), buildVetWorkReportHtml(), printVetInvoice(), printVetTrip(), renderVetTripSummary(), vetMonthEndLabel(), vetMonthFarmStats() (+2 more)
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`

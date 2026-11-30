@@ -414,7 +414,7 @@ function downloadVetEntryTemplate() {
 
 // ─── 근무상황보고서 ─────────────────────────────────────────────────────────
 // 첨부 「근무상황보고.xlsx」의 칸 배치를 그대로 옮긴 서식. 비고(수수)·예찰 횟수·예찰 농가수는 그달
-// 입력대장에서 온다(예찰 횟수 = 예찰 농가수 = 방문한 서로 다른 농가 수,
+// 입력대장에서 온다(예찰 횟수 = 예찰 농가수 = 그달 방문일수,
 // 비고(수수) = 그 농가들의 사육두수 합계 — 같은 농가는 한 번만, vetMonthFarmStats).
 // "2. 예방주사 및 채혈내역"·"3. 동물질병예찰 실적"은 이 앱에 그 수치를 따로 기록하는 화면이 없어
 // 원본과 같이 "-"로 찍는다. "4. 기타실적"의 추진실적은 원본에 적혀 있던 내용을 기본 선택지로 두고,
@@ -555,10 +555,10 @@ function renderVetWorkReportSummary() {
     renderVetWorkEtc(vetSavedFor(ymNow, 'work')?.meta?.etc);
     vetWorkEtcYm = ymNow;
   }
-  const { count } = vetMonthStats(monthEl.value);
+  const { count, days } = vetMonthStats(monthEl.value);
   const fs = vetMonthFarmStats(monthEl.value);
   document.getElementById('vetwork-summary').textContent =
-    `${vetMonthLabel(monthEl.value)} 예찰 횟수·농가수 ${fs.farms}(방문 ${count}건) · 비고(수수) ${fs.scaleSum.toLocaleString()}` +
+    `${vetMonthLabel(monthEl.value)} 예찰 횟수·농가수 ${days}(방문일수 ${days}일, 방문 ${count}건, 서로 다른 농가 ${fs.farms}곳) · 비고(수수) ${fs.scaleSum.toLocaleString()}` +
     (fs.fromFarm ? ` (사육두수 빈 기록 ${fs.fromFarm}농가는 농장 정보의 입추수수로 계산)` : '') +
     (fs.missing ? ` · ⚠️ 사육두수 없는 농가 ${fs.missing}곳` : '') + ' — 입력대장에서 농가별로 합산합니다.';
   renderVetSavedPanel('work', ymNow);
@@ -567,13 +567,15 @@ function renderVetWorkReportSummary() {
 function buildVetWorkReportHtml(ym, etc) {
   const S = WR_SCALE;
   const o = vetOfficeInfo();
-  // 예찰 횟수와 예찰 농가수는 같은 값(방문한 농가 수)으로 찍는다 — 사용자 요청. 같은 농가를 여러 번 가도 1.
+  // 예찰 횟수와 예찰 농가수는 둘 다 그달 방문일수(입력대장에서 방문이 있었던 날짜 수 — 여비청구서의 근무일수와 같은 값)로
+  // 찍는다(사용자 요청). 서로 다른 농가 수로 하면 같은 농가를 여러 번 간 달에 방문일수보다 작게 나온다(10월 30일 → 22로 나왔던 문제).
+  const { days } = vetMonthStats(ym);
   const fs = vetMonthFarmStats(ym);
   const widths = WR_COL_CHARS.map(c => Math.round(c * 7 * S * WR_WIDTH_SCALE));
   const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const fill = {
     '{clinic}': o.clinicName || '대한동물병원', '{vet}': o.vetName || '최동명', '{license}': o.licenseNo || '8433',
-    '{count}': `${fs.farms} 건 방문`, '{farms}': `${fs.farms} 농가`, '{scale}': fs.scaleSum.toLocaleString(),
+    '{count}': `${days} 건 방문`, '{farms}': `${days} 농가`, '{scale}': fs.scaleSum.toLocaleString(),
   };
   etc.forEach((t, i) => { fill[`{etc${i}}`] = t; });
   const align = { c: 'center', l: 'left', r: 'right' };
