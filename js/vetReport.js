@@ -954,9 +954,12 @@ const VT_MIN_ROWS = 30;
 function renderVetTripSummary() {
   const monthEl = document.getElementById('vettrip-month');
   if (!monthEl.value) monthEl.value = vetDefaultYm();
-  const { count, days, scaleSum } = vetMonthStats(monthEl.value);
+  const { count, days } = vetMonthStats(monthEl.value);
+  const fs = vetMonthFarmStats(monthEl.value);
   document.getElementById('vettrip-summary').textContent =
-    `${vetMonthLabel(monthEl.value)} 출장 ${days}일(${count}건) · 총 두수 ${scaleSum.toLocaleString()} — 내용은 입력대장에서 가져옵니다.`;
+    `${vetMonthLabel(monthEl.value)} 출장 ${days}일(${count}건) · 농가 ${fs.farms}곳 · 총 두수 ${fs.scaleSum.toLocaleString()}` +
+    (fs.fromFarm ? ` (사육두수 빈 기록 ${fs.fromFarm}농가는 농장 정보의 입추수수로 계산)` : '') +
+    (fs.missing ? ` · ⚠️ 사육두수 없는 농가 ${fs.missing}곳` : '') + ' — 내용은 입력대장에서 가져옵니다(농가수·총 두수는 농가별 합산).';
   renderVetSavedPanel('trip', monthEl.value);
 }
 
@@ -964,7 +967,10 @@ function buildVetTripHtml(ym) {
   const S = VT_SCALE;
   const o = vetOfficeInfo();
   // 출장일수 = 방문한 날짜 수(여비청구서의 근무일수와 같은 값), 농가수 = 방문 건수
+  // 농가수·예찰수수·총 두수는 근무상황보고서와 같은 농가 기준(vetMonthFarmStats). 아래 출장내역 표의 합계 줄은
+  // 표에 찍힌 방문별 검진두수를 그대로 더한 값이라(표가 맞아떨어지게) 방문 기준으로 둔다.
   const { list, count, days, scaleSum } = vetMonthStats(ym);
+  const fs = vetMonthFarmStats(ym);
   const [y, m] = ym.split('-').map(Number);
   const pad = n => String(n).padStart(2, '0');
   const last = new Date(y, m, 0).getDate();
@@ -1003,10 +1009,10 @@ function buildVetTripHtml(ym) {
     tr(19.5, td(8, 1, '1. 근무상황', '', '', 11, 0, 'b')),
     tr(19.5, td(3, 1, '공수의', B, 'c') + td(1, 2, '담당지역', B, 'c') + td(2, 1, '검진,살처분,출장내역', B, 'c', 9) + td(2, 2, '비고(예찰수수)', B, 'c')),
     tr(19.5, td(2, 1, '동물병원', B, 'c') + td(1, 1, '성명/면허번호', B, 'c') + td(1, 1, '출장일수', B, 'c', 10) + td(1, 1, '농가수', B, 'c')),
-    tr(19.5, td(2, 1, clinic, B, 'c') + td(1, 1, `${vet}/${license}`, B, 'c') + td(1, 1, '파주전역', B, 'c') + td(1, 1, `${days}일`, B, 'c') + td(1, 1, count, B, 'c') + td(2, 1, num(scaleSum), B, 'c')),
+    tr(19.5, td(2, 1, clinic, B, 'c') + td(1, 1, `${vet}/${license}`, B, 'c') + td(1, 1, '파주전역', B, 'c') + td(1, 1, `${days}일`, B, 'c') + td(1, 1, fs.farms, B, 'c') + td(2, 1, num(fs.scaleSum), B, 'c')),
     tr(19.5, td(8, 1, '2. 농가별 출장내역', '', '', 11, 0, 'b')),
     tr(19.5, td(1, 1, '기간', B, 'c', 11, 1) + td(3, 1, `${monthStart} ~ ${monthEnd}`, B, 'c', 11, 1) + td(1, 1, '출장일수', B, 'c', 11, 1) + td(3, 1, days, B, 'c', 11, 1)),
-    tr(19.5, td(1, 1, '농가수', B, 'c', 11, 1) + td(3, 1, `${count} 건`, B, 'c', 11, 1) + td(1, 1, '총 두수', B, 'c', 11, 1) + td(3, 1, num(scaleSum), B, 'c', 11, 1)),
+    tr(19.5, td(1, 1, '농가수', B, 'c', 11, 1) + td(3, 1, `${fs.farms} 농가`, B, 'c', 11, 1) + td(1, 1, '총 두수', B, 'c', 11, 1) + td(3, 1, num(fs.scaleSum), B, 'c', 11, 1)),
     tr(19.5, td(8, 1, '농가검진, 살처분 출장내역', B, 'c')),
     tr(22.15, ['번호', '축주명', '지역(주소)', '축종', '품종', '출장일', '근무내용', '검진두수'].map(t => td(1, 1, t, B, 'c')).join('')),
     dataRows,

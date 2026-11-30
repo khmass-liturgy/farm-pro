@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-11-30)
 
 ## Corpus Check
-- 40 files · ~94,986 words
+- 40 files · ~95,051 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
 
 ## Summary
-- 831 nodes · 1546 edges · 40 communities (35 shown, 5 thin omitted)
+- 831 nodes · 1548 edges · 40 communities (35 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d0a5fd36`
+- Built from commit: `f339add2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,7 +35,7 @@
 - masterdata.js
 - vetOfficeInfo
 - henShipment.js
-- vetDefaultYm
+- renderVetSavedPanel
 - dashboard.js
 - sms.js
 - vetEntriesForYm
@@ -51,7 +51,7 @@
 - rxProducts.js
 - necropsyReport.js
 - reports.js
-- printVetDaily
+- vetMonthStats
 
 ## God Nodes (most connected - your core abstractions)
 1. `vetDefaultYm()` - 15 edges
@@ -96,7 +96,7 @@ Nodes (34): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), d
 
 ### Community 5 - "vetReport.js"
 Cohesion: 0.07
-Nodes (33): buildVetDiaryHtml(), editSelectedVetEntry(), onVetContentSelChange(), onVetEntryFarmChange(), openVetEntryModal(), populateVetEntryFarms(), renderVetImportPreview(), saveVetEntry() (+25 more)
+Nodes (32): buildVetDiaryHtml(), editSelectedVetEntry(), onVetContentSelChange(), onVetEntryFarmChange(), openVetEntryModal(), populateVetEntryFarms(), printSelectedVetDiary(), renderVetImportPreview() (+24 more)
 
 ### Community 6 - "medicationLog.js"
 Cohesion: 0.12
@@ -143,16 +143,16 @@ Cohesion: 0.16
 Nodes (14): collectDrugTypes(), deleteDrug(), deleteFeed(), deleteVaccine(), DRUG_TYPE_BASE, openDrugModal(), populateDrugTypeFilter(), populateDrugTypeSelect() (+6 more)
 
 ### Community 17 - "vetOfficeInfo"
-Cohesion: 0.33
-Nodes (11): buildVetWorkReportHtml(), deleteVetWorkEtcSaved(), onVetWorkEtcChange(), openVetOfficeInfoModal(), printVetWorkReport(), renderVetWorkEtc(), saveVetOfficeInfo(), saveVetWorkEtcOptions() (+3 more)
+Cohesion: 0.31
+Nodes (11): deleteVetWorkEtcSaved(), onVetWorkEtcChange(), openVetOfficeInfoModal(), printVetWorkReport(), renderVetInvoiceSummary(), renderVetWorkEtc(), saveVetOfficeInfo(), saveVetWorkEtcOptions() (+3 more)
 
 ### Community 18 - "henShipment.js"
 Cohesion: 0.20
 Nodes (17): buildHenShipmentHtml(), deleteSelectedHenShipments(), editSelectedHenShipment(), HS_FIXED, hsNextDocNo(), hsSelectedIds, kakaoSendSelectedHenShipments(), onHsAppliedAtChange() (+9 more)
 
-### Community 19 - "vetDefaultYm"
-Cohesion: 0.19
-Nodes (21): buildVetInvoiceHtml(), buildVetPatrolPageHtml(), buildVetTripHtml(), deleteVetSaved(), printSelectedVetDiary(), printVetInvoice(), printVetPatrol(), printVetTrip() (+13 more)
+### Community 19 - "renderVetSavedPanel"
+Cohesion: 0.36
+Nodes (10): buildVetPatrolPageHtml(), deleteVetSaved(), printVetPatrol(), renderVetPatrolSummary(), renderVetSavedPanel(), renderVetWorkReportSummary(), vetMonthLabel(), vetPatrolHalves() (+2 more)
 
 ### Community 20 - "dashboard.js"
 Cohesion: 0.21
@@ -163,8 +163,8 @@ Cohesion: 0.28
 Nodes (14): buildProgramSmsText(), extractFunctionErrorMessage(), fillSmsFromProgram(), invalidSmsNumbers(), openSmsModal(), parseSmsManualNumbers(), populateSmsProgramSelect(), renderSmsFarmList() (+6 more)
 
 ### Community 22 - "vetEntriesForYm"
-Cohesion: 0.19
-Nodes (13): deleteSelectedVetEntries(), renderVetDaily(), renderVetDiaryList(), renderVetEntries(), saveVetImport(), toggleVetDailySelect(), toggleVetDailySelectAll(), toggleVetDiarySelect() (+5 more)
+Cohesion: 0.15
+Nodes (19): buildVetDailyHtml(), deleteSelectedVetEntries(), printAllVetDaily(), printSelectedVetDaily(), printVetDaily(), renderVetDaily(), renderVetDiaryList(), renderVetEntries() (+11 more)
 
 ### Community 23 - "supabaseClient.js"
 Cohesion: 0.21
@@ -191,8 +191,8 @@ Cohesion: 0.36
 Nodes (8): loadVetImportSheet(), onVetEntryFile(), vetImpAddDays(), vetImpHeader(), vetImpNorm(), vetImpPeriodStart(), vetParseLedger(), vetXlDate()
 
 ### Community 29 - "saveVetPhotos"
-Cohesion: 0.43
-Nodes (8): moveVetPhoto(), onVetPhotoFiles(), openVetPhotoModal(), removeVetPhoto(), renderVetPhotoGrid(), saveVetPhotos(), vetPhotoEntry(), vetResizeImage()
+Cohesion: 0.31
+Nodes (10): moveVetPhoto(), onVetPhotoFiles(), openVetPhotoModal(), openVetSaved(), removeVetPhoto(), renderVetPhotoGrid(), saveVetPhotos(), vetPhotoEntry() (+2 more)
 
 ### Community 30 - "pbPremium.js"
 Cohesion: 0.38
@@ -210,9 +210,9 @@ Nodes (3): deleteRxProduct(), renderRxProducts(), saveRxProduct()
 Cohesion: 0.13
 Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(), editSelectedNecropsy(), kakaoSendSelectedNecropsies(), NC_ISSUER, ncEsc(), ncExcelRange() (+24 more)
 
-### Community 39 - "printVetDaily"
-Cohesion: 0.33
-Nodes (6): buildVetDailyHtml(), openVetSaved(), printAllVetDaily(), printSelectedVetDaily(), printVetDaily(), vetPhotoUrls()
+### Community 39 - "vetMonthStats"
+Cohesion: 0.29
+Nodes (10): buildVetInvoiceHtml(), buildVetTripHtml(), buildVetWorkReportHtml(), printVetInvoice(), printVetTrip(), renderVetTripSummary(), vetMonthEndLabel(), vetMonthFarmStats() (+2 more)
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
@@ -235,4 +235,4 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10634920634920635 - nodes in this community are weakly interconnected._
 - **Should `vetReport.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07058823529411765 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07308377896613191 - nodes in this community are weakly interconnected._
