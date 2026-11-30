@@ -728,7 +728,7 @@ function printVetInvoice(kind) {
 // 첨부 「예찰내역.xlsx」(시트 예찰내역1·예찰내역2)의 칸 배치를 그대로 옮긴 서식. 원본은 한 달을
 // 1~15일(상반기)·16일~말일(하반기) 두 장으로 나눠 내므로 똑같이 나눈다. 한 장은 15줄 고정이고
 // (남는 줄은 빈 칸으로 둔다), 한쪽에 15건이 넘으면 이어서 다음 장에 찍는다. 내용은 모두 일자별
-// 근무내용에서 온다 — 번호는 쪽 안에서 1부터, 축주명은 축주(농장주), 비고는 방문일(MM/DD).
+// 근무내용에서 온다 — 번호는 쪽 안에서 1부터, 축주명은 축주(농장주), 비고 칸은 비워 둔다(손으로 적을 수 있게).
 // 원본 인쇄는 "너비에 맞춤(약 77%)"이라 열 너비·줄 높이·글자 크기에 같은 배율(VP_SCALE)을 곱해 옮겼다.
 const VP_COL_CHARS = [[6, 16, 28, 14, 10, 37.57, 10], [6, 16, 28, 14, 10, 32, 10]];
 const VP_SCALE = 0.774;
@@ -767,7 +767,7 @@ function buildVetPatrolPageHtml(half, chunk, startNo) {
     return `<tr style="height:${pt(40.15)}">` + (e
       ? `<td class="vp-b vp-c">${startNo + i}</td><td class="vp-b vp-c">${esc(e.owner)}</td><td class="vp-b vp-l">${esc(e.address)}</td>` +
         `<td class="vp-b vp-c">${esc(e.species)}</td><td class="vp-b vp-r">${n(e.scale)}</td><td class="vp-b vp-l">${esc(e.content)}</td>` +
-        `<td class="vp-b vp-c">${(e.visitDate || '').slice(5).replace('-', '/')}</td>`
+        '<td class="vp-b vp-c"></td>'   // 비고: 예전엔 방문일(MM/DD)을 찍었으나 사용자 요청으로 비워 둔다
       : '<td class="vp-b"></td>'.repeat(7)) + '</tr>';
   }).join('');
   const rows = [
