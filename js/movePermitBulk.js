@@ -83,7 +83,7 @@ function mpSheetRows(wb, sheetName) {
 // defaultFarm: 명단에 농장주 열이 없을 때(기준 양식) 모든 줄에 적용할 농장.
 // useVet: true면 농장정보를 공수의 보고서 입력대장(vetReportEntries)에서 줄의 발급일(=방문일)과 같은 날 기록으로 가져온다.
 //   그날 기록이 여러 건이면 명단의 농장주로 고르고, 농장주가 없으면 명단 줄 순서대로 그날 기록을 차례로 쓴다.
-//   시료채취일을 비우면 그 방문일로 채운다(실제로 방문해 시료를 채취한 날).
+//   시료채취일은 발급일 전날로 고정하고, 그날이 주말·공휴일이면 직전 평일로 한다(mpSamplingDateFor).
 function mpParseRoster(rows, defaultFarm, useVet = false) {
   const head = mpFindHeader(rows);
   if (!head) return null;
@@ -139,7 +139,8 @@ function mpParseRoster(rows, defaultFarm, useVet = false) {
       headCount: shipCount != null && !isNaN(shipCount) ? shipCount : (vet?.scale ?? farm?.count ?? null),
       shipCount: isBreeder && shipCount != null && !isNaN(shipCount) ? shipCount : null,
       clinicalSigns: [], deadCount: null, layingRate: null, clinicalResult: '정상',
-      samplingDate: mpBulkDate(get('samplingDate'), issueDate) || vet?.visitDate || (!isBreeder && releaseDate ? mpShiftDate(releaseDate, -2) : null),
+      samplingDate: useVet ? mpSamplingDateFor(issueDate)
+        : (mpBulkDate(get('samplingDate'), issueDate) || (!isBreeder && releaseDate ? mpShiftDate(releaseDate, -2) : null)),
       testResult: '음성', test16w: false, test36w: false, test56w: false, mgVaccine: '',
       shipTo: mpClean(get('shipTo')), releaseDate,
       vehicleNo, species, breed: mpClean(get('breed')) || '', ageLabel,
@@ -160,6 +161,29 @@ function mpParseRoster(rows, defaultFarm, useVet = false) {
     out.push({ draft, issues, invalid, dup, matched: !!farm, include: !invalid && !dup, sheetRow: r + 1 });
   }
   return out;
+}
+
+// 공휴일(주말 제외). 매년 같은 양력 공휴일 + 해마다 바뀌는 음력 명절·대체공휴일·선거일.
+// 임시공휴일이 새로 지정되거나 2029년 이후가 되면 MP_HOLIDAYS_BY_YEAR에 날짜를 더한다.
+const MP_FIXED_HOLIDAYS = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'];
+const MP_HOLIDAYS_BY_YEAR = {
+  2025: ['01-27', '01-28', '01-29', '01-30', '03-03', '05-06', '06-03', '10-05', '10-06', '10-07', '10-08'],
+  2026: ['02-16', '02-17', '02-18', '03-02', '05-25', '06-03', '07-17', '08-17', '09-24', '09-25', '09-26', '10-05'],
+  2027: ['02-05', '02-06', '02-07', '02-08', '05-13', '07-17', '08-16', '09-14', '09-15', '09-16', '10-04', '10-11', '12-27'],
+  2028: ['01-25', '01-26', '01-27', '04-12', '05-02', '07-17', '10-02', '10-04', '10-05'],
+};
+function mpIsOffDay(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  if (d.getDay() === 0 || d.getDay() === 6) return true;
+  const md = dateStr.slice(5);
+  return MP_FIXED_HOLIDAYS.includes(md) || (MP_HOLIDAYS_BY_YEAR[d.getFullYear()] || []).includes(md);
+}
+// 시료채취일 = 발급일 전날. 그날이 주말·공휴일이면 그 전의 가장 가까운 평일.
+function mpSamplingDateFor(issueDate) {
+  if (!issueDate) return null;
+  let d = mpShiftDate(issueDate, -1);
+  for (let i = 0; i < 15 && mpIsOffDay(d); i++) d = mpShiftDate(d, -1);
+  return d;
 }
 
 function mpShiftDate(dateStr, days) {
@@ -526,7 +550,7 @@ function downloadMpTemplate() {
     ['· 한 줄이 승인서 한 장(차량 한 대)입니다. 첫 시트의 2번째 줄(머리글)은 지우거나 바꾸지 마세요.'],
     ['· 농장은 파일에 적지 않습니다. 업로드할 때 화면에서 한 번 선택합니다(농장 정보·사육두수·축종은 농장 등록 정보를 씁니다).'],
     ['· 또는 "입력대장 농장정보 사용"을 켜면, 발급일과 같은 날 공수의 보고서 입력대장의 방문 기록(농장주·주소·축종·규모)을 줄마다 씁니다.'],
-    ['   그날 방문이 여러 곳이면 명단 줄 순서대로 차례로 짝지으며, 시료채취일을 비우면 방문일로 채웁니다.'],
+    ['   그날 방문이 여러 곳이면 명단 줄 순서대로 차례로 짝지으며, 시료채취일은 발급일 전날(주말·공휴일이면 직전 평일)로 자동 입력됩니다.'],
     ['· 운송인성명, 운송차량번호: 승인서에 그대로 인쇄됩니다.'],
     ['· 반출일: 10-4 또는 2026-10-04 형식. 연도를 안 적으면 발급일에 가장 가까운 해로 봅니다.'],
     ['· 시료채취일, 발급일: 2026-10-02 형식. 시료채취일을 비우면 반출일 2일 전으로 채웁니다.'],
