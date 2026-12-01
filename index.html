@@ -744,10 +744,14 @@
         <div class="card-header">
           <div class="card-title">일자별 근무내용 <span class="text-muted" style="font-weight:400;font-size:12px">— 상단은 입력대장 내용, 관련자료는 날짜별로 올린 사진이며 방문일마다 한 장씩 출력합니다</span></div>
           <div class="flex-gap">
+            <button class="btn btn-outline btn-sm" onclick="openVetDailyBulk('kit')" title="간이키트 검사·음성인 날짜들에 사진을 무작위로 나눠 넣습니다">🧪 간이키트 사진 일괄</button>
+            <button class="btn btn-outline btn-sm" onclick="openVetDailyBulk('patrol')" title="질병예찰인 날짜들에 사진을 파일 이름 순서대로 차례로 넣습니다">🔍 질병예찰 사진 일괄</button>
+            <input type="file" id="vetdaily-bulk-file" accept="image/*" multiple style="display:none" onchange="onVetDailyBulkFiles(this)">
             <button class="btn btn-primary btn-sm" id="vetdaily-print-btn" onclick="printSelectedVetDaily()" disabled>🖨️ 선택 인쇄</button>
             <button class="btn btn-outline btn-sm" onclick="printAllVetDaily()">🖨️ 한 달 전체 인쇄</button>
           </div>
         </div>
+        <div id="vetdaily-bulk-status" class="text-muted" style="font-size:12px;padding:0 16px"></div>
         <div id="vet-saved-daily"></div>
         <div class="tbl-wrap">
           <table>
@@ -2224,7 +2228,7 @@
 <script src="js/movePermitBulk.js?v=20261030g"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
 <script src="js/necropsyReport.js?v=20261116a"></script>
-<script src="js/vetReport.js?v=20261130g"></script>
+<script src="js/vetReport.js?v=20261201a"></script>
 <script src="js/clinicalAssessment.js?v=20261015a"></script>
 <script src="js/rodentControl.js?v=20261015a"></script>
 <script src="js/schedule.js?v=20261110b"></script>

@@ -154,7 +154,10 @@ async function deleteSelectedVetEntries() {
     for (const id of vetEntrySelectedIds) await deleteRow('vetReportEntries', id);
   } catch (e) { alert('삭제 실패: ' + e.message); return; }
   // 기록이 지워지면 거기 딸린 관련자료 사진도 저장소에서 치운다(실패해도 기록 삭제는 이미 끝났으므로 조용히 넘어간다).
-  if (photoPaths.length) { try { await sb.storage.from(VY_BUCKET).remove(photoPaths); } catch (e) { /* 남은 파일은 무해 */ } }
+  // 일괄 올리기로 여러 날이 같은 사진을 함께 쓰는 경우가 있어, 남은 기록이 아직 쓰는 파일은 지우지 않는다.
+  const stillUsed = new Set(load('vetReportEntries').flatMap(e => e.photos || []));
+  const orphan = [...new Set(photoPaths)].filter(p => !stillUsed.has(p));
+  if (orphan.length) { try { await sb.storage.from(VY_BUCKET).remove(orphan); } catch (e) { /* 남은 파일은 무해 */ } }
   vetEntrySelectedIds.clear();
   renderVetEntries();
 }
@@ -1203,7 +1206,116 @@ async function removeVetPhoto(i) {
   if (!confirm(`${i + 1}번 사진을 지울까요?`)) return;
   const [gone] = list.splice(i, 1);
   try { await saveVetPhotos(list); } catch (e) { alert('삭제 실패: ' + e.message); return; }
+  if (load('vetReportEntries').some(x => (x.photos || []).includes(gone))) return;   // 다른 날짜도 같이 쓰는 사진(일괄 올리기)
   try { await sb.storage.from(VY_BUCKET).remove([gone]); } catch (e) { /* 파일이 남아도 목록에서는 빠졌다 */ }
+}
+
+// ── 사진 일괄 올리기 ──
+// 한 달 치 사진을 한 번에 골라 예찰내용 종류별로 날짜마다 나눠 넣는다.
+//  · 간이키트 검사·음성(예: "AI진단키트 검사 -음성"): 키트 사진은 날마다 비슷하므로 섞어서 무작위로 나눈다.
+//    사진이 날짜보다 적으면 다시 섞어 돌려 쓴다(같은 파일을 여러 날이 함께 가리킨다).
+//  · 질병예찰(예: "질병예찰 - 정상"): 파일 이름(촬영 순서) 순으로 정렬해 방문일 순서대로 차례로 넣는다.
+//    사진이 날짜보다 많으면 앞에서부터 고르게 몇 장씩 묶어 넣는다.
+// 대상은 선택한 달의 해당 종류 기록이며, 체크한 줄이 있으면 그중에서만 고른다. 이미 사진이 있는 날은 건너뛴다.
+const VY_BULK = {
+  kit: { label: '간이키트 검사·음성', match: c => /키트/.test(c) && /음성/.test(c), mode: 'random' },
+  patrol: { label: '질병예찰', match: c => /예찰/.test(c) && !/키트/.test(c), mode: 'sequential' },
+};
+
+function vetDailyBulkTargets(kind) {
+  const list = vetEntriesForYm(document.getElementById('vetdaily-month').value)
+    .filter(e => VY_BULK[kind].match(String(e.content || '')))
+    .sort((a, b) => (a.visitDate || '').localeCompare(b.visitDate || ''));
+  const checked = list.filter(e => vetDailySelectedIds.has(e.id));
+  return checked.length ? checked : list;
+}
+
+function vetShuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// 사진 n장을 기록 m건에 나눈 결과(기록 순서대로 사진 번호 배열)를 돌려준다.
+function vetBulkPlan(mode, n, m) {
+  const plan = Array.from({ length: m }, () => []);
+  if (!n || !m) return plan;
+  if (mode === 'random') {
+    // 섞은 사진을 한 바퀴씩 돌려 날짜에 하나씩 준다: 사진이 많으면 모두 쓰이고, 적으면 다시 섞어 재사용한다.
+    const days = vetShuffle([...Array(m).keys()]);
+    let deck = [];
+    for (let k = 0; k < Math.max(n, m); k++) {
+      if (!deck.length) deck = vetShuffle([...Array(n).keys()]);
+      plan[days[k % m]].push(deck.pop());
+    }
+  } else {
+    // 차례대로: 사진이 날짜보다 적으면 앞 날짜부터 한 장씩, 많으면 연속된 묶음으로 고르게 나눈다.
+    if (n <= m) for (let k = 0; k < n; k++) plan[k].push(k);
+    else for (let d = 0, k = 0; d < m; d++) {
+      const size = Math.floor(n / m) + (d < n % m ? 1 : 0);
+      for (let t = 0; t < size; t++) plan[d].push(k++);
+    }
+  }
+  return plan;
+}
+
+function openVetDailyBulk(kind) {
+  const all = vetDailyBulkTargets(kind);
+  if (!all.length) {
+    alert(`선택한 달에 예찰내용이 「${VY_BULK[kind].label}」인 기록이 없습니다.\n입력대장의 예찰내용을 확인해 주세요.`);
+    return;
+  }
+  document.getElementById('vetdaily-bulk-file').dataset.kind = kind;
+  document.getElementById('vetdaily-bulk-file').click();
+}
+
+async function onVetDailyBulkFiles(input) {
+  const kind = input.dataset.kind;
+  const cfg = VY_BULK[kind];
+  const collator = new Intl.Collator('ko', { numeric: true });
+  const files = [...input.files].sort((a, b) => collator.compare(a.name, b.name));
+  input.value = '';
+  if (!files.length || !cfg) return;
+  const all = vetDailyBulkTargets(kind);
+  let targets = all.filter(e => !(e.photos || []).length);
+  const skipped = all.length - targets.length;
+  if (!targets.length) {
+    if (!confirm(`「${cfg.label}」 기록 ${all.length}건에 모두 이미 사진이 있습니다.\n기존 사진 뒤에 추가할까요?`)) return;
+    targets = all;
+  }
+  const n = files.length, m = targets.length;
+  const how = cfg.mode === 'random'
+    ? `무작위로 나눠 넣습니다${n < m ? ` (사진이 날짜보다 적어 같은 사진이 여러 날에 들어갑니다)` : ''}`
+    : `파일 이름 순서대로 방문일 순서에 맞춰 차례로 넣습니다${n < m ? ` (앞쪽 ${n}일에만 들어가고 나머지 ${m - n}일은 비어 있습니다)` : ''}`;
+  if (!confirm(`「${cfg.label}」 ${m}일에 사진 ${n}장을 ${how}.${skipped && targets !== all ? `\n이미 사진이 있는 ${skipped}일은 건너뜁니다.` : ''}\n계속할까요?`)) return;
+
+  const status = document.getElementById('vetdaily-bulk-status');
+  const paths = [];
+  let failed = 0;
+  for (let i = 0; i < n; i++) {
+    status.textContent = `사진 올리는 중 ${i + 1}/${n}...`;
+    try {
+      const blob = await vetResizeImage(files[i]);
+      const base = sanitizeFileNameForStorage(files[i].name).replace(/\.[^.]*$/, '');
+      const path = `vet-daily/bulk-${kind}/${Date.now()}_${i}_${base}.jpg`;
+      const { error } = await sb.storage.from(VY_BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg' });
+      if (error) throw error;
+      paths.push(path);
+    } catch (err) { failed++; console.warn('관련자료 사진 일괄 업로드 실패', err); }
+  }
+  if (!paths.length) { status.textContent = ''; alert('사진을 하나도 올리지 못했습니다. 인터넷 연결을 확인해 주세요.'); return; }
+  const plan = vetBulkPlan(cfg.mode, paths.length, m);
+  let saved = 0, saveFailed = 0;
+  for (let d = 0; d < m; d++) {
+    if (!plan[d].length) continue;
+    status.textContent = `날짜별로 저장 중 ${d + 1}/${m}...`;
+    const cur = load('vetReportEntries').find(e => e.id === targets[d].id) || targets[d];
+    try { await updateRow('vetReportEntries', cur.id, { ...cur, photos: [...(cur.photos || []), ...plan[d].map(k => paths[k])] }); saved++; }
+    catch (err) { saveFailed++; console.warn('관련자료 사진 목록 저장 실패', err); }
+  }
+  renderVetDaily();
+  status.textContent = `「${cfg.label}」 ${saved}일에 사진 ${paths.length}장을 넣었습니다.` +
+    (failed ? ` (올리기 실패 ${failed}장)` : '') + (saveFailed ? ` (저장 실패 ${saveFailed}일)` : '');
 }
 
 // ── 인쇄 ──
