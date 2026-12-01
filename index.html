@@ -94,6 +94,9 @@
       <div class="sidebar-item" onclick="showPage('henshipment')">
         <span class="icon">🥚</span> 산란성계 출하대장
       </div>
+      <div class="sidebar-item" onclick="showPage('necropsy')">
+        <span class="icon">📝</span> 부검소견서(검안서)
+      </div>
       <button class="sidebar-section-label toggle" onclick="toggleSidebarSection('vetreport')" aria-expanded="false" aria-controls="sidebar-items-vetreport">
         <span class="chevron" id="sidebar-chevron-vetreport">▸</span> 공수의 보고서
       </button>
@@ -215,7 +218,8 @@
 
     <!-- 대시보드 -->
     <div id="page-dashboard" class="page active">
-      <div class="grid-4 mb-16" id="dash-stats"></div>
+      <div class="grid-4 mb-16 farm-stats" id="dash-farm-stats"></div>
+      <div class="grid-4 mb-16 dash-stats-3" id="dash-stats"></div>
       <div id="dash-farm-age"></div>
       <div id="dash-breed-summary"></div>
       <div id="dash-env-standard"></div>
@@ -294,12 +298,14 @@
 
     <!-- 농장 관리 -->
     <div id="page-farms" class="page">
+      <div class="grid-4 mb-16 farm-stats" id="farm-stats"></div>
       <div class="search-bar">
         <input class="search-input" id="farm-search" placeholder="🔍  농장명, 주소, 농장주 검색..." oninput="renderFarms()">
         <select id="farm-filter-type" onchange="renderFarms()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 축종</option>
           <option value="육계">육계</option>
           <option value="산란계">산란계</option>
+          <option value="종계">종계</option>
           <option value="삼계">삼계</option>
           <option value="토종닭">토종닭</option>
         </select>
@@ -316,7 +322,7 @@
             <thead>
               <tr>
                 <th style="text-align:center"><input type="checkbox" id="farm-check-all" onchange="toggleFarmSelectAll(this.checked)" title="전체 선택"></th>
-                <th>농장명</th><th>농장주</th><th>축종</th><th>주소</th><th>연락처</th><th>입추수수</th><th>관리</th>
+                <th class="th-sort" data-sort="name" onclick="setFarmSort('name')" title="클릭하면 오름차순/내림차순 정렬">농장명<span class="sort-ind"></span></th><th class="th-sort" data-sort="owner" onclick="setFarmSort('owner')" title="클릭하면 오름차순/내림차순 정렬">농장주<span class="sort-ind"></span></th><th class="th-sort" data-sort="type" onclick="setFarmSort('type')" title="클릭하면 오름차순/내림차순 정렬">축종<span class="sort-ind"></span></th><th>주소</th><th>연락처</th><th>입추수수</th><th>관리</th>
               </tr>
             </thead>
             <tbody id="farm-tbody"></tbody>
@@ -335,6 +341,11 @@
         <input class="search-input" id="prog-search" placeholder="🔍  프로그램명, 농장명 검색..." oninput="renderPrograms()">
         <select id="prog-filter-farm" onchange="renderPrograms()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 농장</option>
+        </select>
+        <select id="prog-sort" onchange="setProgSort(this.value)" title="목록 순서" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
+          <option value="age-asc">어린 일령부터</option>
+          <option value="age-desc">일령 많은 순</option>
+          <option value="recent">최근 등록순</option>
         </select>
       </div>
       <!-- 공통 도구줄: 카드 체크박스로 고른 프로그램을 인쇄 서식 이미지로 카톡 발송(js/programs.js kakaoSendSelectedPrograms) -->
@@ -414,12 +425,65 @@
       </p>
     </div>
 
+    <!-- 공수의 업무: 부검소견서(검안서) -->
+    <div id="page-necropsy" class="page">
+      <div class="search-bar">
+        <input class="search-input" id="nc-search" placeholder="🔍  농장명, 이름, 최종소견 검색..." oninput="renderNecropsyReports()">
+        <select id="nc-filter-farm" onchange="renderNecropsyReports()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
+        <select id="nc-filter-period" onchange="renderNecropsyReports()" title="방문일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
+          <option value="1" selected>최근 1개월</option>
+          <option value="3">최근 3개월</option>
+          <option value="12">최근 1년</option>
+          <option value="">전체 기간</option>
+        </select>
+      </div>
+      <div class="text-muted" id="nc-period-note" style="display:none;margin:-4px 0 12px;font-size:12px"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">부검소견서 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·카톡 발송·삭제는 체크박스로 골라 하세요(여러 건 가능)</span></div>
+          <div class="flex-gap">
+            <button class="btn btn-outline btn-sm" onclick="openNcExcelModal()" title="발급대장과 건별 서식을 엑셀로 저장 (체크한 건이 있으면 그 건만, 없으면 방문일 구간)">📊 엑셀 출력</button>
+            <button class="btn btn-primary btn-sm" id="nc-print-btn" onclick="printSelectedNecropsies()" disabled>🖨️ 인쇄</button>
+            <button class="btn btn-kakao btn-sm" id="nc-kakao-btn" onclick="kakaoSendSelectedNecropsies()" title="체크한 소견서를 출력(인쇄) 모양 그대로 이미지로 만들어 카카오톡으로 보냅니다" disabled>💛 카톡 발송</button>
+            <button class="btn btn-outline btn-sm" id="nc-edit-btn" onclick="editSelectedNecropsy()" disabled>편집</button>
+            <button class="btn btn-danger btn-sm" id="nc-delete-btn" onclick="deleteSelectedNecropsies()" disabled>삭제</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:center"><input type="checkbox" id="nc-check-all" onchange="toggleNcSelectAll(this.checked)" title="전체 선택"></th>
+                <th>No.</th><th>방문일</th><th>농장</th><th>축종</th><th>최종소견</th><th>처방</th><th>발급일</th>
+              </tr>
+            </thead>
+            <tbody id="nc-tbody"></tbody>
+          </table>
+        </div>
+        <div id="nc-empty" class="empty-state" style="display:none">
+          <div class="icon-big">📝</div>
+          <p>작성한 부검소견서가 없습니다. "+ 부검소견서 작성"으로 기록하세요.</p>
+        </div>
+      </div>
+      <p class="text-muted mt-16">
+        농장을 고르면 농장 등록/관리의 이름·전화·주소·축종이 채워지고, 인쇄하면 대한동물병원 직인이 찍힌 A4 부검소견서(검안서)가 나옵니다.
+        엑셀 출력은 원본 파일처럼 「발급대장」과 건별 서식 시트를 함께 저장합니다.
+      </p>
+    </div>
+
     <!-- 공수의 업무: 출하전검사 (AI 시료채취 내역서) -->
     <div id="page-preshipment" class="page">
       <div class="search-bar">
         <input class="search-input" id="ps-search" placeholder="🔍  농장명, 축주명 검색..." oninput="renderPreShipments()">
         <select id="ps-filter-farm" onchange="renderPreShipments()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
+        <select id="ps-filter-period" onchange="renderPreShipments()" title="시료채취일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
+          <option value="1" selected>최근 1개월</option>
+          <option value="3">최근 3개월</option>
+          <option value="12">최근 1년</option>
+          <option value="">전체 기간</option>
+        </select>
       </div>
+      <div class="text-muted" id="ps-period-note" style="display:none;margin:-4px 0 12px;font-size:12px"></div>
       <div class="card">
         <div class="card-header">
           <div class="card-title">출하전검사 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·카톡 발송·삭제는 체크박스로 골라 하세요(여러 건 가능)</span></div>
@@ -458,7 +522,14 @@
       <div class="search-bar">
         <input class="search-input" id="mp-search" placeholder="🔍  농장명, 운송인, 차량번호, 출하처 검색..." oninput="renderMovePermits()">
         <select id="mp-filter-farm" onchange="renderMovePermits()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
+        <select id="mp-filter-period" onchange="renderMovePermits()" title="발급일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
+          <option value="1" selected>최근 1개월</option>
+          <option value="3">최근 3개월</option>
+          <option value="12">최근 1년</option>
+          <option value="">전체 기간</option>
+        </select>
       </div>
+      <div class="text-muted" id="mp-period-note" style="display:none;margin:-4px 0 12px;font-size:12px"></div>
       <div class="card">
         <div class="card-header">
           <div class="card-title">이동승인서 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·삭제는 체크박스로 골라 하세요(여러 건 가능), 복제는 한 건만 고르세요</span></div>
@@ -599,7 +670,7 @@
           </div>
         </div>
         <p class="text-muted" id="vetinvoice-summary"></p>
-        <p class="text-muted mt-16">서식은 첨부하신 청구서.xlsx(청구서(여비)·청구서 (활동수당))와 같은 배치입니다. 월만 고르면 월 문구와 월말 날짜가 바뀌고, 여비는 그달 방문 건수 × 건당 여비로 자동 계산됩니다. 금액·계좌·주민등록번호 등은 상단 "⚙️ 사무실 정보"에서 관리합니다.</p>
+        <p class="text-muted mt-16">서식은 첨부하신 청구서.xlsx(청구서(여비)·청구서 (활동수당))와 같은 배치입니다. 월만 고르면 월 문구와 월말 날짜가 바뀌고, 여비는 그달 근무일수(방문한 날짜 수, 하루 여러 건은 1일) × 1일 여비(20,000원)로 자동 계산되고, 활동수당은 1,300,000원 고정입니다. 금액·계좌·주민등록번호 등은 상단 "⚙️ 사무실 정보"에서 관리합니다.</p>
       </div>
     </div>
 
@@ -703,7 +774,14 @@
         <select id="rx-filter-farm" onchange="renderPrescriptions()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 농장</option>
         </select>
+        <select id="rx-filter-period" onchange="renderPrescriptions()" title="발급일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
+          <option value="1" selected>최근 1개월</option>
+          <option value="3">최근 3개월</option>
+          <option value="12">최근 1년</option>
+          <option value="">전체 기간</option>
+        </select>
       </div>
+      <div class="text-muted" id="rx-period-note" style="display:none;margin:-4px 0 12px;font-size:12px"></div>
       <div class="card">
         <div class="card-header">
           <div class="card-title">처방전 발급 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·삭제는 체크박스로 골라 하세요(여러 건 가능)</span></div>
@@ -1028,8 +1106,17 @@
     </div>
     <div style="font-size:12px; line-height:1.7; color:var(--text-secondary); background:var(--accent-light); border-radius:var(--radius-sm); padding:10px 12px;" id="kakao-ready-desc"></div>
     <div id="kakao-ready-thumbs" style="display:flex; gap:10px; overflow-x:auto; padding:12px 2px;"></div>
-    <div class="modal-footer">
+    <!-- 카카오 공유창의 "이 앱의 메시지를 받지 않는 친구가 포함되어 있어요"(요청 실패) 안내 + 우회 방법(js/kakao.js) -->
+    <div class="kakao-ready-help">
+      <strong>⚠️ 카카오톡 창에 「요청 실패 — 이 앱의 메시지를 받지 않는 친구가 포함되어 있어요」가 뜨면</strong><br>
+      고른 받는 사람(또는 채팅방의 누군가)이 이 앱이 보내는 카카오톡 공유 메시지를 받지 않게 해 둔 것입니다. 앱 쪽에서 풀 수 없으니
+      그 사람을 빼고 다시 보내거나, 아래 <b>이미지 저장</b>·<b>복사</b>·<b>이미지로 공유</b>로 서식 이미지를 일반 사진처럼 직접 보내세요
+      (사진은 차단 대상이 아닙니다). PC 카카오톡은 이미지 아래 「복사」를 누르고 대화창에 <b>Ctrl+V</b>로 붙여넣으면 됩니다.
+    </div>
+    <div class="modal-footer" style="flex-wrap:wrap">
       <button class="btn btn-outline" onclick="closeKakaoReady()">닫기</button>
+      <button class="btn btn-outline" onclick="kakaoSaveReadyImages()" title="서식 이미지를 PNG 파일로 내려받습니다 — 카카오톡 대화창에 끌어다 놓아 보낼 수 있습니다">📥 이미지 저장</button>
+      <button class="btn btn-outline" id="kakao-ready-share-btn" onclick="kakaoShareReadyImages()" style="display:none" title="휴대폰 공유 메뉴에서 카카오톡을 골라 사진으로 보냅니다">📤 이미지로 공유</button>
       <button class="btn btn-kakao" id="kakao-ready-btn" onclick="openKakaoShare()">카카오톡 창 열기</button>
     </div>
   </div>
@@ -1049,7 +1136,7 @@
     <div class="form-row">
       <div class="form-group"><label>축종 *</label>
         <select id="f-type">
-          <option value="육계">육계</option><option value="산란계">산란계</option><option value="삼계">삼계</option>
+          <option value="육계">육계</option><option value="산란계">산란계</option><option value="종계">종계</option><option value="삼계">삼계</option>
           <option value="토종닭">토종닭</option><option value="기타">기타</option>
         </select>
       </div>
@@ -1322,6 +1409,7 @@
           <option value="">선택 안 함</option>
           <option value="육계">육계</option>
           <option value="산란계">산란계</option>
+          <option value="종계">종계</option>
           <option value="삼계">삼계</option>
           <option value="토종닭">토종닭</option>
           <option value="기타">기타</option>
@@ -1423,6 +1511,7 @@
           <option value="">선택 안 함</option>
           <option value="육계">육계</option>
           <option value="산란계">산란계</option>
+          <option value="종계">종계</option>
           <option value="삼계">삼계</option>
           <option value="토종닭">토종닭</option>
           <option value="기타">기타</option>
@@ -1512,6 +1601,64 @@
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-medlog')">취소</button>
       <button class="btn btn-primary" onclick="saveMedicationLog()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 모달: 부검소견서(검안서) — 원본 서식의 1~8번 항목 순서 -->
+<div class="modal-bg" id="modal-necropsy">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-nc-title">부검소견서(검안서) 작성</div>
+      <button class="modal-close" onclick="closeModal('modal-necropsy')">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>No. <span class="text-muted">(발급번호, 자동으로 이어집니다)</span></label><input id="nc-doc-no" oninput="updateNcSerialPreview()"><div class="text-muted" id="nc-serial-preview" style="font-size:12px;margin-top:4px"></div></div>
+      <div class="form-group"><label>방문일 *</label><input id="nc-visit-date" type="date" min="1900-01-01" max="2999-12-31" onchange="updateNcSerialPreview()"></div>
+      <div class="form-group"><label>발급일</label><input id="nc-issue-date" type="date" min="1900-01-01" max="2999-12-31" onchange="updateNcSerialPreview()"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>농장명 *</label>
+        <select id="nc-farm" onchange="onNcFarmChange(true)"><option value="">농장 선택</option></select>
+      </div>
+      <div class="form-group"><label>축종</label><input id="nc-species" placeholder="예) 육계"></div>
+    </div>
+    <div class="text-muted mb-16" id="nc-farm-info">농장을 선택하면 농장 등록/관리에 있는 이름·전화·주소·축종이 자동으로 채워집니다.</div>
+    <div class="form-row">
+      <div class="form-group"><label>이름 <span class="text-muted">(농장주)</span></label><input id="nc-owner"></div>
+      <div class="form-group"><label>전화</label><input id="nc-phone"></div>
+    </div>
+    <div class="form-group"><label>주소</label><input id="nc-address"></div>
+    <div class="form-group"><label>농장상황</label><textarea id="nc-farm-status" rows="3" placeholder="예) 육계 25일령 3만수, 3일 전부터 폐사 증가(일 50수), 호흡기 증상"></textarea></div>
+    <div class="form-group"><label>부검소견</label><textarea id="nc-findings" rows="4" placeholder="예) 기낭 혼탁 및 치즈양 삼출물, 간포막염·심낭염, 기관 점막 충혈"></textarea></div>
+    <div class="form-group"><label>최종소견</label><textarea id="nc-final-opinion" rows="3" placeholder="예) 대장균증(복합감염 의심)"></textarea></div>
+    <div class="form-group"><label>처방</label><textarea id="nc-prescription" rows="3" placeholder="예) 항생제 감수성 검사 후 투약, 환기·깔짚 관리"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-necropsy')">취소</button>
+      <button class="btn btn-primary" onclick="saveNecropsy()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 모달: 부검소견서 엑셀 출력 -->
+<div class="modal-bg" id="modal-nc-excel">
+  <div class="modal" style="width:460px; max-width:97vw;">
+    <div class="modal-header">
+      <div class="modal-title">부검소견서 엑셀 출력</div>
+      <button class="modal-close" onclick="closeModal('modal-nc-excel')">✕</button>
+    </div>
+    <p class="text-muted mb-16" style="font-size:12px">원본 파일과 같은 구성으로 저장합니다 — 첫 시트는 「발급대장」(한 줄에 한 건), 이어서 건마다 직인이 들어간 서식 시트가 한 장씩 붙습니다.</p>
+    <label id="nc-xl-selected-wrap" style="display:none; font-size:13px; margin-bottom:12px; cursor:pointer">
+      <input type="checkbox" id="nc-xl-selected" onchange="updateNcExcelCount()"> <span id="nc-xl-selected-label">체크한 항목만 저장</span>
+    </label>
+    <div class="form-row">
+      <div class="form-group"><label>방문일 시작</label><input id="nc-xl-from" type="date" min="1900-01-01" max="2999-12-31" onchange="updateNcExcelCount()"></div>
+      <div class="form-group"><label>방문일 종료</label><input id="nc-xl-to" type="date" min="1900-01-01" max="2999-12-31" onchange="updateNcExcelCount()"></div>
+    </div>
+    <div id="nc-xl-count" class="text-muted" style="font-size:13px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-nc-excel')">취소</button>
+      <button class="btn btn-primary" id="nc-xl-btn" onclick="exportNcExcel()">엑셀 저장</button>
     </div>
   </div>
 </div>
@@ -1916,8 +2063,8 @@
       <div class="form-group"><label>계좌번호</label><input id="voi-bank-account"></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>건당 여비(원)</label><input id="voi-travel-fee" type="number" min="0" placeholder="20000"></div>
-      <div class="form-group"><label>월 활동수당(원)</label><input id="voi-activity-allowance" type="number" min="0"></div>
+      <div class="form-group"><label>1일 여비(원)</label><input id="voi-travel-fee" type="number" min="0" placeholder="20000"></div>
+      <div class="form-group"><label>월 활동수당(원) <span class="text-muted" style="font-weight:400">— 고정</span></label><input id="voi-activity-allowance" readonly title="활동수당 청구서 금액은 1,300,000원으로 고정되어 있습니다" style="background:var(--bg);color:var(--text-secondary)"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-vet-office-info')">취소</button>
@@ -2057,33 +2204,34 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261106a"></script>
-<script src="js/supabaseClient.js?v=20261023b"></script>
+<script src="js/supabaseClient.js?v=20261113c"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261028b"></script>
-<script src="js/farms.js?v=20261111c"></script>
+<script src="js/farms.js?v=20261126a"></script>
 <script src="js/sms.js?v=20261015a"></script>
-<script src="js/kakao.js?v=20261111c"></script>
+<script src="js/kakao.js?v=20261127a"></script>
 <script src="js/pbPremium.js?v=20261110a"></script>
 <script src="js/masterdata.js?v=20261015a"></script>
 <script src="js/rxProducts.js?v=20261015a"></script>
-<script src="js/drugSearch.js?v=20261009c"></script>
-<script src="js/programs.js?v=20261111b"></script>
+<script src="js/drugSearch.js?v=20261117a"></script>
+<script src="js/programs.js?v=20261126b"></script>
 <script src="js/batches.js?v=20261028b"></script>
-<script src="js/medicationLog.js?v=20261021a"></script>
-<script src="js/prescriptions.js?v=20261104a"></script>
-<script src="js/preShipment.js?v=20261106b"></script>
-<script src="js/movePermit.js?v=20261104a"></script>
+<script src="js/medicationLog.js?v=20261116a"></script>
+<script src="js/prescriptions.js?v=20261116a"></script>
+<script src="js/preShipment.js?v=20261116b"></script>
+<script src="js/movePermit.js?v=20261116b"></script>
 <script src="js/movePermitBulk.js?v=20261030g"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
-<script src="js/vetReport.js?v=20261104a"></script>
+<script src="js/necropsyReport.js?v=20261116a"></script>
+<script src="js/vetReport.js?v=20261130g"></script>
 <script src="js/clinicalAssessment.js?v=20261015a"></script>
 <script src="js/rodentControl.js?v=20261015a"></script>
 <script src="js/schedule.js?v=20261110b"></script>
-<script src="js/dashboard.js?v=20261103b"></script>
+<script src="js/dashboard.js?v=20261126a"></script>
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261111b"></script>
-<script src="js/backup.js?v=20261014a"></script>
-<script src="js/app.js?v=20261111b"></script>
+<script src="js/backup.js?v=20261113a"></script>
+<script src="js/app.js?v=20261113a"></script>
 </body>
 </html>

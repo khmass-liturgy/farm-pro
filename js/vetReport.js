@@ -24,9 +24,35 @@ function vetEntriesForYm(ym) {
     .filter(e => (e.visitDate || '').slice(0, 7) === ym)
     .sort((a, b) => a.visitDate.localeCompare(b.visitDate));
 }
+// count = 방문 건수(농가수), days = 방문한 날짜 수(하루에 여러 농가를 가도 1일) — 여비·출장일수는 days로 센다.
 function vetMonthStats(ym) {
   const list = vetEntriesForYm(ym);
-  return { list, count: list.length, scaleSum: list.reduce((s, e) => s + (Number(e.scale) || 0), 0) };
+  const days = new Set(list.map(e => e.visitDate)).size;
+  return { list, count: list.length, days, scaleSum: list.reduce((s, e) => s + (Number(e.scale) || 0), 0) };
+}
+
+// 근무상황보고서의 예찰 농가수·비고(수수)용 — 입력대장의 그달 기록을 "농가 단위"로 묶어 센다.
+// 같은 농가를 여러 번 방문해도 농가수 1, 사육두수도 한 번만 더한다(그 농가의 가장 최근 방문 기록의 두수).
+// 농가 구분: 농장을 골라 넣은 기록은 farmId, 엑셀로 올려 farmId가 없는 기록은 농장명·농장주·주소로 묶는다.
+// 기록에 사육두수가 비어 있으면 농장 등록/관리의 입추수수로 대신하고(fromFarm), 그것도 없으면 missing으로 센다.
+function vetMonthFarmStats(ym) {
+  const byFarm = new Map();
+  vetEntriesForYm(ym).forEach(e => {   // 방문일 오름차순 → 나중 기록이 덮어써 최근 값이 남는다
+    const key = e.farmId || `${e.farmName || ''}|${e.owner || ''}|${e.address || ''}`;
+    const prev = byFarm.get(key);
+    const scale = e.scale != null && e.scale !== '' ? Number(e.scale) : null;
+    byFarm.set(key, { farmId: e.farmId, scale: scale != null ? scale : (prev ? prev.scale : null) });
+  });
+  const farms = load('farms');
+  let scaleSum = 0, fromFarm = 0, missing = 0;
+  byFarm.forEach(f => {
+    if (f.scale != null && Number.isFinite(f.scale)) { scaleSum += f.scale; return; }
+    const reg = f.farmId ? farms.find(x => x.id === f.farmId) : null;
+    const n = reg ? Number(reg.count) : NaN;
+    if (reg && reg.count != null && reg.count !== '' && Number.isFinite(n)) { scaleSum += n; fromFarm++; }
+    else missing++;
+  });
+  return { farms: byFarm.size, scaleSum, fromFarm, missing };
 }
 
 // ─── ⚙ 사무실 정보(민감정보) ─────────────────────────────────────────────────
@@ -40,7 +66,7 @@ function openVetOfficeInfoModal() {
   document.getElementById('voi-bank-name').value = o.bankName || '';
   document.getElementById('voi-bank-account').value = o.bankAccount || '';
   document.getElementById('voi-travel-fee').value = o.travelFeePerVisit ?? 20000;
-  document.getElementById('voi-activity-allowance').value = o.monthlyActivityAllowance ?? '';
+  document.getElementById('voi-activity-allowance').value = VET_ACTIVITY_ALLOWANCE.toLocaleString(); // 고정 금액(읽기 전용)
   openModal('modal-vet-office-info');
 }
 
@@ -52,7 +78,7 @@ async function saveVetOfficeInfo() {
     address: val('voi-address'), residentNo: val('voi-resident-no'),
     bankName: val('voi-bank-name'), bankAccount: val('voi-bank-account'),
     travelFeePerVisit: numVal('voi-travel-fee') ?? 20000,
-    monthlyActivityAllowance: numVal('voi-activity-allowance'),
+    monthlyActivityAllowance: VET_ACTIVITY_ALLOWANCE,
   };
   try {
     if (vetOfficeInfo().id != null) await updateRow('vetOfficeInfo', true, data);
@@ -388,7 +414,8 @@ function downloadVetEntryTemplate() {
 
 // ─── 근무상황보고서 ─────────────────────────────────────────────────────────
 // 첨부 「근무상황보고.xlsx」의 칸 배치를 그대로 옮긴 서식. 비고(수수)·예찰 횟수·예찰 농가수는 그달
-// 입력대장에서 온다(비고(수수) = 그달 방문한 농장들의 사육두수 합계, 횟수·농가수 = 방문 건수).
+// 입력대장에서 온다(예찰 횟수 = 예찰 농가수 = 그달 방문일수,
+// 비고(수수) = 그 농가들의 사육두수 합계 — 같은 농가는 한 번만, vetMonthFarmStats).
 // "2. 예방주사 및 채혈내역"·"3. 동물질병예찰 실적"은 이 앱에 그 수치를 따로 기록하는 화면이 없어
 // 원본과 같이 "-"로 찍는다. "4. 기타실적"의 추진실적은 원본에 적혀 있던 내용을 기본 선택지로 두고,
 // 직접 입력한 내용은 인쇄할 때 vet_office_info.work_etc_options에 저장돼 다음부터 선택지에 나온다.
@@ -415,7 +442,7 @@ const WR_ROWS = [
   [14.25,[[7,1,"1. 공수의 근무상황","","l","m",12.0,1,0]]],
   [20.1,[[3,1,"공 수 의","lrtb","c","m",10.0,0,0],[1,2,"담 당 지 역","lrtb","c","m",10.0,0,0],[2,1,"예찰내역","lrtb","c","m",10.0,0,0],[1,2,"비 고\n(수수)","lrtb","c","m",10.0,0,0]]],
   [20.1,[[1,1,"동물병원","lrtb","c","m",10.0,0,0],[1,1,"성 명","lrtb","c","m",10.0,0,0],[1,1,"면허번호","lrtb","c","m",10.0,0,0],[1,1,"예찰 횟수","lrtb","c","m",9.0,0,0],[1,1,"예찰 농가수","lrtb","c","m",10.0,0,0]]],
-  [20.1,[[1,1,"{clinic}","lrtb","c","m",10.0,0,0],[1,1,"{vet}","lrtb","c","m",10.0,0,0],[1,1,"{license}","lrtb","c","m",10.0,0,0],[1,1,"경기 파주","lrtb","c","m",10.0,0,0],[1,1,"{count}","lrtb","c","m",9.0,0,0],[1,1,"{count}","lrtb","c","m",10.0,0,0],[1,1,"{scale}","lrtb","c","m",10.0,0,0]]],
+  [20.1,[[1,1,"{clinic}","lrtb","c","m",10.0,0,0],[1,1,"{vet}","lrtb","c","m",10.0,0,0],[1,1,"{license}","lrtb","c","m",10.0,0,0],[1,1,"경기 파주","lrtb","c","m",10.0,0,0],[1,1,"{count}","lrtb","c","m",9.0,0,0],[1,1,"{farms}","lrtb","c","m",10.0,0,0],[1,1,"{scale}","lrtb","c","m",10.0,0,0]]],
   [null,[[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0]]],
   [14.25,[[5,1,"2. 예방주사 및 채혈내역","","l","m",12.0,1,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0]]],
   [20.1,[[3,1,"예 방 주 사","lrtb","c","m",10.0,0,0],[3,1,"혈 청 검 사 용 채 혈 내 역","lrtb","c","m",10.0,0,0],[1,2,"비 고","lrtb","c","m",10.0,0,0]]],
@@ -528,21 +555,27 @@ function renderVetWorkReportSummary() {
     renderVetWorkEtc(vetSavedFor(ymNow, 'work')?.meta?.etc);
     vetWorkEtcYm = ymNow;
   }
-  const { count, scaleSum } = vetMonthStats(monthEl.value);
+  const { count, days } = vetMonthStats(monthEl.value);
+  const fs = vetMonthFarmStats(monthEl.value);
   document.getElementById('vetwork-summary').textContent =
-    `${vetMonthLabel(monthEl.value)} 예찰 ${count}건 · 비고(수수) ${scaleSum.toLocaleString()} — 입력대장에서 가져옵니다.`;
+    `${vetMonthLabel(monthEl.value)} 예찰 횟수·농가수 ${days}(방문일수 ${days}일, 방문 ${count}건, 서로 다른 농가 ${fs.farms}곳) · 비고(수수) ${fs.scaleSum.toLocaleString()}` +
+    (fs.fromFarm ? ` (사육두수 빈 기록 ${fs.fromFarm}농가는 농장 정보의 입추수수로 계산)` : '') +
+    (fs.missing ? ` · ⚠️ 사육두수 없는 농가 ${fs.missing}곳` : '') + ' — 입력대장에서 농가별로 합산합니다.';
   renderVetSavedPanel('work', ymNow);
 }
 
 function buildVetWorkReportHtml(ym, etc) {
   const S = WR_SCALE;
   const o = vetOfficeInfo();
-  const { count, scaleSum } = vetMonthStats(ym);
+  // 예찰 횟수와 예찰 농가수는 둘 다 그달 방문일수(입력대장에서 방문이 있었던 날짜 수 — 여비청구서의 근무일수와 같은 값)로
+  // 찍는다(사용자 요청). 서로 다른 농가 수로 하면 같은 농가를 여러 번 간 달에 방문일수보다 작게 나온다(10월 30일 → 22로 나왔던 문제).
+  const { days } = vetMonthStats(ym);
+  const fs = vetMonthFarmStats(ym);
   const widths = WR_COL_CHARS.map(c => Math.round(c * 7 * S * WR_WIDTH_SCALE));
   const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const fill = {
     '{clinic}': o.clinicName || '대한동물병원', '{vet}': o.vetName || '최동명', '{license}': o.licenseNo || '8433',
-    '{count}': `${count} 건 방문`, '{scale}': scaleSum.toLocaleString(),
+    '{count}': `${days} 건 방문`, '{farms}': `${days} 농가`, '{scale}': fs.scaleSum.toLocaleString(),
   };
   etc.forEach((t, i) => { fill[`{etc${i}}`] = t; });
   const align = { c: 'center', l: 'left', r: 'right' };
@@ -594,15 +627,19 @@ async function printVetWorkReport() {
 }
 
 // ─── 여비청구서 / 활동수당 청구서 ───────────────────────────────────────────
+// 활동수당은 매달 1,300,000원으로 고정(사용자 요청). 사무실 정보의 「월 활동수당」 값과 상관없이 이 금액을 쓰고,
+// 그 입력칸은 읽기 전용으로 이 금액만 보여준다(저장할 때도 이 금액으로 맞춰 DB 값이 따로 놀지 않게).
+const VET_ACTIVITY_ALLOWANCE = 1300000;
+
 function renderVetInvoiceSummary() {
   const monthEl = document.getElementById('vetinvoice-month');
   if (!monthEl.value) monthEl.value = vetDefaultYm();
   const o = vetOfficeInfo();
-  const { count } = vetMonthStats(monthEl.value);
-  const travelFee = count * (o.travelFeePerVisit || 20000);
+  const { count, days } = vetMonthStats(monthEl.value);
+  const fee = o.travelFeePerVisit || 20000;
   document.getElementById('vetinvoice-summary').textContent =
-    `${vetMonthLabel(monthEl.value)} 방문 ${count}건 · 여비 ${travelFee.toLocaleString()}원 (건당 ${(o.travelFeePerVisit || 20000).toLocaleString()}원)` +
-    (o.monthlyActivityAllowance ? ` · 활동수당 ${Number(o.monthlyActivityAllowance).toLocaleString()}원` : ' · 활동수당 금액이 사무실 정보에 없습니다') +
+    `${vetMonthLabel(monthEl.value)} 방문 ${count}건(${days}일) · 여비 ${(days * fee).toLocaleString()}원 (근무일수 ${days}일 × ${fee.toLocaleString()}원)` +
+    ` · 활동수당 ${VET_ACTIVITY_ALLOWANCE.toLocaleString()}원(고정)` +
     (o.vetName && o.residentNo && o.bankAccount ? '' : ' · ⚠️ 성명·주민등록번호·계좌번호가 사무실 정보에 없습니다(상단 ⚙️ 사무실 정보에서 입력)');
 }
 
@@ -632,10 +669,11 @@ function viResidentNo(rn) {
 
 function buildVetInvoiceHtml(kind, ym) {
   const o = vetOfficeInfo();
-  const { count } = vetMonthStats(ym);
+  const { days } = vetMonthStats(ym);
   const isTravel = kind === 'travel';
   const widths = VI_COL_CHARS[kind].map(c => Math.round(c * 7));
-  const amount = isTravel ? count * (o.travelFeePerVisit || 20000) : (o.monthlyActivityAllowance || 0);
+  // 여비 = 근무일수(그달 방문한 날짜 수, 하루 여러 건은 1일) × 1일 여비(사무실 정보, 기본 20,000원)
+  const amount = isTravel ? days * (o.travelFeePerVisit || 20000) : VET_ACTIVITY_ALLOWANCE;
   const month = Number(ym.split('-')[1]);
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
   const spaced = (o.vetName || '').split('').join('&nbsp;&nbsp;');
@@ -690,7 +728,7 @@ function printVetInvoice(kind) {
 // 첨부 「예찰내역.xlsx」(시트 예찰내역1·예찰내역2)의 칸 배치를 그대로 옮긴 서식. 원본은 한 달을
 // 1~15일(상반기)·16일~말일(하반기) 두 장으로 나눠 내므로 똑같이 나눈다. 한 장은 15줄 고정이고
 // (남는 줄은 빈 칸으로 둔다), 한쪽에 15건이 넘으면 이어서 다음 장에 찍는다. 내용은 모두 일자별
-// 근무내용에서 온다 — 번호는 쪽 안에서 1부터, 축주명은 축주(농장주), 비고는 방문일(MM/DD).
+// 근무내용에서 온다 — 번호는 쪽 안에서 1부터, 축주명은 축주(농장주), 비고 칸은 비워 둔다(손으로 적을 수 있게).
 // 원본 인쇄는 "너비에 맞춤(약 77%)"이라 열 너비·줄 높이·글자 크기에 같은 배율(VP_SCALE)을 곱해 옮겼다.
 const VP_COL_CHARS = [[6, 16, 28, 14, 10, 37.57, 10], [6, 16, 28, 14, 10, 32, 10]];
 const VP_SCALE = 0.774;
@@ -729,7 +767,7 @@ function buildVetPatrolPageHtml(half, chunk, startNo) {
     return `<tr style="height:${pt(40.15)}">` + (e
       ? `<td class="vp-b vp-c">${startNo + i}</td><td class="vp-b vp-c">${esc(e.owner)}</td><td class="vp-b vp-l">${esc(e.address)}</td>` +
         `<td class="vp-b vp-c">${esc(e.species)}</td><td class="vp-b vp-r">${n(e.scale)}</td><td class="vp-b vp-l">${esc(e.content)}</td>` +
-        `<td class="vp-b vp-c">${(e.visitDate || '').slice(5).replace('-', '/')}</td>`
+        '<td class="vp-b vp-c"></td>'   // 비고: 예전엔 방문일(MM/DD)을 찍었으나 사용자 요청으로 비워 둔다
       : '<td class="vp-b"></td>'.repeat(7)) + '</tr>';
   }).join('');
   const rows = [
@@ -918,16 +956,23 @@ const VT_MIN_ROWS = 30;
 function renderVetTripSummary() {
   const monthEl = document.getElementById('vettrip-month');
   if (!monthEl.value) monthEl.value = vetDefaultYm();
-  const { count, scaleSum } = vetMonthStats(monthEl.value);
+  const { count, days } = vetMonthStats(monthEl.value);
+  const fs = vetMonthFarmStats(monthEl.value);
   document.getElementById('vettrip-summary').textContent =
-    `${vetMonthLabel(monthEl.value)} 출장 ${count}일 · 총 두수 ${scaleSum.toLocaleString()} — 내용은 입력대장에서 가져옵니다.`;
+    `${vetMonthLabel(monthEl.value)} 출장 ${days}일(${count}건) · 농가 ${fs.farms}곳 · 총 두수 ${fs.scaleSum.toLocaleString()}` +
+    (fs.fromFarm ? ` (사육두수 빈 기록 ${fs.fromFarm}농가는 농장 정보의 입추수수로 계산)` : '') +
+    (fs.missing ? ` · ⚠️ 사육두수 없는 농가 ${fs.missing}곳` : '') + ' — 내용은 입력대장에서 가져옵니다(농가수·총 두수는 농가별 합산).';
   renderVetSavedPanel('trip', monthEl.value);
 }
 
 function buildVetTripHtml(ym) {
   const S = VT_SCALE;
   const o = vetOfficeInfo();
-  const { list, count, scaleSum } = vetMonthStats(ym);
+  // 출장일수 = 방문한 날짜 수(여비청구서의 근무일수와 같은 값), 농가수 = 방문 건수
+  // 농가수·예찰수수·총 두수는 근무상황보고서와 같은 농가 기준(vetMonthFarmStats). 아래 출장내역 표의 합계 줄은
+  // 표에 찍힌 방문별 검진두수를 그대로 더한 값이라(표가 맞아떨어지게) 방문 기준으로 둔다.
+  const { list, count, days, scaleSum } = vetMonthStats(ym);
+  const fs = vetMonthFarmStats(ym);
   const [y, m] = ym.split('-').map(Number);
   const pad = n => String(n).padStart(2, '0');
   const last = new Date(y, m, 0).getDate();
@@ -966,14 +1011,14 @@ function buildVetTripHtml(ym) {
     tr(19.5, td(8, 1, '1. 근무상황', '', '', 11, 0, 'b')),
     tr(19.5, td(3, 1, '공수의', B, 'c') + td(1, 2, '담당지역', B, 'c') + td(2, 1, '검진,살처분,출장내역', B, 'c', 9) + td(2, 2, '비고(예찰수수)', B, 'c')),
     tr(19.5, td(2, 1, '동물병원', B, 'c') + td(1, 1, '성명/면허번호', B, 'c') + td(1, 1, '출장일수', B, 'c', 10) + td(1, 1, '농가수', B, 'c')),
-    tr(19.5, td(2, 1, clinic, B, 'c') + td(1, 1, `${vet}/${license}`, B, 'c') + td(1, 1, '파주전역', B, 'c') + td(1, 1, `${count}일`, B, 'c') + td(1, 1, count, B, 'c') + td(2, 1, num(scaleSum), B, 'c')),
+    tr(19.5, td(2, 1, clinic, B, 'c') + td(1, 1, `${vet}/${license}`, B, 'c') + td(1, 1, '파주전역', B, 'c') + td(1, 1, `${days}일`, B, 'c') + td(1, 1, fs.farms, B, 'c') + td(2, 1, num(fs.scaleSum), B, 'c')),
     tr(19.5, td(8, 1, '2. 농가별 출장내역', '', '', 11, 0, 'b')),
-    tr(19.5, td(1, 1, '기간', B, 'c', 11, 1) + td(3, 1, `${monthStart} ~ ${monthEnd}`, B, 'c', 11, 1) + td(1, 1, '출장일수', B, 'c', 11, 1) + td(3, 1, count, B, 'c', 11, 1)),
-    tr(19.5, td(1, 1, '농가수', B, 'c', 11, 1) + td(3, 1, `${count} 건`, B, 'c', 11, 1) + td(1, 1, '총 두수', B, 'c', 11, 1) + td(3, 1, num(scaleSum), B, 'c', 11, 1)),
+    tr(19.5, td(1, 1, '기간', B, 'c', 11, 1) + td(3, 1, `${monthStart} ~ ${monthEnd}`, B, 'c', 11, 1) + td(1, 1, '출장일수', B, 'c', 11, 1) + td(3, 1, days, B, 'c', 11, 1)),
+    tr(19.5, td(1, 1, '농가수', B, 'c', 11, 1) + td(3, 1, `${fs.farms} 농가`, B, 'c', 11, 1) + td(1, 1, '총 두수', B, 'c', 11, 1) + td(3, 1, num(fs.scaleSum), B, 'c', 11, 1)),
     tr(19.5, td(8, 1, '농가검진, 살처분 출장내역', B, 'c')),
     tr(22.15, ['번호', '축주명', '지역(주소)', '축종', '품종', '출장일', '근무내용', '검진두수'].map(t => td(1, 1, t, B, 'c')).join('')),
     dataRows,
-    tr(22.15, td(5, 1, '합    계', B, 'c') + td(1, 1, `${count}일`, B, 'c') + td(1, 1, '', B, 'c') + td(1, 1, num(scaleSum), B, 'r', 10)),
+    tr(22.15, td(5, 1, '합    계', B, 'c') + td(1, 1, `${days}일`, B, 'c') + td(1, 1, '', B, 'c') + td(1, 1, num(scaleSum), B, 'r', 10)),
     tr(7.5, td(8, 1, '')),
   ].join('');
 
