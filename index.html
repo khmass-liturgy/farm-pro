@@ -1923,6 +1923,7 @@
       <button class="modal-close" onclick="closeModal('modal-mp-bulk')">✕</button>
     </div>
     <p class="text-muted mb-16">파일: <strong id="mpbulk-file-name"></strong> · 발급 전에 아래 내용을 확인하고, 빼고 싶은 줄은 체크를 해제하세요. <a href="#" onclick="downloadMpTemplate(); return false;">양식 다운로드</a></p>
+    <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mpbulk-use-vet" onchange="loadMpBulkSheet()" style="width:auto"> 입력대장 농장정보 사용 <span class="text-muted">— 줄마다 발급일과 같은 날 공수의 보고서 입력대장의 방문 농장(농장주·주소·축종·규모)을 씁니다. 시료채취일을 비우면 방문일로 채웁니다.</span></label></div>
     <div class="form-group"><label>농장 * <span class="text-muted">(명단에 농장주 열이 없으면 모든 줄에 이 농장을 적용합니다)</span></label>
       <select id="mpbulk-farm" onchange="loadMpBulkSheet()"><option value="">농장 선택</option></select>
     </div>
@@ -2225,7 +2226,7 @@
 <script src="js/prescriptions.js?v=20261116a"></script>
 <script src="js/preShipment.js?v=20261116b"></script>
 <script src="js/movePermit.js?v=20261116b"></script>
-<script src="js/movePermitBulk.js?v=20261030g"></script>
+<script src="js/movePermitBulk.js?v=20261201a"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
 <script src="js/necropsyReport.js?v=20261116a"></script>
 <script src="js/vetReport.js?v=20261201a"></script>

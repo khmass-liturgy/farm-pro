@@ -12,7 +12,7 @@
 // "Gmail API 사용 설정"과 "gmail.send 범위"만 추가하면 된다.
 
 const MP_BULK_ALIASES = {
-  issueDate: ['발급일', '발급날자', '발급날짜', '날자', '날짜'],
+  issueDate: ['발급일', '발급날자', '발급날짜', '날자', '날짜', '방문일'],
   owner: ['농장주', '대표자', '축주명', '축주'],
   address: ['주소'],
   carrierName: ['이름', '운송인', '운송인성명', '성명'],
@@ -81,11 +81,16 @@ function mpSheetRows(wb, sheetName) {
 
 // 시트 하나를 승인서 초안 목록으로 바꾼다. 농장 매칭·중복 검사까지 여기서 한다.
 // defaultFarm: 명단에 농장주 열이 없을 때(기준 양식) 모든 줄에 적용할 농장.
-function mpParseRoster(rows, defaultFarm) {
+// useVet: true면 농장정보를 공수의 보고서 입력대장(vetReportEntries)에서 줄의 발급일(=방문일)과 같은 날 기록으로 가져온다.
+//   그날 기록이 여러 건이면 명단의 농장주로 고르고, 농장주가 없으면 명단 줄 순서대로 그날 기록을 차례로 쓴다.
+//   시료채취일을 비우면 그 방문일로 채운다(실제로 방문해 시료를 채취한 날).
+function mpParseRoster(rows, defaultFarm, useVet = false) {
   const head = mpFindHeader(rows);
   if (!head) return null;
   const farms = load('farms');
   const existing = load('movePermits');
+  const vetEntries = useVet ? load('vetReportEntries') : [];
+  const usedVet = new Set();
   const out = [];
   for (let r = head.row + 1; r < rows.length; r++) {
     const row = rows[r] || [];
@@ -94,14 +99,24 @@ function mpParseRoster(rows, defaultFarm) {
     const carrierName = mpClean(get('carrierName'));
     const vehicleNo = mpClean(get('vehicleNo'));
     if (!owner && !carrierName && !vehicleNo && !mpClean(get('farmName'))) continue; // 빈 줄
-    const sheetFarmName = mpClean(get('farmName'));
+    let sheetFarmName = mpClean(get('farmName'));
 
+    let vet = null;
+    if (useVet) {
+      const day = mpBulkDate(get('issueDate'));
+      const sameDay = vetEntries.filter(e => e.visitDate === day && !usedVet.has(e.id));
+      vet = (owner && sameDay.find(e => e.owner === owner)) || (!owner ? sameDay[0] : null) || null;
+      if (vet) usedVet.add(vet.id);
+    }
     const owned = farms.filter(f => owner && f.owner === owner);
-    const farm = owner
-      ? ((sheetFarmName && owned.find(f => f.name === sheetFarmName)) || (owned.length === 1 ? owned[0] : null))
-      : (defaultFarm || null);
+    const farm = vet
+      ? (farms.find(f => f.id === vet.farmId) || null)
+      : owner
+        ? ((sheetFarmName && owned.find(f => f.name === sheetFarmName)) || (owned.length === 1 ? owned[0] : null))
+        : (useVet ? null : (defaultFarm || null));
+    if (vet && !sheetFarmName) sheetFarmName = vet.farmName || '';
 
-    const species = mpClean(get('species')) || farm?.type || '';
+    const species = mpClean(get('species')) || vet?.species || farm?.type || '';
     const farmName = sheetFarmName || farm?.name || '';
     // 숫자만 적었으면 산란계·종계는 주령, 그 외(육계 등)는 일령으로 붙인다.
     const ageRaw = mpClean(get('ageLabel'));
@@ -116,15 +131,15 @@ function mpParseRoster(rows, defaultFarm) {
 
     const draft = {
       formType: isBreeder ? 'breeder' : 'general',
-      issueDate, farmId: farm?.id || null, farmName,
-      owner: owner || farm?.owner || '',
-      address: mpClean(get('address')) || farm?.address || '',
+      issueDate, farmId: farm?.id || vet?.farmId || null, farmName,
+      owner: owner || vet?.owner || farm?.owner || '',
+      address: mpClean(get('address')) || vet?.address || farm?.address || '',
       phone: mpClean(get('phone')) || farm?.phone || '',
       ownerBirth: birthRaw ? birthRaw.slice(0, 6) : (farm?.owner_birth ? farm.owner_birth.replace(/-/g, '').slice(2) : ''),
-      headCount: shipCount != null && !isNaN(shipCount) ? shipCount : (farm?.count ?? null),
+      headCount: shipCount != null && !isNaN(shipCount) ? shipCount : (vet?.scale ?? farm?.count ?? null),
       shipCount: isBreeder && shipCount != null && !isNaN(shipCount) ? shipCount : null,
       clinicalSigns: [], deadCount: null, layingRate: null, clinicalResult: '정상',
-      samplingDate: mpBulkDate(get('samplingDate'), issueDate) || (!isBreeder && releaseDate ? mpShiftDate(releaseDate, -2) : null),
+      samplingDate: mpBulkDate(get('samplingDate'), issueDate) || vet?.visitDate || (!isBreeder && releaseDate ? mpShiftDate(releaseDate, -2) : null),
       testResult: '음성', test16w: false, test36w: false, test56w: false, mgVaccine: '',
       shipTo: mpClean(get('shipTo')), releaseDate,
       vehicleNo, species, breed: mpClean(get('breed')) || '', ageLabel,
@@ -134,9 +149,11 @@ function mpParseRoster(rows, defaultFarm) {
 
     const issues = [];
     if (!draft.issueDate) issues.push('발급일 없음');
-    if (!draft.farmName) issues.push(owner ? '농장명 없음' : '농장을 선택하세요');
+    if (useVet && !vet) issues.push(issueDate ? `입력대장에 ${issueDate} 방문 기록 없음` : '발급일(방문일)을 적어주세요');
+    else if (!draft.farmName) issues.push(owner ? '농장명 없음' : '농장을 선택하세요');
     const invalid = issues.length > 0;
-    if (!invalid && !farm) issues.push('농장 목록에 없음(명단 정보로 발급)');
+    if (vet) issues.push('입력대장 농장정보');
+    else if (!invalid && !farm) issues.push('농장 목록에 없음(명단 정보로 발급)');
     if (!vehicleNo) issues.push('차량번호 없음');
     const dup = !invalid && existing.some(m => m.issueDate === draft.issueDate && m.vehicleNo === draft.vehicleNo && m.owner === draft.owner && !!draft.vehicleNo);
     if (dup) issues.push('이미 발급됨');
@@ -168,6 +185,9 @@ async function onMpBulkFile(e) {
     return;
   }
   populateFarmSelect('mpbulk-farm', '');
+  // 농장주 열이 없는 명단(운송인·차량만 적은 기준 양식)이면 입력대장 농장정보를 기본으로 쓴다.
+  const firstHead = mpFindHeader(mpSheetRows(mpBulkWb, usable[usable.length - 1]));
+  document.getElementById('mpbulk-use-vet').checked = firstHead.col.owner == null && firstHead.col.issueDate != null;
   const sel = document.getElementById('mpbulk-sheet');
   // 발급대장처럼 시트가 여러 개인 파일은 마지막 시트가 가장 최근 달인 경우가 많다.
   sel.innerHTML = usable.map(n => `<option value="${n}">${n}</option>`).join('');
@@ -196,7 +216,9 @@ function mpBulkDocNos() {
 function loadMpBulkSheet() {
   const name = document.getElementById('mpbulk-sheet').value;
   const farm = load('farms').find(f => f.id === document.getElementById('mpbulk-farm').value) || null;
-  mpBulkRows = mpParseRoster(mpSheetRows(mpBulkWb, name), farm) || [];
+  const useVet = document.getElementById('mpbulk-use-vet').checked;
+  document.getElementById('mpbulk-farm').disabled = useVet;
+  mpBulkRows = mpParseRoster(mpSheetRows(mpBulkWb, name), farm, useVet) || [];
   renderMpBulkPreview();
 }
 
@@ -503,6 +525,8 @@ function downloadMpTemplate() {
     [''],
     ['· 한 줄이 승인서 한 장(차량 한 대)입니다. 첫 시트의 2번째 줄(머리글)은 지우거나 바꾸지 마세요.'],
     ['· 농장은 파일에 적지 않습니다. 업로드할 때 화면에서 한 번 선택합니다(농장 정보·사육두수·축종은 농장 등록 정보를 씁니다).'],
+    ['· 또는 "입력대장 농장정보 사용"을 켜면, 발급일과 같은 날 공수의 보고서 입력대장의 방문 기록(농장주·주소·축종·규모)을 줄마다 씁니다.'],
+    ['   그날 방문이 여러 곳이면 명단 줄 순서대로 차례로 짝지으며, 시료채취일을 비우면 방문일로 채웁니다.'],
     ['· 운송인성명, 운송차량번호: 승인서에 그대로 인쇄됩니다.'],
     ['· 반출일: 10-4 또는 2026-10-04 형식. 연도를 안 적으면 발급일에 가장 가까운 해로 봅니다.'],
     ['· 시료채취일, 발급일: 2026-10-02 형식. 시료채취일을 비우면 반출일 2일 전으로 채웁니다.'],

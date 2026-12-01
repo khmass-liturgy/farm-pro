@@ -1,7 +1,7 @@
 # Graph Report - farm-pro  (2026-12-01)
 
 ## Corpus Check
-- 41 files · ~102,435 words
+- 41 files · ~102,681 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `525e4255`
+- Built from commit: `9edc1a5d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -56,16 +56,16 @@
 - onVetDailyBulkFiles
 
 ## God Nodes (most connected - your core abstractions)
-1. `vetDefaultYm()` - 15 edges
-2. `renderPrograms()` - 15 edges
-3. `vetEntriesForYm()` - 12 edges
-4. `kakaoSendFarms()` - 12 edges
-5. `vetOfficeInfo()` - 11 edges
-6. `renderDrugSearchPanel()` - 11 edges
-7. `kakaoSendPrintPages()` - 11 edges
-8. `sendKakao()` - 11 edges
+1. `renderPrograms()` - 15 edges
+2. `vetDefaultYm()` - 15 edges
+3. `kakaoSendFarms()` - 12 edges
+4. `vetEntriesForYm()` - 12 edges
+5. `renderDrugSearchPanel()` - 11 edges
+6. `kakaoSendPrintPages()` - 11 edges
+7. `sendKakao()` - 11 edges
+8. `vetOfficeInfo()` - 11 edges
 9. `process_telegram_commands()` - 11 edges
-10. `vetMonthStats()` - 10 edges
+10. `viewProgram()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
