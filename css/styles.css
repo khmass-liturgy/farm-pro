@@ -668,8 +668,11 @@ body { display: block !important; height: auto !important; overflow: visible !im
 
 /* 공수의 보고서 — 여비/활동수당 청구서(첨부 「청구서.xlsx」의 칸 배치·글꼴 그대로). 왼쪽 여백은 원본
    엑셀의 인쇄 여백(좌 15mm, 상 19mm)에 맞춘다(@page 여백 10mm에 더해서). */
-.vi-page { width: auto; }
-.vi-sheet { position: relative; margin: 9mm 0 0 5mm; font-family: "GulimChe", "굴림체", "Gulim", "Malgun Gothic", sans-serif; font-size: 12pt; color: #000; }
+/* 공수의 보고서 공통 — 표는 용지 가로 정가운데(각 sheet의 margin 좌우 auto), 한 서식 = 정확히 한 장.
+   A4 인쇄 높이(277mm)보다 1mm 낮게 막고 넘치는 부분(예: 표 아래로 걸친 도장 그림의 빈 여백)은 잘라서,
+   몇 px 넘친 것 때문에 뒤에 빈 종이가 한 장 더 나오지 않게 한다. */
+.vi-page, .vp-page, .vd-page, .vt-page, .vw-page, .vy-page { width: 190mm; max-height: 276mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+.vi-sheet { position: relative; margin: 9mm auto 0; font-family: "GulimChe", "굴림체", "Gulim", "Malgun Gothic", sans-serif; font-size: 12pt; color: #000; }
 .vi-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .vi-table td { border: 0; padding: 0 2px; vertical-align: middle; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .vi-table td.vi-b { border: 0.75pt solid #000; }
@@ -681,8 +684,7 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .vi-stamp { position: absolute; }
 
 /* 공수의 보고서 — 예찰내역(첨부 「예찰내역.xlsx」, 원본 인쇄 여백 좌 17.8mm·상 19mm). 크기는 JS에서 같은 배율로 준다. */
-.vp-page { width: auto; }
-.vp-sheet { margin: 9mm 0 0 7.8mm; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; }
+.vp-sheet { margin: 9mm auto 0; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; }
 .vp-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .vp-table td { border: 0; padding: 0 3px; vertical-align: middle; line-height: 1.25; overflow-wrap: anywhere; }
 .vp-table td.vp-b { border: 0.75pt solid #000; }
@@ -695,29 +697,25 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .vp-table td.vp-nw { white-space: nowrap; padding: 0; }
 
 /* 공수의 보고서 — 예찰일지(첨부 「예찰일지.xlsx」, 원본 인쇄 여백 0.5인치·95%). 크기는 JS에서 같은 배율로 준다. */
-.vd-page { width: auto; }
-.vd-sheet { margin: 2.7mm 0 0 2.7mm; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; }
+.vd-sheet { margin: 2.7mm auto 0; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; }
 .vd-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .vd-table td { border: 0; padding: 0 3px; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* 공수의 보고서 — 출장일지(첨부 「출장일지.xlsx」, 원본 인쇄 여백 좌 0.7인치·상 0.75인치). 크기는 JS에서 같은 배율로 준다. */
-.vt-page { width: auto; }
-.vt-sheet { position: relative; margin: 9mm 0 0 7.8mm; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; }
+.vt-sheet { position: relative; margin: 9mm auto 0; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; }
 .vt-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .vt-table td { border: 0; padding: 0 1px; line-height: 1.25; white-space: nowrap; overflow: hidden; }
 .vt-stamp { position: absolute; }
 
 /* 공수의 보고서 — 근무상황보고서(첨부 「근무상황보고.xlsx」, 원본 인쇄 여백 좌 0.8인치·상 0.35인치, 가로 가운데). */
-.vw-page { width: auto; }
-.vw-sheet { position: relative; margin: 0 0 0 12mm; color: #000; }
+.vw-sheet { position: relative; margin: 0 auto; color: #000; }
 .vw-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .vw-table td { border: 0; padding: 0 2px; line-height: 1.25; white-space: pre-line; overflow-wrap: normal; word-break: keep-all; }
 .vw-sign { position: relative; display: inline-block; }
 .vw-stamp { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); } /* 4cm 도장: 윗변을 표 아래 여백 줄에 맞추고, (서명) 글자가 도장 안쪽 위쪽에 깔리게 한다 */
 
 /* 공수의 보고서 — 일자별 근무내용(첨부 「일자별근무.xlsx」: 상단 박스 + [관련자료]. 원본 인쇄 여백 좌 0.43인치·상 0.47인치, 가로 가운데). */
-.vy-page { width: auto; }
-.vy-sheet { margin: 2mm 0 0 31mm; width: 497px; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; }
+.vy-sheet { margin: 2mm auto 0; width: 497px; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; }
 .vy-box { width: 100%; table-layout: fixed; border-collapse: collapse; border: 0.75pt solid #000; }
 .vy-box td { border: 0; padding: 0 4px; height: 26.25pt; font-size: 16pt; vertical-align: middle; line-height: 1.25; }
 .vy-box td.lbl { text-align: left; white-space: pre; }
