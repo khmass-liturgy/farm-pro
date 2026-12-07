@@ -144,6 +144,13 @@ function openMedicationLogModal(batchId, programDay) {
   openModal('modal-medlog');
 }
 
+// 진료기록의 농장·입추. 입추를 고른 기록은 입추의 농장, 입추 없이 농장만 고른 기록은 farmId의 농장.
+function mlLogBatchFarm(l) {
+  const b = l.batchId ? load('batches').find(x => x.id === l.batchId) : null;
+  const farmId = b?.farmId || l.farmId || null;
+  return { b, farm: farmId ? load('farms').find(f => f.id === farmId) : null, farmId };
+}
+
 // 투약상담 및 처방 목록 페이지의 "+ 진료기록 추가"/"편집" 버튼 — 특정 배치/일령에
 // 묶이지 않으므로 농장→입추를 직접 선택하게 한다. id가 없으면 새로 만들기, 있으면
 // 그 진료기록을 불러와 채워넣는 편집 모드로 연다.
@@ -159,14 +166,14 @@ function openConsultLogModal(id) {
   if (id) {
     const log = load('medicationLogs').find(l => l.id === id);
     if (!log) { alert('진료기록을 찾을 수 없습니다.'); editingId.medicationLog = null; return; }
-    const batch = load('batches').find(x => x.id === log.batchId);
+    const { farmId: logFarmId } = mlLogBatchFarm(log);
 
     document.getElementById('modal-medlog-title').textContent = '진료기록 편집';
     document.getElementById('ml-program-day').value = log.programDay || '';
     document.getElementById('ml-log-date').value = log.logDate || '';
     document.getElementById('ml-disease').value = log.disease || '';
 
-    document.getElementById('ml-farm-sel').value = batch?.farmId || '';
+    document.getElementById('ml-farm-sel').value = logFarmId || '';
     onConsultFarmSelChange();
     document.getElementById('ml-batch-sel').value = log.batchId || '';
 
@@ -224,7 +231,11 @@ function updateMlDayAgeInfo() {
   const batchId = document.getElementById('ml-batch-sel')?.value;
   const dateStr = document.getElementById('ml-log-date')?.value;
   const batch = batchId ? load('batches').find(b => b.id === batchId) : null;
-  if (!batch || !dateStr) { info.textContent = ''; return; }
+  if (!batch) {
+    info.textContent = document.getElementById('ml-farm-sel')?.value ? '입추를 고르지 않으면 일령 없이 농장 기준으로 저장됩니다' : '';
+    return;
+  }
+  if (!dateStr) { info.textContent = ''; return; }
   const age = dayAgeOnDate(batch.placementDate, dateStr);
   info.textContent = age == null ? '' : age < 1 ? '입추 예정일 이전입니다' : `🐣 해당 일령: ${age}일령`;
 }
@@ -244,9 +255,11 @@ function onConsultFarmSelChange() {
 async function saveMedicationLog() {
   const standalone = document.getElementById('ml-farm-batch-row').style.display !== 'none';
   const batchId = standalone ? document.getElementById('ml-batch-sel').value : document.getElementById('ml-batch-id').value;
+  // 진료기록(standalone)은 입추를 고르지 않아도 농장만 있으면 저장한다.
+  const farmSelId = standalone ? document.getElementById('ml-farm-sel').value : '';
   const programDay = document.getElementById('ml-program-day').value;
   const logDate = document.getElementById('ml-log-date').value;
-  if (!batchId || !logDate) { alert(standalone ? '농장/입추와 날짜는 필수입니다.' : '날짜는 필수입니다.'); return; }
+  if (standalone ? (!farmSelId || !logDate) : (!batchId || !logDate)) { alert(standalone ? '농장과 상담 일자는 필수입니다.' : '날짜는 필수입니다.'); return; }
 
   // 구글 드라이브 인증 요청은 이 클릭 이벤트 핸들러 안에서 가능한 한 일찍(아직 아무
   // await도 거치지 않은 지금) 시작해야 한다. 아래 Supabase 업로드 등 여러 await를 거친
@@ -280,7 +293,7 @@ async function saveMedicationLog() {
   const uploadedPaths = [];
   for (let i = 0; i < mlPhotoState.newFiles.length; i++) {
     const file = mlPhotoState.newFiles[i].file;
-    const path = `${batchId}/${Date.now()}_${i}_${sanitizeFileNameForStorage(file.name)}`;
+    const path = `${batchId || 'farm-' + farmSelId}/${Date.now()}_${i}_${sanitizeFileNameForStorage(file.name)}`;
     const { error } = await sb.storage.from('necropsy-photos').upload(path, file);
     if (error) { alert('부검사진 업로드 실패: ' + error.message); return; }
     uploadedPaths.push(path);
@@ -289,7 +302,7 @@ async function saveMedicationLog() {
   const removedExistingPaths = mlPhotoState.existing.filter(p => p.removed).map(p => p.path);
 
   const data = {
-    batchId, logDate, programDay: programDay ? Number(programDay) : null,
+    batchId: batchId || null, farmId: batchId ? null : farmSelId, logDate, programDay: programDay ? Number(programDay) : null,
     drugId, drugName: drugName || null, vaccineId, vaccineName: vaccineName || null,
     doseNote: document.getElementById('ml-dose-note').value.trim(),
     disease: disease || null, note,
@@ -311,8 +324,7 @@ async function saveMedicationLog() {
   // 새로 첨부한 사진은 구글 드라이브(농장명 폴더)에도 한 부 더 남긴다(js/googleDrive.js).
   // 원본은 이미 Supabase Storage에 저장됐으니, 여기서 실패해도 조용히 넘어간다.
   if (mlPhotoState.newFiles.length) {
-    const batch = load('batches').find(b => b.id === batchId);
-    const farm = batch ? load('farms').find(f => f.id === batch.farmId) : null;
+    const { farm } = mlLogBatchFarm({ batchId, farmId: farmSelId });
     backupPhotosToGoogleDrive(mlPhotoState.newFiles.map(f => f.file), farm?.name, logDate, driveTokenPromise);
   }
 
@@ -397,14 +409,11 @@ let mcViewedLogId = null;
 function renderConsultLogPage() {
   const farmId = document.getElementById('mc-farm-filter')?.value || '';
   const batchId = document.getElementById('mc-batch-filter')?.value || '';
-  const batches = load('batches');
-  const farms = load('farms');
   let logs = load('medicationLogs').filter(isConsultLog);
   if (batchId) {
     logs = logs.filter(l => l.batchId === batchId);
   } else if (farmId) {
-    const idsInFarm = new Set(batches.filter(b => b.farmId === farmId).map(b => b.id));
-    logs = logs.filter(l => idsInFarm.has(l.batchId));
+    logs = logs.filter(l => mlLogBatchFarm(l).farmId === farmId);
   }
   // 최근 상담일이 위로 오게 한다. 저장소는 등록 순(오래된 것 먼저)이라 먼저 뒤집은 뒤
   // 안정 정렬하면 같은 날짜 안에서도 나중에 등록한 것이 위로 온다.
@@ -415,8 +424,7 @@ function renderConsultLogPage() {
   if (!logs.length) { tbody.innerHTML=''; empty.style.display=''; return; }
   empty.style.display='none';
   tbody.innerHTML = logs.map(l => {
-    const b = batches.find(x => x.id === l.batchId);
-    const farm = b ? farms.find(f => f.id === b.farmId) : null;
+    const { b, farm } = mlLogBatchFarm(l);
     const medParts = [l.drugName, l.vaccineName, l.doseNote].filter(Boolean);
     const photoCount = l.necropsyPhotos?.length || 0;
     // 진료기록은 특정 계획일에 묶이지 않아 일령이 저장돼 있지 않다.
@@ -426,7 +434,7 @@ function renderConsultLogPage() {
     return `<tr onclick="viewConsultLog('${l.id}')" style="cursor:pointer">
       <td>${l.logDate}</td>
       <td>${farm?.name || '-'}</td>
-      <td style="color:var(--text-secondary)">${b?.house || '-'}</td>
+      <td style="color:var(--text-secondary)">${b ? (b.house || '-') : '입추 미지정'}</td>
       <td>${ageLabel}</td>
       <td>${l.disease||'-'}</td>
       <td style="color:var(--text-secondary)">${l.note||'-'}</td>
@@ -449,8 +457,7 @@ function viewConsultLog(id) {
   const l = load('medicationLogs').find(x => x.id === id);
   if (!l) { alert('진료기록을 찾을 수 없습니다.'); return; }
   mcViewedLogId = id;
-  const b = load('batches').find(x => x.id === l.batchId);
-  const farm = b ? load('farms').find(f => f.id === b.farmId) : null;
+  const { b, farm } = mlLogBatchFarm(l);
   const age = b?.placementDate ? dayAgeOnDate(b.placementDate, l.logDate) : null;
   const ageLabel = age == null ? '' : age < 1 ? '입추 전' : `${age}일령`;
   const meds = [l.drugName, l.vaccineName].filter(Boolean).map(mlViewEsc).join(' / ');
@@ -459,7 +466,7 @@ function viewConsultLog(id) {
   document.getElementById('consult-view-body').innerHTML =
     mlViewField('상담일자', mlViewEsc(l.logDate)) +
     mlViewField('농장', mlViewEsc(farm ? `${farm.name} (${farm.owner})` : '')) +
-    mlViewField('입추(동)', mlViewEsc([b?.house, b?.placementDate ? `입추 ${b.placementDate}` : '', ageLabel].filter(Boolean).join(' · '))) +
+    mlViewField('입추(동)', b ? mlViewEsc([b.house, b.placementDate ? `입추 ${b.placementDate}` : '', ageLabel].filter(Boolean).join(' · ')) : '<span class="text-muted">입추 미지정(농장 기준 기록)</span>') +
     mlViewField('질병', mlViewEsc(l.disease)) +
     mlViewField('투약/백신', meds) +
     mlViewField('투여량/메모', mlViewEsc(l.doseNote)) +

@@ -200,6 +200,13 @@ alter table medication_logs add column if not exists necropsy_photos jsonb not n
 -- 미투약도 기록으로 남겨야 "아직 기록 안 함"과 구분되고, 이행률에서도 빠진다.
 alter table medication_logs add column if not exists administered boolean not null default true;
 
+-- 투약상담 및 처방의 진료기록은 입추를 고르지 않고 농장만으로도 저장할 수 있다.
+-- 그런 기록은 batch_id가 비고 farm_id에 농장을 둔다(입추가 있는 기록은 농장을 입추에서 찾는다).
+-- 농장을 지워도 진료기록은 남기도록 set null로 둔다.
+alter table medication_logs add column if not exists farm_id uuid references farms(id) on delete set null;
+alter table medication_logs alter column batch_id drop not null;
+create index if not exists idx_medlogs_farm_id on medication_logs(farm_id);
+
 -- 부검사진 Storage 버킷 — 비공개(로그인한 사용자만), 나머지 테이블과 동일한
 -- "공유 워크스페이스" RLS 모델(authenticated면 전체 읽기/쓰기 허용)을 그대로 따른다.
 -- public 버킷으로 만들지 않는 이유: 부검사진은 URL만 알면 로그인 없이도 누구나 볼 수

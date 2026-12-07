@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-03)
+# Graph Report - farm-pro  (2026-12-07)
 
 ## Corpus Check
-- 41 files · ~102,957 words
+- 41 files · ~103,135 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 842 nodes · 1570 edges · 42 communities (37 shown, 5 thin omitted)
+- 843 nodes · 1575 edges · 43 communities (38 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0d8acc5e`
+- Built from commit: `9bc4f78c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -54,6 +54,7 @@
 - buildVetInvoiceHtml
 - renderVetEntries
 - onVetDailyBulkFiles
+- print.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `renderPrograms()` - 15 edges
@@ -74,11 +75,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (42 total, 5 thin omitted)
+## Communities (43 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
-Nodes (73): buildProgramPrintHtml(), fitPrintHtmlToOnePage(), printProgram(), addDpDrugSlot(), addDrugSlot(), addFeedSlot(), allowedVaccineSpecies(), applyProgramAutoName() (+65 more)
+Nodes (70): addDpDrugSlot(), addDrugSlot(), addFeedSlot(), allowedVaccineSpecies(), applyProgramAutoName(), applyProgramBreedDefault(), buildFeedSection(), collectDpDrugs() (+62 more)
 
 ### Community 1 - "drugSearch.js"
 Cohesion: 0.07
@@ -101,8 +102,8 @@ Cohesion: 0.07
 Nodes (33): buildVetDiaryHtml(), editSelectedVetEntry(), onVetContentSelChange(), onVetEntryFarmChange(), openVetEntryModal(), populateVetEntryFarms(), printSelectedVetDiary(), renderVetImportPreview() (+25 more)
 
 ### Community 6 - "medicationLog.js"
-Cohesion: 0.12
-Nodes (29): dayAgeOnDate(), deleteMedicationLog(), deleteViewedConsultLog(), editViewedConsultLog(), fillMlDoseFromDrug(), isConsultLog(), loadConsultViewPhotos(), loadMlExistingPhotoUrls() (+21 more)
+Cohesion: 0.13
+Nodes (30): dayAgeOnDate(), deleteMedicationLog(), deleteViewedConsultLog(), editViewedConsultLog(), fillMlDoseFromDrug(), isConsultLog(), loadConsultViewPhotos(), loadMlExistingPhotoUrls() (+22 more)
 
 ### Community 7 - "prescriptions.js"
 Cohesion: 0.11
@@ -224,6 +225,10 @@ Nodes (7): deleteSelectedVetEntries(), renderVetEntries(), saveVetEntry(), saveV
 Cohesion: 0.33
 Nodes (6): onVetDailyBulkFiles(), openVetDailyBulk(), vetBulkPlan(), vetDailyBulkTargets(), vetResizeImage(), vetShuffle()
 
+### Community 42 - "print.js"
+Cohesion: 0.83
+Nodes (3): buildProgramPrintHtml(), fitPrintHtmlToOnePage(), printProgram()
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
   These have ≤1 connection - possible missing edges. (Counts symbols only; 198 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
@@ -232,17 +237,17 @@ Nodes (6): onVetDailyBulkFiles(), openVetDailyBulk(), vetBulkPlan(), vetDailyBul
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
+- **Why does `kakaoSendSelectedPrograms()` connect `programs.js` to `print.js`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.056049213943950786 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06012176560121765 - nodes in this community are weakly interconnected._
+- **Why does `buildProgramPrintHtml()` connect `print.js` to `programs.js`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.07372549019607844 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10256410256410256 - nodes in this community are weakly interconnected._
-- **Should `movePermitBulk.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09487179487179487 - nodes in this community are weakly interconnected._
-- **Should `vetReport.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07058823529411765 - nodes in this community are weakly interconnected._

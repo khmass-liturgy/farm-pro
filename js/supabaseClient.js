@@ -115,7 +115,10 @@ const TABLES = {
     table: 'medication_logs', orderBy: 'log_date', ascending: false,
     toRow(o) {
       return {
-        batch_id: o.batchId, log_date: o.logDate, program_day: o.programDay ?? null,
+        batch_id: o.batchId || null, log_date: o.logDate, program_day: o.programDay ?? null,
+        // 입추 없이 농장만 고른 진료기록일 때만 보낸다(입추가 있으면 농장은 입추에서 찾는다). 그래서
+        // schema.sql을 다시 실행하기 전 DB에서도 입추가 있는 기록 저장은 그대로 된다.
+        ...(o.farmId ? { farm_id: o.farmId } : {}),
         drug_id: o.drugId || null, drug_name_text: o.drugName || null,
         vaccine_id: o.vaccineId || null, vaccine_name_text: o.vaccineName || null,
         dose_note: o.doseNote || null, administered_by_email: o.administeredByEmail || null,
@@ -127,7 +130,7 @@ const TABLES = {
     },
     fromRow(r) {
       return {
-        id: r.id, batchId: r.batch_id, logDate: r.log_date, programDay: r.program_day,
+        id: r.id, batchId: r.batch_id, farmId: r.farm_id || null, logDate: r.log_date, programDay: r.program_day,
         drugId: r.drug_id, drugName: r.drug_name_text, vaccineId: r.vaccine_id, vaccineName: r.vaccine_name_text,
         doseNote: r.dose_note, administeredByEmail: r.administered_by_email, note: r.note,
         disease: r.disease, administered: r.administered !== false,

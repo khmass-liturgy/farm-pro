@@ -109,9 +109,9 @@
     "semantic_hash": "03c3fde4eb4bef3e2902e23450abd9be"
   },
   "js/medicationLog.js": {
-    "mtime": 1796114182.5817351,
-    "seen": 1796114191.7428803,
-    "ast_hash": "d4c9adaf4211185a6afbf70e0c1f5ad2",
+    "mtime": 1796628460.5858343,
+    "seen": 1796628500.964962,
+    "ast_hash": "42c8f3593aaa60a53743a6e9279516b3",
     "semantic_hash": ""
   },
   "js/movePermit.js": {
@@ -187,9 +187,9 @@
     "semantic_hash": "b6f11f6845d06cf8392aa439ec6e52fa"
   },
   "js/supabaseClient.js": {
-    "mtime": 1796114182.5817351,
-    "seen": 1796114191.7428966,
-    "ast_hash": "7f7292c7662845be597142a499ec1693",
+    "mtime": 1796628455.727637,
+    "seen": 1796628500.9654663,
+    "ast_hash": "04cae921800105609110381a931ff834",
     "semantic_hash": ""
   },
   "js/vetReport.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796261751.9398458,
-    "seen": 1796261769.3792546,
-    "ast_hash": "cc22098cfb5d294c57282df35d77e046",
+    "mtime": 1796628455.731911,
+    "seen": 1796628500.9656563,
+    "ast_hash": "f0e0b8aa1fee544085aa7c51c57928f9",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1796114190.796946,
-    "seen": 1796114191.7429068,
-    "ast_hash": "4d1c3eb3e102f365c2e19dc7a5b95833",
+    "mtime": 1796628455.73267,
+    "seen": 1796628500.965685,
+    "ast_hash": "5395a58abe5b634242042a79287450b1",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
