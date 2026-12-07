@@ -226,6 +226,40 @@ async function manualRefresh() {
   showPage(currentPage);
 }
 
+// ─── 저장 버튼 중복 클릭 방지 (모든 등록 화면 공통) ─────────────────────────
+// 저장은 서버를 한두 번 오가느라 1~2초 걸리는데, 그동안 버튼이 그대로 눌리는 상태라 반응이 없는 줄 알고
+// 한 번 더 누르거나(휴대폰 두 번 탭) 하면 같은 건이 두 번 저장됐다(출하전검사에서 처음 확인).
+// 아래 목록의 함수는 한 번 실행되는 동안 다시 들어오지 못하게 막고, 누른 버튼을 비활성화해 "저장 중..."으로
+// 보여준다. 끝나면(성공·실패·입력 오류 모두) 버튼을 원래대로 돌린다. 새 등록 화면을 만들면 여기에 이름을 더한다.
+const SAVE_GUARDED_FUNCTIONS = [
+  'saveFarm', 'saveBatch', 'saveProgram', 'saveDayPlan', 'saveDrug', 'saveVaccine', 'saveFeed', 'saveRxProduct',
+  'saveMedicationLog', 'recordNotAdministered', 'saveRxPrescription', 'saveClinicalAssessment', 'saveRodentAssessment',
+  'savePreShipment', 'saveMovePermit', 'issueMpBulk', 'saveHenShipment', 'saveNecropsy',
+  'saveVetEntry', 'saveVetImport', 'saveVetOfficeInfo',
+];
+const saveRunning = new Set();
+function guardSave(name, fn) {
+  return async function (...args) {
+    if (saveRunning.has(name)) return;
+    saveRunning.add(name);
+    // 인라인 onclick에서 불리면 그 순간의 클릭 이벤트로 누른 버튼을 찾는다. 못 찾으면 같은 함수를 부르는 버튼 전부.
+    const ev = window.event;
+    const clicked = ev && ev.currentTarget instanceof HTMLButtonElement ? ev.currentTarget : ev?.target?.closest?.('button');
+    const btns = clicked ? [clicked] : [...document.querySelectorAll(`button[onclick^="${name}("]`)];
+    const prev = btns.map(b => ({ b, disabled: b.disabled, html: b.innerHTML }));
+    btns.forEach(b => { b.disabled = true; b.textContent = '저장 중...'; });
+    try { return await fn.apply(this, args); }
+    finally {
+      saveRunning.delete(name);
+      prev.forEach(({ b, disabled, html }) => { b.disabled = disabled; b.innerHTML = html; });
+    }
+  };
+}
+SAVE_GUARDED_FUNCTIONS.forEach(name => {
+  if (typeof window[name] === 'function') window[name] = guardSave(name, window[name]);
+  else console.warn('[farm-pro] 중복 저장 방지 대상 함수를 찾지 못했습니다:', name);
+});
+
 // ─── 부팅 ───────────────────────────────────────────────────────────────────
 async function boot() {
   const session = await requireAuth();

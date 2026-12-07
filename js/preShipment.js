@@ -421,23 +421,8 @@ function openPreShipmentModal(id) {
   openModal('modal-pre-shipment');
 }
 
-// 저장 버튼 중복 클릭 방지. 저장은 로그인 사용자 확인(서버 왕복) → DB 저장(서버 왕복) 순서라 1~2초 걸리는데,
-// 그동안 버튼이 그대로 눌리는 상태여서 반응이 없는 줄 알고 한 번 더 누르거나(휴대폰 두 번 탭) 하면 같은 건이
-// 두 번 저장됐다. 저장이 끝날 때까지 다시 들어오지 못하게 막고, 버튼을 "저장 중..."으로 바꿔 진행 중임을 보여준다.
-let psSaving = false;
+// 중복 클릭 방지는 js/app.js의 guardSave()가 공통으로 맡는다.
 async function savePreShipment() {
-  if (psSaving) return;
-  psSaving = true;
-  const btn = document.getElementById('ps-save-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
-  try { await savePreShipmentOnce(); }
-  finally {
-    psSaving = false;
-    if (btn) { btn.disabled = false; btn.textContent = '저장'; }
-  }
-}
-
-async function savePreShipmentOnce() {
   const farmId = document.getElementById('ps-farm').value;
   const sampledAt = document.getElementById('ps-sampled-at').value;
   if (!farmId || !sampledAt) { alert('농장과 시료채취일은 필수입니다.'); return; }
