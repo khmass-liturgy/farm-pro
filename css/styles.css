@@ -713,9 +713,10 @@ body { display: block !important; height: auto !important; overflow: visible !im
 /* 공수의 보고서 — 여비/활동수당 청구서(첨부 「청구서.xlsx」의 칸 배치·글꼴 그대로). 왼쪽 여백은 원본
    엑셀의 인쇄 여백(좌 15mm, 상 19mm)에 맞춘다(@page 여백 10mm에 더해서). */
 /* 공수의 보고서 공통 — 표는 용지 가로 정가운데(각 sheet의 margin 좌우 auto), 한 서식 = 정확히 한 장.
-   A4 인쇄 높이(277mm)보다 1mm 낮게 막고 넘치는 부분(예: 표 아래로 걸친 도장 그림의 빈 여백)은 잘라서,
-   몇 px 넘친 것 때문에 뒤에 빈 종이가 한 장 더 나오지 않게 한다. */
-.vi-page, .vp-page, .vd-page, .vt-page, .vw-page, .vy-page { width: 190mm; max-height: 276mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+   서식 칸을 A4 인쇄 높이(277mm)보다 1mm 낮은 276mm로 고정하고, 그 밖으로 나가는 것만 잘라서 몇 px 넘친 것 때문에
+   뒤에 빈 종이가 한 장 더 나오지 않게 한다. 높이를 고정해야 표 아래로 걸친 도장(근무상황보고서 서명)이 용지
+   안쪽에서는 다 보인다(max-height만 주면 표가 끝나는 곳에서 잘려 도장이 가려졌다). */
+.vi-page, .vp-page, .vd-page, .vt-page, .vw-page, .vy-page { width: 190mm; height: 276mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
 .vi-sheet { position: relative; margin: 9mm auto 0; font-family: "GulimChe", "굴림체", "Gulim", "Malgun Gothic", sans-serif; font-size: 12pt; color: #000; }
 .vi-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .vi-table td { border: 0; padding: 0 2px; vertical-align: middle; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
@@ -756,7 +757,7 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .vw-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .vw-table td { border: 0; padding: 0 2px; line-height: 1.25; white-space: pre-line; overflow-wrap: normal; word-break: keep-all; }
 .vw-sign { position: relative; display: inline-block; }
-.vw-stamp { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); } /* 4cm 도장: 윗변을 표 아래 여백 줄에 맞추고, (서명) 글자가 도장 안쪽 위쪽에 깔리게 한다 */
+.vw-stamp { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); } /* 4cm 도장: (서명) 글자가 도장 안쪽 위쪽에 깔리게 한다. 아랫변이 A4 한 장(276mm) 안에 들어오도록 글자보다 28px 위에서 시작 */
 
 /* 공수의 보고서 — 일자별 근무내용(첨부 「일자별근무.xlsx」: 상단 박스 + [관련자료]. 원본 인쇄 여백 좌 0.43인치·상 0.47인치, 가로 가운데). */
 .vy-sheet { margin: 2mm auto 0; width: 497px; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; }

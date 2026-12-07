@@ -235,7 +235,7 @@ const SAVE_GUARDED_FUNCTIONS = [
   'saveFarm', 'saveBatch', 'saveProgram', 'saveDayPlan', 'saveDrug', 'saveVaccine', 'saveFeed', 'saveRxProduct',
   'saveMedicationLog', 'recordNotAdministered', 'saveRxPrescription', 'saveClinicalAssessment', 'saveRodentAssessment',
   'savePreShipment', 'saveMovePermit', 'issueMpBulk', 'saveHenShipment', 'saveNecropsy',
-  'saveVetEntry', 'saveVetImport', 'saveVetOfficeInfo',
+  'saveVetEntry', 'saveVetImport', 'saveVetOfficeInfo', 'saveVetWorkEtcCustom',
 ];
 const saveRunning = new Set();
 function guardSave(name, fn) {

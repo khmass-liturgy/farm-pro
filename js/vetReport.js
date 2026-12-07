@@ -472,7 +472,7 @@ const WR_ROWS = [
   [37.9,[[2,1,"산란성계 살충제검사 샘플링\n및 검사의뢰","lrtb","c","m",10.0,0,0],[4,1,"{etc3}","lrtb","c","m",10.0,0,0],[1,1,"","lrtb","","m",10.0,0,0]]],
   [45.6,[[2,1,"역학관련","lrtb","c","m",10.0,0,0],[4,1,"{etc4}","lrtb","c","m",10.0,0,0],[1,1,"","lrtb","","m",10.0,0,0]]],
   [null,[[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0],[1,1,"","","","b",11.0,0,0]]],
-  [20.25,[[7,1,"▣ 제출자                       대한동물병원            최동명           (서명) ","","l","m",14.0,0,1]]]
+  [20.25,[[7,1,"▣ 제출자                       대한동물병원            최동명 수의사       (서명) ","","l","m",14.0,0,1]]]
 ];
 
 // 업무명 5개와 원본에 적혀 있던 추진실적(기본 선택지). ''는 "비워두기".
@@ -508,7 +508,11 @@ function renderVetWorkEtc(selected) {
         </select>
         <button type="button" class="btn btn-outline btn-sm" id="vetwork-etc-del-${i}" onclick="deleteVetWorkEtcSaved(${i})" style="display:none">저장된 항목 삭제</button>
       </div>
-      <input id="vetwork-etc-${i}" value="${want < 0 ? esc(selected[i]) : ''}" placeholder="추진실적을 직접 입력하세요 (인쇄하면 저장되어 다음에 선택할 수 있습니다)" style="display:none;margin-top:6px">
+      <div class="flex-gap" id="vetwork-etc-custom-${i}" style="display:none;margin-top:6px">
+        <input id="vetwork-etc-${i}" value="${want < 0 ? esc(selected[i]) : ''}" placeholder="추진실적을 직접 입력하고 저장을 누르세요 (Enter)" style="flex:1"
+          onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();saveVetWorkEtcCustom(${i});}">
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveVetWorkEtcCustom(${i})">💾 저장</button>
+      </div>
     </div>`;
   }).join('');
   VET_WORK_ETC_ITEMS.forEach((_, i) => onVetWorkEtcChange(i));
@@ -517,7 +521,7 @@ function renderVetWorkEtc(selected) {
 
 function onVetWorkEtcChange(i) {
   const v = document.getElementById(`vetwork-etc-sel-${i}`).value;
-  document.getElementById(`vetwork-etc-${i}`).style.display = v === 'c' ? '' : 'none';
+  document.getElementById(`vetwork-etc-custom-${i}`).style.display = v === 'c' ? '' : 'none';
   document.getElementById(`vetwork-etc-del-${i}`).style.display = v !== 'c' && Number(v) >= VET_WORK_ETC_ITEMS[i].defaults.length ? '' : 'none';
   if (v === 'c') document.getElementById(`vetwork-etc-${i}`).focus();
 }
@@ -533,6 +537,20 @@ async function saveVetWorkEtcOptions(options) {
   const o = vetOfficeInfo();
   const data = { ...o, workEtcOptions: options };
   if (o.id != null) await updateRow('vetOfficeInfo', true, data); else await insertRow('vetOfficeInfo', data);
+}
+
+// 직접입력 칸의 내용을 그 항목의 선택지로 저장하고 바로 선택해 둔다(인쇄하지 않아도 저장된다).
+async function saveVetWorkEtcCustom(i) {
+  const input = document.getElementById(`vetwork-etc-${i}`);
+  const t = input.value.trim();
+  if (!t) { alert('추진실적을 입력하세요.'); input.focus(); return; }
+  const keep = vetWorkEtcValues(); keep[i] = t;   // 다른 항목에 고르거나 적어 둔 것은 그대로 둔다
+  if (!vetWorkEtcLists[i].includes(t)) {
+    const options = { ...(vetOfficeInfo().workEtcOptions || {}) };
+    options[i] = [...vetWorkEtcSaved(i), t];
+    try { await saveVetWorkEtcOptions(options); } catch (e) { alert('저장 실패: ' + e.message); return; }
+  }
+  renderVetWorkEtc(keep);
 }
 
 async function deleteVetWorkEtcSaved(i) {
