@@ -279,6 +279,11 @@ table tr:hover td { background: var(--bg); }
 
 /* 검색/필터 바 */
 .search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+/* 농장 선택칸 앞의 검색칸(js/app.js attachFarmSearch). 드롭다운과 한 줄에 나란히. */
+/* 자리가 좁으면(휴대폰 등) 검색칸 아래로 드롭다운이 내려간다(flex-wrap). */
+.farm-search-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.farm-search-wrap > select { flex: 3 1 140px; min-width: 0; }
+.farm-search-wrap > input.farm-search { flex: 1 1 90px; max-width: 180px; min-width: 0; width: auto; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; background: var(--bg-card); color: inherit; }
 .search-input {
   flex: 1; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
   font-size: 13px; font-family: inherit;

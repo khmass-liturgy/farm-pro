@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-07)
+# Graph Report - farm-pro  (2026-12-08)
 
 ## Corpus Check
-- 41 files · ~103,394 words
+- 41 files · ~103,993 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 846 nodes · 1582 edges · 40 communities (35 shown, 5 thin omitted)
+- 851 nodes · 1591 edges · 40 communities (35 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d97f125b`
+- Built from commit: `ffe2c1d1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -54,16 +54,16 @@
 - buildVetInvoiceHtml
 
 ## God Nodes (most connected - your core abstractions)
-1. `vetDefaultYm()` - 15 edges
-2. `renderPrograms()` - 15 edges
-3. `vetOfficeInfo()` - 12 edges
-4. `vetEntriesForYm()` - 12 edges
-5. `kakaoSendFarms()` - 12 edges
+1. `renderPrograms()` - 15 edges
+2. `vetDefaultYm()` - 15 edges
+3. `kakaoSendFarms()` - 12 edges
+4. `vetOfficeInfo()` - 12 edges
+5. `vetEntriesForYm()` - 12 edges
 6. `renderDrugSearchPanel()` - 11 edges
 7. `kakaoSendPrintPages()` - 11 edges
 8. `sendKakao()` - 11 edges
 9. `process_telegram_commands()` - 11 edges
-10. `vetMonthStats()` - 10 edges
+10. `viewProgram()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
@@ -119,8 +119,8 @@ Cohesion: 0.15
 Nodes (33): closeKakaoReady(), fillKakaoFromProgram(), kakaoCanShareFiles(), kakaoCardTitle(), kakaoCopyReadyImage(), kakaoCoverTitleLines(), kakaoErrorMessage(), kakaoFarmLines() (+25 more)
 
 ### Community 11 - "app.js"
-Cohesion: 0.12
-Nodes (17): boot(), COLLAPSIBLE_SECTIONS, DEFAULT_OPEN_SECTIONS, initSidebarSections(), loadClosedSections(), loadOpenSections(), manualRefresh(), PAGE_ACTIONS (+9 more)
+Cohesion: 0.10
+Nodes (22): attachAllFarmSearch(), attachFarmSearch(), boot(), COLLAPSIBLE_SECTIONS, DEFAULT_OPEN_SECTIONS, FARM_SEARCH_SELECT_IDS, farmSearchMatch(), hangulChosung() (+14 more)
 
 ### Community 12 - "rodentControl.js"
 Cohesion: 0.16
@@ -216,7 +216,7 @@ Nodes (4): buildVetInvoiceHtml(), printVetInvoice(), vetMonthEndLabel(), viResid
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 201 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 202 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

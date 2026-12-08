@@ -226,6 +226,101 @@ async function manualRefresh() {
   showPage(currentPage);
 }
 
+// ─── 농장 선택칸 검색 (모든 메뉴 공통) ─────────────────────────────────────
+// 농장이 많아지면 드롭다운만으로는 스크롤이 불편해서, 농장 선택칸마다 앞에 검색칸을 붙인다. 드롭다운은 그대로 쓸 수
+// 있고, 검색칸에 농장명·농장주를 치면(띄어쓰기 무시, 초성 "ㅅㄹ"도 됨) 드롭다운 목록이 그에 맞는 농장만으로 줄어든다.
+// 맞는 농장이 하나뿐이면 바로 선택되고, Enter를 누르면 맨 위 농장이 선택된다(둘 다 원래 onchange가 그대로 실행됨).
+// 선택칸의 목록은 각 화면 코드가 열 때마다 새로 채우므로, 새로 채워지면(MutationObserver) 그 목록을 원본으로 다시 잡고
+// 검색칸을 비운다. 지금 선택된 농장은 검색어와 안 맞아도 목록에 남겨, 거르는 동안 선택이 몰래 풀리지 않게 한다.
+const FARM_SEARCH_SELECT_IDS = [
+  // 입력·편집 모달
+  'ml-farm-sel', 'p-farm', 'b-farm', 'rx-farm', 'ca-farm', 'rc-farm', 'ps-farm', 'mp-farm', 'mpbulk-farm', 'hs-farm', 'nc-farm', 'vetentry-farm',
+  // 목록 필터
+  'mc-farm-filter', 'prog-filter-farm', 'rx-filter-farm', 'ca-filter-farm', 'rc-filter-farm', 'ps-filter-farm', 'mp-filter-farm',
+  'hs-filter-farm', 'nc-filter-farm', 'sched-farm-select',
+];
+const HANGUL_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function hangulChosung(t) {
+  return [...t].map(ch => {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    return c >= 0 && c < 11172 ? HANGUL_CHO[Math.floor(c / 588)] : ch;
+  }).join('');
+}
+function farmSearchMatch(text, q) {
+  const norm = v => v.toLowerCase().replace(/\s+/g, '');
+  const t = norm(text), k = norm(q);
+  if (!k) return true;
+  if (t.includes(k)) return true;
+  return /^[ㄱ-ㅎ]+$/.test(k) && hangulChosung(t).includes(k);
+}
+
+function attachFarmSearch(sel) {
+  if (!sel || sel.dataset.farmSearch) return;
+  sel.dataset.farmSearch = '1';
+  const wrap = document.createElement('div');
+  wrap.className = 'farm-search-wrap';
+  // 선택칸에 직접 준 flex는 감싸는 칸으로 옮기고, 선택칸 자체 너비는 .farm-search-wrap CSS가 정한다.
+  if (sel.style.flex) { wrap.style.flex = sel.style.flex; sel.style.flex = ''; }
+  const input = document.createElement('input');
+  input.type = 'search';
+  input.className = 'farm-search';
+  input.placeholder = '🔍 농장 검색';
+  input.autocomplete = 'off';
+  input.setAttribute('aria-label', '농장 검색');
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(input);
+  wrap.appendChild(sel);
+
+  let all = [...sel.options];          // 화면 코드가 채운 원래 목록(검색으로 줄일 때 쓰는 원본)
+  let own = new Set(all);
+  const placeholders = () => all.filter(o => o.value === '');
+  const show = list => { sel.replaceChildren(...list); };
+  const restoreAll = () => { const v = sel.value; show(all); sel.value = v; };
+  const pick = opt => {
+    const changed = sel.value !== opt.value;
+    restoreAll();
+    sel.value = opt.value;
+    if (changed) sel.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const matches = () => all.filter(o => o.value !== '' && farmSearchMatch(o.textContent, input.value));
+
+  input.addEventListener('input', () => {
+    if (!input.value.trim()) { restoreAll(); return; }
+    const hit = matches();
+    if (hit.length === 1) { pick(hit[0]); return; }
+    const cur = all.find(o => o.value === sel.value && o.value !== '');
+    const list = [...placeholders(), ...hit];
+    if (cur && !hit.includes(cur)) list.push(cur);
+    const v = sel.value;
+    show(list);
+    sel.value = v;
+    if (!hit.length) input.title = '맞는 농장이 없습니다';
+    else input.removeAttribute('title');
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    const hit = matches();
+    if (hit.length) pick(hit[0]);
+  });
+  // 드롭다운에서 직접 고르면 목록을 다시 전체로 돌린다(다음에 열 때 전부 보이게).
+  sel.addEventListener('change', () => { if (sel.options.length !== all.length) restoreAll(); });
+  // 화면 코드가 목록을 새로 채우면 그것을 새 원본으로 삼고 검색칸을 비운다.
+  new MutationObserver(() => {
+    const cur = [...sel.options];
+    if (cur.every(o => own.has(o))) return;   // 검색으로 줄였다 늘린 것(우리가 바꾼 것)
+    all = cur; own = new Set(all);
+    input.value = '';
+    input.removeAttribute('title');
+  }).observe(sel, { childList: true });
+}
+function attachAllFarmSearch() {
+  FARM_SEARCH_SELECT_IDS.forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) attachFarmSearch(sel); else console.warn('[farm-pro] 농장 검색을 붙일 선택칸을 찾지 못했습니다:', id);
+  });
+}
+
 // ─── 저장 버튼 중복 클릭 방지 (모든 등록 화면 공통) ─────────────────────────
 // 저장은 서버를 한두 번 오가느라 1~2초 걸리는데, 그동안 버튼이 그대로 눌리는 상태라 반응이 없는 줄 알고
 // 한 번 더 누르거나(휴대폰 두 번 탭) 하면 같은 건이 두 번 저장됐다(출하전검사에서 처음 확인).
@@ -266,6 +361,7 @@ async function boot() {
   if (!session) return;
   watchAuthState();
   initSidebarSections();
+  attachAllFarmSearch();
   document.getElementById('sidebar-user-email').textContent = await currentUserEmail();
   try {
     await refreshAllStores();
