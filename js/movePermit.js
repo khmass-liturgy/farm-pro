@@ -498,6 +498,8 @@ function buildMovePermitFrameHtml(mp, opts = {}) {
   const signs = mp.clinicalSigns || [];
   const sign = s => `${mpCheck(signs.includes(s))} ${s}`;
   const n = v => (v == null || v === '' ? '' : Number(v).toLocaleString());
+  // 품종이 비어 저장된 승인서(예전에 발급한 것)도 축종 규칙(mpBreedFor)으로 채워 찍는다. 적힌 값이 있으면 그대로.
+  const breed = mp.breed || mpBreedFor(mp.species, mp.farmId) || '';
 
   // 7~9행만 서식에 따라 달라진다(위 주석의 표 참고).
   // 값 칸 정렬: 정밀검사결과·일령·운송인성명처럼 한두 단어로 끝나는 짧은 값은 전부
@@ -522,11 +524,11 @@ function buildMovePermitFrameHtml(mp, opts = {}) {
 
   const row9 = isBreeder
     ? `<td class="lbl" colspan="2">축 종</td><td class="ctr">${mp.species || ''}</td>
-       <td class="lbl">품종</td><td colspan="2" class="ctr">${mp.breed || ''}</td>
+       <td class="lbl">품종</td><td colspan="2" class="ctr">${breed}</td>
        <td class="lbl">운송인 성명<br>(구매자)</td><td class="ctr">${mp.carrierName || ''}</td>
        <td class="lbl">전화번호</td><td class="ctr">${mp.carrierPhone || ''}</td>`
     : `<td class="lbl" colspan="2">축 종</td><td class="ctr">${mp.species || ''}</td>
-       <td class="lbl">품종</td><td colspan="2" class="ctr">${mp.breed || ''}</td>
+       <td class="lbl">품종</td><td colspan="2" class="ctr">${breed}</td>
        <td class="lbl">일령</td><td class="ctr">${mp.ageLabel || ''}</td>
        <td class="lbl">운송인<br>성명</td><td class="ctr">${mp.carrierName || ''}</td>`;
 

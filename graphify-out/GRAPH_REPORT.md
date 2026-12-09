@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-09)
 
 ## Corpus Check
-- 41 files · ~105,654 words
+- 41 files · ~105,674 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 866 nodes · 1634 edges · 39 communities (34 shown, 5 thin omitted)
+- 866 nodes · 1635 edges · 39 communities (34 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `853f27be`
+- Built from commit: `7dd80fed`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -53,16 +53,16 @@
 - reports.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `vetDefaultYm()` - 15 edges
-2. `renderPrograms()` - 15 edges
+1. `renderPrograms()` - 15 edges
+2. `vetDefaultYm()` - 15 edges
 3. `vetEntriesForYm()` - 14 edges
-4. `vetOfficeInfo()` - 12 edges
-5. `kakaoSendFarms()` - 12 edges
+4. `kakaoSendFarms()` - 12 edges
+5. `vetOfficeInfo()` - 12 edges
 6. `openMovePermitModal()` - 11 edges
-7. `renderVetDaily()` - 11 edges
-8. `renderDrugSearchPanel()` - 11 edges
-9. `kakaoSendPrintPages()` - 11 edges
-10. `sendKakao()` - 11 edges
+7. `renderDrugSearchPanel()` - 11 edges
+8. `kakaoSendPrintPages()` - 11 edges
+9. `sendKakao()` - 11 edges
+10. `renderVetDaily()` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
@@ -226,7 +226,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.07510204081632653 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09302325581395349 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09408033826638477 - nodes in this community are weakly interconnected._
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09487179487179487 - nodes in this community are weakly interconnected._
 - **Should `vetReport.js` be split into smaller, more focused modules?**

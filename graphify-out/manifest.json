@@ -115,9 +115,9 @@
     "semantic_hash": ""
   },
   "js/movePermit.js": {
-    "mtime": 1796807131.6932383,
-    "seen": 1796807396.5747805,
-    "ast_hash": "3d74402d23c41cb3ebb9add00fd97c63",
+    "mtime": 1796807898.3705664,
+    "seen": 1796807918.4326997,
+    "ast_hash": "4ba7f35b9290aced7b5303a90e082029",
     "semantic_hash": ""
   },
   "js/movePermitBulk.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796807395.5503438,
-    "seen": 1796807396.575016,
-    "ast_hash": "7fa514697d407aa597649ebad1678019",
+    "mtime": 1796807917.6861897,
+    "seen": 1796807918.432993,
+    "ast_hash": "c4bc4361e33675e2fff92ac6aebb5ba4",
     "semantic_hash": ""
   },
   "kakao-view.html": {
