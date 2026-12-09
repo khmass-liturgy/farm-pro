@@ -273,6 +273,15 @@ function attachFarmSearch(sel) {
 
   let all = [...sel.options];          // 화면 코드가 채운 원래 목록(검색으로 줄일 때 쓰는 원본)
   let own = new Set(all);
+  // 화면 코드가 목록을 새로 채웠으면 그것을 새 원본으로 삼고 검색칸을 비운다. MutationObserver는 한 박자 늦게
+  // 돌기 때문에, 목록을 채운 직후 같은 흐름에서 change가 오면 옛 원본으로 되돌리는 일이 없도록 쓰기 전에도 확인한다.
+  const resync = () => {
+    const cur = [...sel.options];
+    if (cur.every(o => own.has(o))) return;   // 검색으로 줄였다 늘린 것(우리가 바꾼 것)
+    all = cur; own = new Set(all);
+    input.value = '';
+    input.removeAttribute('title');
+  };
   const placeholders = () => all.filter(o => o.value === '');
   const show = list => { sel.replaceChildren(...list); };
   const restoreAll = () => { const v = sel.value; show(all); sel.value = v; };
@@ -285,6 +294,7 @@ function attachFarmSearch(sel) {
   const matches = () => all.filter(o => o.value !== '' && farmSearchMatch(o.textContent, input.value));
 
   input.addEventListener('input', () => {
+    resync();
     if (!input.value.trim()) { restoreAll(); return; }
     const hit = matches();
     if (hit.length === 1) { pick(hit[0]); return; }
@@ -300,19 +310,13 @@ function attachFarmSearch(sel) {
   input.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.isComposing) return;
     e.preventDefault();
+    resync();
     const hit = matches();
     if (hit.length) pick(hit[0]);
   });
   // 드롭다운에서 직접 고르면 목록을 다시 전체로 돌린다(다음에 열 때 전부 보이게).
-  sel.addEventListener('change', () => { if (sel.options.length !== all.length) restoreAll(); });
-  // 화면 코드가 목록을 새로 채우면 그것을 새 원본으로 삼고 검색칸을 비운다.
-  new MutationObserver(() => {
-    const cur = [...sel.options];
-    if (cur.every(o => own.has(o))) return;   // 검색으로 줄였다 늘린 것(우리가 바꾼 것)
-    all = cur; own = new Set(all);
-    input.value = '';
-    input.removeAttribute('title');
-  }).observe(sel, { childList: true });
+  sel.addEventListener('change', () => { resync(); if (sel.options.length !== all.length) restoreAll(); });
+  new MutationObserver(resync).observe(sel, { childList: true });
 }
 function attachAllFarmSearch() {
   FARM_SEARCH_SELECT_IDS.forEach(id => {

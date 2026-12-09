@@ -241,6 +241,31 @@ async function onMpCarrierFile(e) {
   } catch (err) { alert('운송인 명단 불러오기 실패: ' + err.message); }
 }
 
+// 이동승인서 품종 칸의 기본값 — 축종별 규칙. 칸은 그대로 열려 있어 직접 고칠 수 있다.
+//  육계   → 그 농장 입추(계군) 품종이 아바에이커(Arbor Acres)면 "아바에이커", 그 밖(로스·입추 정보 없음)은 "로쓰"
+//  산란계 → 하이라인 / 토종닭 → 한협3호 / 오골계 → 오골계
+//  그 밖의 축종(종계·삼계 등)은 입추에 적힌 품종 이름, 없으면 빈칸
+// 건별 발급 입력창·엑셀 일괄 발급·공수의 보고서 일자별 근무내용(이동승인서 서식)이 모두 이 함수를 쓴다.
+// 이미 발급해 저장된 승인서의 품종은 바꾸지 않는다.
+const MP_BREED_BY_SPECIES = { 산란계: '하이라인', 토종닭: '한협3호', 오골계: '오골계' };
+function mpBreedFor(species, farmId) {
+  const sp = String(species || '').replace(/\s+/g, '');
+  if (MP_BREED_BY_SPECIES[sp]) return MP_BREED_BY_SPECIES[sp];
+  if (sp === '육계') {
+    const d = farmId ? farmBreedDefault(farmId) : null;
+    return d && /arbor|아바/i.test(d.breed || '') ? '아바에이커' : '로쓰';
+  }
+  return farmId ? farmBreedNameFor(farmId) : '';
+}
+
+// 축종을 고치면 품종도 따라 바꾼다 — 단, 품종 칸이 비었거나 직전 자동값 그대로일 때만(직접 적은 값은 지키기).
+function onMpSpeciesInput() {
+  const br = document.getElementById('mp-breed');
+  const auto = mpBreedFor(document.getElementById('mp-species').value, document.getElementById('mp-farm').value);
+  if (!br.value || br.value === br.dataset.auto) br.value = auto;
+  br.dataset.auto = auto;
+}
+
 function onMpFarmChange(force) {
   const farm = load('farms').find(f => f.id === document.getElementById('mp-farm').value);
   const info = document.getElementById('mp-farm-info');
@@ -267,10 +292,11 @@ function onMpFarmChange(force) {
   const b = load('batches')
     .filter(x => x.farmId === farm.id && x.status === 'active')
     .sort((a, c) => (c.placementDate || '').localeCompare(a.placementDate || ''))[0];
+  const breedEl = document.getElementById('mp-breed');
+  const autoBreed = mpBreedFor(document.getElementById('mp-species').value || farm.type, farm.id);
+  if (force || !breedEl.value || breedEl.value === breedEl.dataset.auto) breedEl.value = autoBreed;
+  breedEl.dataset.auto = autoBreed;
   if (b) {
-    const speciesKey = speciesKeyOf(b.species);
-    const breedName = (speciesKey && CONSULT_BREEDS[speciesKey]?.breeds[b.breed]?.name) || b.breed || '';
-    if (breedName) set('mp-breed', breedName);
     const age = computeDayAge(b.placementDate);
     if (age >= 1) set('mp-age-label', (b.species === '산란계' || b.species === '종계') ? `${Math.ceil(age / 7)}주령` : `${age}일령`);
   }
@@ -370,6 +396,7 @@ function openMovePermitModal(id, source) {
   document.getElementById('mp-vehicle-no').value = isDup ? '' : (mp?.vehicleNo || '');
   document.getElementById('mp-species').value = mp?.species || '';
   document.getElementById('mp-breed').value = mp?.breed || '';
+  document.getElementById('mp-breed').dataset.auto = mp ? mpBreedFor(mp.species, mp.farmId) : '';
   document.getElementById('mp-age-label').value = mp?.ageLabel || '';
   document.getElementById('mp-carrier-name').value = isDup ? '' : (mp?.carrierName || '');
   document.getElementById('mp-carrier-phone').value = isDup ? '' : (mp?.carrierPhone || '');

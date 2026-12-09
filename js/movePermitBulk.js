@@ -143,7 +143,7 @@ function mpParseRoster(rows, defaultFarm, useVet = false) {
         : (mpBulkDate(get('samplingDate'), issueDate) || (!isBreeder && releaseDate ? mpShiftDate(releaseDate, -2) : null)),
       testResult: '음성', test16w: false, test36w: false, test56w: false, mgVaccine: '',
       shipTo: mpClean(get('shipTo')), releaseDate,
-      vehicleNo, species, breed: mpClean(get('breed')) || '', ageLabel,
+      vehicleNo, species, breed: mpClean(get('breed')) || mpBreedFor(species, farm?.id || vet?.farmId || null), ageLabel,
       carrierName, carrierPhone: isBreeder && phoneLike ? noteRaw : '',
       note: isBreeder && phoneLike ? '' : noteRaw,
     };
