@@ -40,12 +40,15 @@ async function saveFarm() {
     owner_birth: document.getElementById('f-owner-birth').value || null,
     barn_range: document.getElementById('f-barn-range').value.trim(),
   };
+  let saved;
   try {
-    if (editingId.farm) await updateRow('farms', editingId.farm, data);
-    else await insertRow('farms', data);
+    saved = editingId.farm ? await updateRow('farms', editingId.farm, data) : await insertRow('farms', data);
   } catch (e) { alert('저장 실패: ' + e.message); return; }
   closeModal('modal-farm');
   renderFarms();
+  // 공수의 보고서 입력대장 기록(엑셀로 올린 것 포함)의 농장정보 복사본도 바로 새 값으로 맞춘다.
+  // 화면·인쇄는 저장과 상관없이 이미 새 농장정보로 보이므로, 여기서 실패해도 알림 없이 넘어간다.
+  if (saved?.id && typeof vetSyncEntriesForFarm === 'function') await vetSyncEntriesForFarm(saved.id);
 }
 
 async function deleteFarm(id) {

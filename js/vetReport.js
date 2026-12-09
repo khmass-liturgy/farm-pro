@@ -19,9 +19,54 @@ function vetMonthLabel(ym) {
   const [y, m] = (ym || '').split('-');
   return y && m ? `${y}년 ${Number(m)}월` : '';
 }
+// 입력대장 기록에 들어 있는 농장명·농장주·주소·축종·사육두수는 저장(엑셀 업로드) 때 복사해 둔 값이다.
+// 그래서 나중에 농장 등록/관리에서 농장을 고쳐도 기록마다 다시 저장하기 전에는 보고서에 옛 값이 찍혔다.
+// 화면·인쇄는 vetEntryView()로 "지금의 농장 등록 정보"를 덧씌워 읽는다:
+//  · farmId가 있으면 그 농장, 없으면(엑셀 업로드 때 농장을 못 찾은 기록) 농장주(+주소)로 한 곳만 맞을 때 그 농장.
+//  · 농장 쪽 값이 비어 있으면 기록에 남은 값을 그대로 쓴다. 맞는 농장이 없으면 기록 그대로.
+// 농장을 저장하면 vetSyncEntriesForFarm()이 DB의 복사본도 같은 값으로 맞춰 둔다(백업·다른 화면도 같은 값을 보도록).
+const vetNormKey = v => String(v ?? '').replace(/\s+/g, '');
+function vetFarmsByOwner(owner, address, farms = load('farms')) {
+  if (!vetNormKey(owner)) return [];
+  let owned = farms.filter(f => vetNormKey(f.owner) === vetNormKey(owner));
+  if (owned.length > 1 && vetNormKey(address)) {
+    const byAddr = owned.filter(f => vetNormKey(f.address) === vetNormKey(address));
+    if (byAddr.length) owned = byAddr;
+  }
+  return owned;
+}
+function vetFarmForEntry(e, farms = load('farms')) {
+  if (e.farmId) { const f = farms.find(x => x.id === e.farmId); if (f) return f; }
+  const owned = vetFarmsByOwner(e.owner, e.address, farms);
+  return owned.length === 1 ? owned[0] : null;
+}
+function vetEntryView(e, farms = load('farms')) {
+  const f = vetFarmForEntry(e, farms);
+  if (!f) return e;
+  const pick = (v, old) => (v != null && v !== '' ? v : old);
+  return {
+    ...e, farmId: f.id, farmName: pick(f.name, e.farmName), owner: pick(f.owner, e.owner),
+    address: pick(f.address, e.address), species: pick(f.type, e.species), scale: pick(f.count, e.scale),
+  };
+}
+async function vetSyncEntriesForFarm(farmId) {
+  const farms = load('farms');
+  const same = (a, b) => String(a ?? '') === String(b ?? '');
+  const stale = load('vetReportEntries').map(e => [e, vetEntryView(e, farms)])
+    .filter(([e, v]) => v.farmId === farmId &&
+      ['farmId', 'farmName', 'owner', 'address', 'species', 'scale'].some(k => !same(e[k], v[k])));
+  let failed = 0;
+  for (const [e, v] of stale) {
+    try { await updateRow('vetReportEntries', e.id, v); }
+    catch (err) { failed++; console.warn('[farm-pro] 입력대장 농장정보 맞추기 실패(화면은 새 값으로 보임):', err); }
+  }
+  return { updated: stale.length - failed, failed };
+}
 function vetEntriesForYm(ym) {
+  const farms = load('farms');
   return load('vetReportEntries')
     .filter(e => (e.visitDate || '').slice(0, 7) === ym)
+    .map(e => vetEntryView(e, farms))
     .sort((a, b) => a.visitDate.localeCompare(b.visitDate));
 }
 // count = 방문 건수(농가수), days = 방문한 날짜 수(하루에 여러 농가를 가도 1일) — 여비·출장일수는 days로 센다.
@@ -196,7 +241,7 @@ function openVetEntryModal(id) {
   const e = id ? load('vetReportEntries').find(x => x.id === id) : null;
   document.getElementById('modal-vet-entry-title').textContent = id ? '방문 기록 편집' : '방문 기록 추가';
   document.getElementById('vetentry-date').value = e?.visitDate || new Date().toISOString().slice(0, 10);
-  populateVetEntryFarms(e?.farmId || '');
+  populateVetEntryFarms(e ? (vetEntryView(e).farmId || '') : '');
   const content = e ? (e.content || '') : VET_CONTENT_PRESETS[0];
   const preset = VET_CONTENT_PRESETS.includes(content);
   document.getElementById('vetentry-content-sel').value = preset ? content : '__custom__';
@@ -294,11 +339,7 @@ function vetParseLedger(rows) {
     const serial = Number(get('serial'));
     const visitDate = vetXlDate(get('visitDate')) || (start && Number.isInteger(serial) && serial >= 1 ? vetImpAddDays(start, serial - 1) : null);
     const fileAddr = clean(get('address'));
-    let owned = farms.filter(f => f.owner === owner);
-    if (owned.length > 1 && fileAddr) {
-      const byAddr = owned.filter(f => (f.address || '').replace(/\s+/g, '') === fileAddr.replace(/\s+/g, ''));
-      if (byAddr.length) owned = byAddr;
-    }
+    const owned = vetFarmsByOwner(owner, fileAddr, farms);
     const farm = owned.length === 1 ? owned[0] : null;
     const scaleRaw = clean(get('scale')).replace(/,/g, '');
     const draft = {
@@ -314,7 +355,8 @@ function vetParseLedger(rows) {
     const invalid = !visitDate;
     if (!invalid && owned.length > 1) issues.push(`같은 농장주 ${owned.length}곳 — 농장을 정할 수 없어 파일 값으로 등록`);
     else if (!invalid && !farm) issues.push('농장 목록에 없음 — 파일에 적힌 값으로 등록');
-    const dup = !invalid && existing.some(e => e.visitDate === visitDate && e.owner === owner);
+    const dup = !invalid && existing.some(e => e.visitDate === visitDate &&
+      (vetNormKey(e.owner) === vetNormKey(owner) || (farm && vetEntryView(e, farms).farmId === farm.id)));
     if (dup) issues.push('이미 등록됨');
     out.push({ draft, issues, invalid, dup, include: !invalid && !dup, sheetRow: r + 1 });
   }
@@ -956,7 +998,7 @@ function buildVetDiaryHtml(e) {
 }
 
 async function printSelectedVetDiary() {
-  const list = load('vetReportEntries').filter(e => vetDiarySelectedIds.has(e.id));
+  const list = load('vetReportEntries').filter(e => vetDiarySelectedIds.has(e.id)).map(e => vetEntryView(e));
   if (!list.length) { alert('인쇄할 방문 기록을 먼저 체크해주세요.'); return; }
   const html = list.map(buildVetDiaryHtml).join('');
   document.getElementById('print-area').innerHTML = html;
@@ -1150,7 +1192,7 @@ async function openVetPhotoModal(id) {
   vetPhotoEntryId = id;
   const e = vetPhotoEntry();
   if (!e) return;
-  document.getElementById('vetphoto-title').textContent = `관련자료 사진 — ${e.visitDate} ${e.owner || ''}`;
+  document.getElementById('vetphoto-title').textContent = `관련자료 사진 — ${e.visitDate} ${vetEntryView(e).owner || ''}`;
   document.getElementById('vetphoto-status').textContent = '';
   openModal('modal-vet-photos');
   await renderVetPhotoGrid();
@@ -1366,7 +1408,7 @@ function buildVetDailyHtml(e, urls) {
 }
 
 async function printVetDaily(ids) {
-  const entries = load('vetReportEntries').filter(e => ids.includes(e.id)).sort((a, b) => a.visitDate.localeCompare(b.visitDate));
+  const entries = load('vetReportEntries').filter(e => ids.includes(e.id)).map(e => vetEntryView(e)).sort((a, b) => a.visitDate.localeCompare(b.visitDate));
   if (!entries.length) { alert('인쇄할 방문 기록이 없습니다.'); return; }
   const paths = entries.flatMap(e => e.photos || []);
   const urls = await vetPhotoUrls(paths);

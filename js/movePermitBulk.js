@@ -89,7 +89,7 @@ function mpParseRoster(rows, defaultFarm, useVet = false) {
   if (!head) return null;
   const farms = load('farms');
   const existing = load('movePermits');
-  const vetEntries = useVet ? load('vetReportEntries') : [];
+  const vetEntries = useVet ? load('vetReportEntries').map(e => vetEntryView(e, farms)) : [];   // 지금의 농장 등록 정보 기준
   const usedVet = new Set();
   const out = [];
   for (let r = head.row + 1; r < rows.length; r++) {

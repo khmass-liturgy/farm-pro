@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-09)
 
 ## Corpus Check
-- 41 files · ~104,012 words
+- 41 files · ~104,374 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 851 nodes · 1591 edges · 40 communities (35 shown, 5 thin omitted)
+- 856 nodes · 1608 edges · 39 communities (34 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7f932527`
+- Built from commit: `159b025c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -44,21 +44,20 @@
 - server.js
 - schedule.js
 - googleDrive.js
-- vetParseLedger
+- vetEntryView
 - saveVetPhotos
 - pbPremium.js
 - index.ts
 - rxProducts.js
 - necropsyReport.js
 - reports.js
-- buildVetInvoiceHtml
 
 ## God Nodes (most connected - your core abstractions)
-1. `renderPrograms()` - 15 edges
-2. `vetDefaultYm()` - 15 edges
-3. `kakaoSendFarms()` - 12 edges
+1. `vetDefaultYm()` - 15 edges
+2. `renderPrograms()` - 15 edges
+3. `vetEntriesForYm()` - 13 edges
 4. `vetOfficeInfo()` - 12 edges
-5. `vetEntriesForYm()` - 12 edges
+5. `kakaoSendFarms()` - 12 edges
 6. `renderDrugSearchPanel()` - 11 edges
 7. `kakaoSendPrintPages()` - 11 edges
 8. `sendKakao()` - 11 edges
@@ -72,7 +71,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (40 total, 5 thin omitted)
+## Communities (39 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
@@ -95,8 +94,8 @@ Cohesion: 0.09
 Nodes (38): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), downloadSelectedMovePermitsPdf(), getGmailAccessToken(), issueMpBulk() (+30 more)
 
 ### Community 5 - "vetReport.js"
-Cohesion: 0.06
-Nodes (39): buildVetDiaryHtml(), editSelectedVetEntry(), onVetContentSelChange(), onVetDailyBulkFiles(), onVetEntryFarmChange(), openVetDailyBulk(), openVetEntryModal(), populateVetEntryFarms() (+31 more)
+Cohesion: 0.07
+Nodes (37): deleteSelectedVetEntries(), editSelectedVetEntry(), onVetContentSelChange(), onVetEntryFarmChange(), openVetEntryModal(), populateVetEntryFarms(), renderVetEntries(), renderVetImportPreview() (+29 more)
 
 ### Community 6 - "medicationLog.js"
 Cohesion: 0.13
@@ -151,8 +150,8 @@ Cohesion: 0.20
 Nodes (17): buildHenShipmentHtml(), deleteSelectedHenShipments(), editSelectedHenShipment(), HS_FIXED, hsNextDocNo(), hsSelectedIds, kakaoSendSelectedHenShipments(), onHsAppliedAtChange() (+9 more)
 
 ### Community 19 - "renderVetSavedPanel"
-Cohesion: 0.20
-Nodes (21): buildVetDailyHtml(), buildVetPatrolPageHtml(), buildVetTripHtml(), deleteVetSaved(), printAllVetDaily(), printSelectedVetDaily(), printVetDaily(), printVetPatrol() (+13 more)
+Cohesion: 0.16
+Nodes (25): buildVetDailyHtml(), buildVetInvoiceHtml(), buildVetPatrolPageHtml(), buildVetTripHtml(), deleteVetSaved(), printAllVetDaily(), printSelectedVetDaily(), printVetDaily() (+17 more)
 
 ### Community 20 - "dashboard.js"
 Cohesion: 0.21
@@ -163,8 +162,8 @@ Cohesion: 0.28
 Nodes (14): buildProgramSmsText(), extractFunctionErrorMessage(), fillSmsFromProgram(), invalidSmsNumbers(), openSmsModal(), parseSmsManualNumbers(), populateSmsProgramSelect(), renderSmsFarmList() (+6 more)
 
 ### Community 22 - "vetEntriesForYm"
-Cohesion: 0.18
-Nodes (14): deleteSelectedVetEntries(), renderVetDaily(), renderVetDiaryList(), renderVetEntries(), saveVetEntry(), saveVetImport(), toggleVetDailySelect(), toggleVetDailySelectAll() (+6 more)
+Cohesion: 0.19
+Nodes (13): onVetDailyBulkFiles(), openVetDailyBulk(), renderVetDaily(), renderVetDiaryList(), toggleVetDailySelect(), toggleVetDailySelectAll(), toggleVetDiarySelect(), toggleVetDiarySelectAll() (+5 more)
 
 ### Community 23 - "supabaseClient.js"
 Cohesion: 0.21
@@ -186,9 +185,9 @@ Nodes (9): computeEvantTargets(), isCoccidiosisVaccine(), jumpToEvantSchedule(),
 Cohesion: 0.46
 Nodes (7): backupPhotosToGoogleDrive(), ensureGDriveTokenClient(), gDriveFindOrCreateFolder(), gDriveFolderCache, gDriveUploadFile(), getGDriveAccessToken(), googleDriveEnabled()
 
-### Community 28 - "vetParseLedger"
-Cohesion: 0.36
-Nodes (8): loadVetImportSheet(), onVetEntryFile(), vetImpAddDays(), vetImpHeader(), vetImpNorm(), vetImpPeriodStart(), vetParseLedger(), vetXlDate()
+### Community 28 - "vetEntryView"
+Cohesion: 0.17
+Nodes (16): buildVetDiaryHtml(), loadVetImportSheet(), onVetEntryFile(), printSelectedVetDiary(), vetDiaryBlueItems(), vetEntryView(), vetFarmForEntry(), vetFarmsByOwner() (+8 more)
 
 ### Community 29 - "saveVetPhotos"
 Cohesion: 0.36
@@ -209,10 +208,6 @@ Nodes (3): deleteRxProduct(), renderRxProducts(), saveRxProduct()
 ### Community 35 - "necropsyReport.js"
 Cohesion: 0.13
 Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(), editSelectedNecropsy(), kakaoSendSelectedNecropsies(), NC_ISSUER, ncEsc(), ncExcelRange() (+24 more)
-
-### Community 39 - "buildVetInvoiceHtml"
-Cohesion: 0.50
-Nodes (4): buildVetInvoiceHtml(), printVetInvoice(), vetMonthEndLabel(), viResidentNo()
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
@@ -235,4 +230,4 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09487179487179487 - nodes in this community are weakly interconnected._
 - **Should `vetReport.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06463414634146342 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06747638326585695 - nodes in this community are weakly interconnected._
