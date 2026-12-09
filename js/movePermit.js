@@ -455,7 +455,7 @@ function mpFormatDateMD(dateStr) {
 // (한 건)과 printSelectedMovePermits()(여러 건, 출하전검사와 같은 패턴)가
 // 이걸 이어붙여 인쇄 대화상자를 한 번만 띄운다.
 // 굵은 외곽선 안쪽(제목~서명란)은 buildMovePermitFrameHtml()이 만들고, 공수의 보고서
-// 「일자별 근무내용」의 관련자료에도 같은 서식을 그대로 넣는다(opts.stamp=false면 도장 없이).
+// 「일자별 근무내용」의 관련자료에도 같은 서식을 도장까지 그대로 넣는다(opts.stamp=false면 도장 없이).
 function buildMovePermitHtml(mp) {
   return `
   <div class="print-page">

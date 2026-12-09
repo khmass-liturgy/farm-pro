@@ -1503,7 +1503,7 @@ function buildVetDailyHtml(e, urls) {
     <div class="vy-sheet">
       ${i === 0 ? box : ''}
       <div class="vy-head">[관련자료]${i > 0 ? ' (계속)' : ''}</div>
-      ${i === 0 && permit ? `<div class="vy-permit">${buildMovePermitFrameHtml(permit, { stamp: false })}</div>`
+      ${i === 0 && permit ? `<div class="vy-permit">${buildMovePermitFrameHtml(permit)}</div>`
         : list.length || i === 0 ? grid(list, i === 0) : ''}
     </div>
   </div>`).join('');
