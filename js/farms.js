@@ -58,10 +58,11 @@ async function deleteFarm(id) {
 // renderFarms()와 exportFarmsExcel()이 "화면에 지금 보이는 것과 내보내는 것을
 // 같게" 유지하도록 같은 필터 로직을 공유한다.
 function filteredFarms() {
-  const q = (document.getElementById('farm-search')?.value||'').toLowerCase();
+  const q = (document.getElementById('farm-search')?.value||'').trim();
   const ft = document.getElementById('farm-filter-type')?.value||'';
+  // farmSearchMatch(app.js): 대소문자·띄어쓰기 무시, 자음만 입력하면 초성 검색(예: ㅅㄹ → 소리농장)
   const list = load('farms').filter(f =>
-    (!q || f.name.includes(q) || f.address.includes(q) || f.owner.includes(q)) &&
+    (!q || [f.name, f.owner, f.address, f.phone].some(v => v && farmSearchMatch(String(v), q))) &&
     (!ft || f.type === ft)
   );
   return sortFarms(list);

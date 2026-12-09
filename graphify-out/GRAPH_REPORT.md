@@ -1,7 +1,7 @@
-# Graph Report - farm-pro  (2026-12-08)
+# Graph Report - farm-pro  (2026-12-09)
 
 ## Corpus Check
-- 41 files · ~103,993 words
+- 41 files · ~104,012 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ffe2c1d1`
+- Built from commit: `7f932527`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -63,7 +63,7 @@
 7. `kakaoSendPrintPages()` - 11 edges
 8. `sendKakao()` - 11 edges
 9. `process_telegram_commands()` - 11 edges
-10. `viewProgram()` - 10 edges
+10. `renderFarms()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
