@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-09)
 
 ## Corpus Check
-- 41 files · ~104,374 words
+- 41 files · ~105,375 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 856 nodes · 1608 edges · 39 communities (34 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.85)
+- 863 nodes · 1628 edges · 40 communities (35 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `159b025c`
+- Built from commit: `4b75e5fd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -51,18 +51,19 @@
 - rxProducts.js
 - necropsyReport.js
 - reports.js
+- print.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `vetDefaultYm()` - 15 edges
 2. `renderPrograms()` - 15 edges
-3. `vetEntriesForYm()` - 13 edges
+3. `vetEntriesForYm()` - 14 edges
 4. `vetOfficeInfo()` - 12 edges
 5. `kakaoSendFarms()` - 12 edges
-6. `renderDrugSearchPanel()` - 11 edges
-7. `kakaoSendPrintPages()` - 11 edges
-8. `sendKakao()` - 11 edges
-9. `process_telegram_commands()` - 11 edges
-10. `renderFarms()` - 10 edges
+6. `renderVetDaily()` - 11 edges
+7. `renderDrugSearchPanel()` - 11 edges
+8. `kakaoSendPrintPages()` - 11 edges
+9. `sendKakao()` - 11 edges
+10. `process_telegram_commands()` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
@@ -71,11 +72,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (39 total, 5 thin omitted)
+## Communities (40 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
-Nodes (73): buildProgramPrintHtml(), fitPrintHtmlToOnePage(), printProgram(), addDpDrugSlot(), addDrugSlot(), addFeedSlot(), allowedVaccineSpecies(), applyProgramAutoName() (+65 more)
+Nodes (70): addDpDrugSlot(), addDrugSlot(), addFeedSlot(), allowedVaccineSpecies(), applyProgramAutoName(), applyProgramBreedDefault(), buildFeedSection(), collectDpDrugs() (+62 more)
 
 ### Community 1 - "drugSearch.js"
 Cohesion: 0.07
@@ -87,7 +88,7 @@ Nodes (46): addPsRow(), buildPreShipmentHtml(), buildPsExcelFile(), buildPsFeeSh
 
 ### Community 3 - "movePermit.js"
 Cohesion: 0.10
-Nodes (39): buildMovePermitHtml(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit(), MP_CLINICAL_SIGNS, MP_FORM_TYPES (+31 more)
+Nodes (40): buildMovePermitFrameHtml(), buildMovePermitHtml(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit(), MP_CLINICAL_SIGNS (+32 more)
 
 ### Community 4 - "movePermitBulk.js"
 Cohesion: 0.09
@@ -95,7 +96,7 @@ Nodes (38): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), d
 
 ### Community 5 - "vetReport.js"
 Cohesion: 0.07
-Nodes (37): deleteSelectedVetEntries(), editSelectedVetEntry(), onVetContentSelChange(), onVetEntryFarmChange(), openVetEntryModal(), populateVetEntryFarms(), renderVetEntries(), renderVetImportPreview() (+29 more)
+Nodes (40): deleteSelectedVetEntries(), editSelectedVetEntry(), onVetContentSelChange(), onVetDailyBulkFiles(), onVetEntryFarmChange(), openVetDailyBulk(), openVetEntryModal(), populateVetEntryFarms() (+32 more)
 
 ### Community 6 - "medicationLog.js"
 Cohesion: 0.13
@@ -150,8 +151,8 @@ Cohesion: 0.20
 Nodes (17): buildHenShipmentHtml(), deleteSelectedHenShipments(), editSelectedHenShipment(), HS_FIXED, hsNextDocNo(), hsSelectedIds, kakaoSendSelectedHenShipments(), onHsAppliedAtChange() (+9 more)
 
 ### Community 19 - "renderVetSavedPanel"
-Cohesion: 0.16
-Nodes (25): buildVetDailyHtml(), buildVetInvoiceHtml(), buildVetPatrolPageHtml(), buildVetTripHtml(), deleteVetSaved(), printAllVetDaily(), printSelectedVetDaily(), printVetDaily() (+17 more)
+Cohesion: 0.17
+Nodes (24): buildVetInvoiceHtml(), buildVetPatrolPageHtml(), buildVetTripHtml(), deleteVetSaved(), printAllVetDaily(), printSelectedVetDaily(), printVetDaily(), printVetInvoice() (+16 more)
 
 ### Community 20 - "dashboard.js"
 Cohesion: 0.21
@@ -162,8 +163,8 @@ Cohesion: 0.28
 Nodes (14): buildProgramSmsText(), extractFunctionErrorMessage(), fillSmsFromProgram(), invalidSmsNumbers(), openSmsModal(), parseSmsManualNumbers(), populateSmsProgramSelect(), renderSmsFarmList() (+6 more)
 
 ### Community 22 - "vetEntriesForYm"
-Cohesion: 0.19
-Nodes (13): onVetDailyBulkFiles(), openVetDailyBulk(), renderVetDaily(), renderVetDiaryList(), toggleVetDailySelect(), toggleVetDailySelectAll(), toggleVetDiarySelect(), toggleVetDiarySelectAll() (+5 more)
+Cohesion: 0.23
+Nodes (13): buildVetDailyHtml(), onVetDailyCarrierName(), renderVetDaily(), renderVetDiaryList(), saveVetDailyCarrier(), toggleVetDailySelect(), toggleVetDailySelectAll(), toggleVetDiarySelect() (+5 more)
 
 ### Community 23 - "supabaseClient.js"
 Cohesion: 0.21
@@ -186,8 +187,8 @@ Cohesion: 0.46
 Nodes (7): backupPhotosToGoogleDrive(), ensureGDriveTokenClient(), gDriveFindOrCreateFolder(), gDriveFolderCache, gDriveUploadFile(), getGDriveAccessToken(), googleDriveEnabled()
 
 ### Community 28 - "vetEntryView"
-Cohesion: 0.17
-Nodes (16): buildVetDiaryHtml(), loadVetImportSheet(), onVetEntryFile(), printSelectedVetDiary(), vetDiaryBlueItems(), vetEntryView(), vetFarmForEntry(), vetFarmsByOwner() (+8 more)
+Cohesion: 0.13
+Nodes (20): buildVetDiaryHtml(), loadVetImportSheet(), onVetEntryFile(), printSelectedVetDiary(), renderVetImportPreview(), toggleVetImportAll(), toggleVetImportRow(), vetDiaryBlueItems() (+12 more)
 
 ### Community 29 - "saveVetPhotos"
 Cohesion: 0.36
@@ -209,6 +210,10 @@ Nodes (3): deleteRxProduct(), renderRxProducts(), saveRxProduct()
 Cohesion: 0.13
 Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(), editSelectedNecropsy(), kakaoSendSelectedNecropsies(), NC_ISSUER, ncEsc(), ncExcelRange() (+24 more)
 
+### Community 39 - "print.js"
+Cohesion: 0.83
+Nodes (3): buildProgramPrintHtml(), fitPrintHtmlToOnePage(), printProgram()
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
   These have ≤1 connection - possible missing edges. (Counts symbols only; 202 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
@@ -217,17 +222,17 @@ Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(),
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
+- **Why does `kakaoSendSelectedPrograms()` connect `programs.js` to `print.js`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.056049213943950786 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06012176560121765 - nodes in this community are weakly interconnected._
+- **Why does `buildProgramPrintHtml()` connect `print.js` to `programs.js`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.07510204081632653 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.10256410256410256 - nodes in this community are weakly interconnected._
-- **Should `movePermitBulk.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09487179487179487 - nodes in this community are weakly interconnected._
-- **Should `vetReport.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06747638326585695 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1 - nodes in this community are weakly interconnected._

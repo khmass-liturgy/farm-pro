@@ -377,6 +377,10 @@ const TABLES = {
         // 일자별 근무내용의 관련자료 사진 경로(올린 순서). 값이 있을 때만 보내서 이 컬럼이 아직 없는 DB에서도
         // 방문 기록 저장·수정이 그대로 된다.
         ...(o.photos !== undefined ? { photos: o.photos } : {}),
+        // 예찰내용이 "이동승인서 발급"인 날, 일자별 근무내용 관련자료(이동승인서)에 찍을 운송인 성명·차량번호.
+        // 이 두 컬럼이 아직 없는 DB에서는 fromRow가 undefined를 돌려주므로 보내지 않는다(다른 저장은 그대로 된다).
+        ...(o.carrierName !== undefined ? { carrier_name: o.carrierName || null } : {}),
+        ...(o.vehicleNo !== undefined ? { vehicle_no: o.vehicleNo || null } : {}),
       };
     },
     fromRow(r) {
@@ -387,6 +391,7 @@ const TABLES = {
         species: r.species_snapshot, scale: r.scale_snapshot,
         content: r.content,
         photos: r.photos || [],
+        carrierName: r.carrier_name, vehicleNo: r.vehicle_no,
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
     },

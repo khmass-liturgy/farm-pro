@@ -1143,13 +1143,31 @@ function renderVetDaily() {
   if (!list.length) { tbody.innerHTML = ''; empty.style.display = ''; if (checkAll) checkAll.checked = false; return; }
   empty.style.display = 'none';
   if (checkAll) checkAll.checked = list.every(e => vetDailySelectedIds.has(e.id));
+  vetDailyPermitNote(list);
+  const esc = t => (typeof mpEscapeHtml === 'function' ? mpEscapeHtml(t) : String(t ?? ''));
+  const carriers = [...new Set(load('carriers').map(c => c.name).filter(Boolean))];
+  const nameList = document.getElementById('vetdaily-carrier-list');
+  if (nameList) nameList.innerHTML = carriers.map(n => `<option value="${esc(n)}">`).join('');
+  const photoCell = e => (e.photos || []).length ? `📷 ${(e.photos || []).length}장` : '<span class="text-muted">사진 없음</span>';
+  const permitCell = e => {
+    const { mp, issued } = vetPermitForEntry(e);
+    const inp = 'padding:4px 6px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;font-family:inherit;background:var(--bg-card);color:inherit';
+    return `<div style="font-size:12px;margin-bottom:4px">📄 이동승인서 자동${issued ? ' <span class="text-muted">(발급본 내용)</span>' : ''}</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+        <input id="vyc-name-${e.id}" list="vetdaily-carrier-list" autocomplete="off" placeholder="${esc(issued?.carrierName || '운송인 성명')}" value="${esc(e.carrierName || '')}" onchange="onVetDailyCarrierName('${e.id}')" style="${inp};width:96px">
+        <input id="vyc-veh-${e.id}" list="vyc-vlist-${e.id}" autocomplete="off" placeholder="${esc(issued?.vehicleNo || '차량번호')}" value="${esc(e.vehicleNo || '')}" onchange="saveVetDailyCarrier('${e.id}')" style="${inp};width:110px">
+        <datalist id="vyc-vlist-${e.id}"></datalist>
+        <span id="vyc-st-${e.id}" style="font-size:11px;color:var(--text-secondary)"></span>
+      </div>
+      ${(e.photos || []).length ? `<div style="font-size:11px;margin-top:2px">${photoCell(e)} (다음 장에 이어서)</div>` : ''}`;
+  };
   tbody.innerHTML = list.map(e => `
     <tr>
       <td style="text-align:center"><input type="checkbox" ${vetDailySelectedIds.has(e.id) ? 'checked' : ''} onchange="toggleVetDailySelect('${e.id}', this.checked)"></td>
       <td>${e.visitDate}</td>
       <td><strong>${e.owner || '-'}</strong><div style="font-size:11px;color:var(--text-secondary)">${e.farmName || ''}</div></td>
       <td>${e.content || '-'}</td>
-      <td>${(e.photos || []).length ? `📷 ${(e.photos || []).length}장` : '<span class="text-muted">없음</span>'}</td>
+      <td>${vetIsPermitEntry(e) ? permitCell(e) : photoCell(e)}</td>
       <td><div class="flex-gap">
         <button class="btn btn-outline btn-sm" onclick="openVetPhotoModal('${e.id}')">📷 사진</button>
         <button class="btn btn-primary btn-sm" onclick="printVetDaily(['${e.id}'])">🖨️ 인쇄</button>
@@ -1378,13 +1396,96 @@ async function onVetDailyBulkFiles(input) {
     (failed ? ` (올리기 실패 ${failed}장)` : '') + (saveFailed ? ` (저장 실패 ${saveFailed}일)` : '');
 }
 
+// ── 이동승인서 발급일의 관련자료 ──
+// 예찰내용이 "이동승인서 발급"이면 관련자료 자리에 이동승인서(검사증명서) 서식을 넣는다(원본 엑셀과 같은 배치).
+//  · 그날 그 농장에 실제로 발급한 이동승인서가 있으면 그 내용을 그대로 쓴다.
+//  · 없으면 농장 등록 정보로 채운다: 농장명·주소·사육두수·대표자·생년월일·전화·축종, 품종(계군 입추 정보),
+//    임상관찰 정상·정밀검사 음성, 시료채취일 = 방문일 전날(주말·공휴일이면 직전 평일), 반출일 = 방문일,
+//    출하 칸 = 사육두수(원본 엑셀과 같음).
+//  · 운송인 성명·차량번호는 목록에서 날짜마다 직접 입력한다(입력값이 있으면 발급본 값보다 우선).
+const VY_PERMIT_RE = /이동\s*승인/;
+function vetIsPermitEntry(e) { return VY_PERMIT_RE.test(String(e?.content || '')); }
+
+function vetIssuedPermitFor(e) {
+  return load('movePermits')
+    .filter(m => m.issueDate === e.visitDate &&
+      (e.farmId ? m.farmId === e.farmId : (!m.farmId && vetNormKey(m.owner) && vetNormKey(m.owner) === vetNormKey(e.owner))))
+    .sort((a, b) => (a.docNoSerial ?? 0) - (b.docNoSerial ?? 0))[0] || null;
+}
+
+function vetPermitForEntry(e) {   // e는 vetEntryView()를 거친 기록
+  const issued = vetIssuedPermitFor(e);
+  const farm = e.farmId ? load('farms').find(f => f.id === e.farmId) : null;
+  const base = issued ? { ...issued } : {
+    formType: 'general', issueDate: e.visitDate, releaseDate: e.visitDate,
+    farmName: e.farmName || '', address: e.address || '', headCount: e.scale ?? null,
+    owner: e.owner || '', ownerBirth: farm?.owner_birth ? String(farm.owner_birth).replace(/-/g, '').slice(2) : '',
+    phone: farm?.phone || '', clinicalSigns: [], clinicalResult: '정상',
+    samplingDate: typeof mpSamplingDateFor === 'function' ? mpSamplingDateFor(e.visitDate) : '',
+    testResult: '음성', shipTo: e.scale != null && e.scale !== '' ? Number(e.scale).toLocaleString() : '',
+    species: e.species || '', breed: farm && typeof farmBreedNameFor === 'function' ? farmBreedNameFor(farm.id) : '',
+    ageLabel: '', carrierName: '', vehicleNo: '',
+  };
+  if (e.carrierName) base.carrierName = e.carrierName;
+  if (e.vehicleNo) base.vehicleNo = e.vehicleNo;
+  return { mp: base, issued };
+}
+
+function vetDailyPermitNote(list) {
+  const el = document.getElementById('vetdaily-permit-note');
+  if (!el) return;
+  const permits = list.filter(vetIsPermitEntry);
+  if (!permits.length) { el.textContent = ''; return; }
+  const raw = load('vetReportEntries');
+  const noColumn = raw.length > 0 && raw.every(e => e.carrierName === undefined);
+  const missing = permits.filter(e => { const { mp } = vetPermitForEntry(e); return !mp.carrierName || !mp.vehicleNo; }).length;
+  el.innerHTML = `📄 이 달 이동승인서 발급 ${permits.length}일 — 관련자료에 이동승인서 서식이 자동으로 들어갑니다. ` +
+    (noColumn
+      ? '<strong style="color:var(--red)">운송인 성명·차량번호를 저장하려면 supabase/schema.sql을 한 번 다시 실행해야 합니다.</strong>'
+      : missing ? `<strong style="color:var(--red)">운송인·차량번호 미입력 ${missing}일</strong> (비워 두면 그 칸이 빈칸으로 인쇄됩니다)` : '운송인·차량번호 모두 입력됨');
+}
+
+// 성명을 고르면 운송인 명단(이동승인서 발급에서 쌓인 목록)에 차량이 하나뿐일 때 차량번호를 채운다.
+function onVetDailyCarrierName(id) {
+  const name = document.getElementById(`vyc-name-${id}`).value.trim();
+  const veh = document.getElementById(`vyc-veh-${id}`);
+  const hits = typeof mpCarriersByName === 'function' ? mpCarriersByName(name).filter(c => c.vehicleNo) : [];
+  document.getElementById(`vyc-vlist-${id}`).innerHTML = hits.map(c => `<option value="${mpEscapeHtml(c.vehicleNo)}">`).join('');
+  if (!veh.value.trim() && hits.length === 1) veh.value = hits[0].vehicleNo;
+  return saveVetDailyCarrier(id);
+}
+
+async function saveVetDailyCarrier(id) {
+  const e = load('vetReportEntries').find(x => x.id === id);
+  const st = document.getElementById(`vyc-st-${id}`);
+  if (!e) return;
+  const carrierName = document.getElementById(`vyc-name-${id}`).value.trim();
+  const vehicleNo = document.getElementById(`vyc-veh-${id}`).value.trim();
+  if ((e.carrierName || '') === carrierName && (e.vehicleNo || '') === vehicleNo) return;
+  if (st) st.textContent = '저장 중...';
+  try { await updateRow('vetReportEntries', id, { ...e, carrierName, vehicleNo }); }
+  catch (err) {
+    if (st) st.textContent = '';
+    const noCol = /carrier_name|vehicle_no|column/i.test(err.message || '');
+    alert(noCol ? '운송인 성명·차량번호 칸이 아직 DB에 없습니다.\nSupabase에서 supabase/schema.sql을 한 번 다시 실행한 뒤 입력해 주세요.\n(' + err.message + ')'
+      : '저장 실패: ' + err.message);
+    return;
+  }
+  if (st) { st.textContent = '✓ 저장됨'; setTimeout(() => { if (st.textContent === '✓ 저장됨') st.textContent = ''; }, 2500); }
+  if (carrierName && typeof rememberMpCarrier === 'function') rememberMpCarrier(carrierName, vehicleNo, '');
+  vetDailyPermitNote(vetEntriesForYm(document.getElementById('vetdaily-month').value));
+}
+
 // ── 인쇄 ──
 function buildVetDailyHtml(e, urls) {
   const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const widths = VY_COL_CHARS.map(c => Math.round(c * 7));
   const photos = (e.photos || []).map(p => urls[p]).filter(Boolean);
-  const chunks = [photos.slice(0, VY_FIRST_PAGE_PHOTOS)];
-  for (let i = VY_FIRST_PAGE_PHOTOS; i < photos.length; i += VY_NEXT_PAGE_PHOTOS) chunks.push(photos.slice(i, i + VY_NEXT_PAGE_PHOTOS));
+  const permit = vetIsPermitEntry(e) ? vetPermitForEntry(e).mp : null;
+  // 이동승인서 날은 첫 장 관련자료 자리를 서식이 차지하고, 올린 사진이 있으면 다음 장부터 이어 붙인다.
+  const firstN = permit ? 0 : VY_FIRST_PAGE_PHOTOS;
+  const chunks = [photos.slice(0, firstN)];
+  for (let i = firstN; i < photos.length; i += VY_NEXT_PAGE_PHOTOS) chunks.push(photos.slice(i, i + VY_NEXT_PAGE_PHOTOS));
   const rowsDef = [['방문일 :', e.visitDate || ''], ['농장주 :', e.owner || ''], ['주   소 :', e.address || ''],
     ['축   종 :', e.species || ''], ['규   모 :', e.scale != null ? Number(e.scale).toLocaleString() : ''], ['내   용 :', e.content || '']];
   const box = `<table class="vy-box"><colgroup>${widths.map(w => `<col style="width:${w}px">`).join('')}</colgroup>` +
@@ -1402,7 +1503,8 @@ function buildVetDailyHtml(e, urls) {
     <div class="vy-sheet">
       ${i === 0 ? box : ''}
       <div class="vy-head">[관련자료]${i > 0 ? ' (계속)' : ''}</div>
-      ${list.length || i === 0 ? grid(list, i === 0) : ''}
+      ${i === 0 && permit ? `<div class="vy-permit">${buildMovePermitFrameHtml(permit, { stamp: false })}</div>`
+        : list.length || i === 0 ? grid(list, i === 0) : ''}
     </div>
   </div>`).join('');
 }

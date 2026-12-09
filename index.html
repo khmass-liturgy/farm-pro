@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261208a">
+<link rel="stylesheet" href="css/styles.css?v=20261209a">
 </head>
 <body>
 
@@ -742,7 +742,7 @@
       </div>
       <div class="card">
         <div class="card-header">
-          <div class="card-title">일자별 근무내용 <span class="text-muted" style="font-weight:400;font-size:12px">— 상단은 입력대장 내용, 관련자료는 날짜별로 올린 사진이며 방문일마다 한 장씩 출력합니다</span></div>
+          <div class="card-title">일자별 근무내용 <span class="text-muted" style="font-weight:400;font-size:12px">— 상단은 입력대장 내용, 관련자료는 날짜별로 올린 사진(예찰내용이 이동승인서 발급이면 이동승인서 서식)이며 방문일마다 한 장씩 출력합니다</span></div>
           <div class="flex-gap">
             <button class="btn btn-outline btn-sm" onclick="openVetDailyBulk('kit')" title="간이키트 검사·음성인 날짜들에 사진을 무작위로 나눠 넣습니다">🧪 간이키트 사진 일괄</button>
             <button class="btn btn-outline btn-sm" onclick="openVetDailyBulk('patrol')" title="질병예찰인 날짜들에 사진을 파일 이름 순서대로 차례로 넣습니다">🔍 질병예찰 사진 일괄</button>
@@ -752,13 +752,15 @@
           </div>
         </div>
         <div id="vetdaily-bulk-status" class="text-muted" style="font-size:12px;padding:0 16px"></div>
+        <div id="vetdaily-permit-note" class="text-muted" style="font-size:12px;padding:0 16px 8px"></div>
+        <datalist id="vetdaily-carrier-list"></datalist>
         <div id="vet-saved-daily"></div>
         <div class="tbl-wrap">
           <table>
             <thead>
               <tr>
                 <th style="text-align:center"><input type="checkbox" id="vetdaily-check-all" onchange="toggleVetDailySelectAll(this.checked)" title="전체 선택"></th>
-                <th>방문일</th><th>축주명(농장주)</th><th>예찰내용</th><th>관련자료 사진</th><th>관리</th>
+                <th>방문일</th><th>축주명(농장주)</th><th>예찰내용</th><th>관련자료 <span class="text-muted" style="font-weight:400">(이동승인서는 운송인·차량번호 입력)</span></th><th>관리</th>
               </tr>
             </thead>
             <tbody id="vetdaily-tbody"></tbody>
@@ -2209,7 +2211,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261106a"></script>
-<script src="js/supabaseClient.js?v=20261207a"></script>
+<script src="js/supabaseClient.js?v=20261209a"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261028b"></script>
@@ -2225,11 +2227,11 @@
 <script src="js/medicationLog.js?v=20261207a"></script>
 <script src="js/prescriptions.js?v=20261116a"></script>
 <script src="js/preShipment.js?v=20261207a"></script>
-<script src="js/movePermit.js?v=20261116b"></script>
+<script src="js/movePermit.js?v=20261209a"></script>
 <script src="js/movePermitBulk.js?v=20261209a"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
 <script src="js/necropsyReport.js?v=20261116a"></script>
-<script src="js/vetReport.js?v=20261209a"></script>
+<script src="js/vetReport.js?v=20261209b"></script>
 <script src="js/clinicalAssessment.js?v=20261015a"></script>
 <script src="js/rodentControl.js?v=20261015a"></script>
 <script src="js/schedule.js?v=20261110b"></script>

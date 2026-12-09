@@ -677,6 +677,10 @@ create index if not exists idx_vet_report_entries_farm_id on vet_report_entries(
 
 -- 일자별 근무내용의 "관련자료" 사진: necropsy-photos 버킷의 vet-daily/<기록id>/ 아래에 올리고, 올린 순서대로 경로를 담는다.
 alter table vet_report_entries add column if not exists photos jsonb not null default '[]'::jsonb;
+-- 예찰내용이 "이동승인서 발급"인 날: 일자별 근무내용 관련자료(이동승인서 서식)의 운송인 성명·운송차량 번호.
+-- 나머지 칸은 농장 등록 정보(그날 실제 발급한 이동승인서가 있으면 그 값)로 채우고, 이 둘만 따로 입력한다.
+alter table vet_report_entries add column if not exists carrier_name text;
+alter table vet_report_entries add column if not exists vehicle_no text;
 
 drop trigger if exists trg_vet_report_entries_updated_at on vet_report_entries;
 create trigger trg_vet_report_entries_updated_at before update on vet_report_entries

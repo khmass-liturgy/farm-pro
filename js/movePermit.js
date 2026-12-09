@@ -454,7 +454,19 @@ function mpFormatDateMD(dateStr) {
 // buildMovePermitHtml()은 한 건의 .print-page 마크업만 만든다. printMovePermit()
 // (한 건)과 printSelectedMovePermits()(여러 건, 출하전검사와 같은 패턴)가
 // 이걸 이어붙여 인쇄 대화상자를 한 번만 띄운다.
+// 굵은 외곽선 안쪽(제목~서명란)은 buildMovePermitFrameHtml()이 만들고, 공수의 보고서
+// 「일자별 근무내용」의 관련자료에도 같은 서식을 그대로 넣는다(opts.stamp=false면 도장 없이).
 function buildMovePermitHtml(mp) {
+  return `
+  <div class="print-page">
+    <div class="mp-docno">제 ${mp.docNoPrefix || ''} - ${mp.docNoSerial ?? ''} ${mpFormatMMDD(mp.issueDate)} 호</div>
+    ${buildMovePermitFrameHtml(mp)}
+    ${mp.note ? `<div class="mp-note">비고 : ${mp.note}</div>` : ''}
+  </div>`;
+}
+
+function buildMovePermitFrameHtml(mp, opts = {}) {
+  const stamp = opts.stamp !== false;
   const isBreeder = mp.formType === 'breeder';
   const signs = mp.clinicalSigns || [];
   const sign = s => `${mpCheck(signs.includes(s))} ${s}`;
@@ -503,8 +515,6 @@ function buildMovePermitHtml(mp) {
   // 이기지 않아(실측 확인), table에 직접 굵은 테두리를 주는 방식은 외곽선이 전혀 안
   // 보이는 문제가 있었다.
   return `
-  <div class="print-page">
-    <div class="mp-docno">제 ${mp.docNoPrefix || ''} - ${mp.docNoSerial ?? ''} ${mpFormatMMDD(mp.issueDate)} 호</div>
     <div class="mp-frame">
     <div class="mp-title">${isBreeder ? '가금류 이동 승인서' : '검사증명서(가금류 이동 승인서)'}</div>
     <table class="mp-table">
@@ -544,11 +554,9 @@ function buildMovePermitHtml(mp) {
     <div class="mp-signer">
       <span class="mp-signer-label">확 인 자(가축방역관 소속 및 성명)</span>
       <span class="mp-signer-name">${RX_CLINIC.name} ${RX_CLINIC.vetName} 수의사</span>
-      <span class="mp-signer-seal">(인 또는 서명)<img class="mp-stamp" src="img/rx-stamp-hospital.png" alt=""></span>
+      <span class="mp-signer-seal">(인 또는 서명)${stamp ? '<img class="mp-stamp" src="img/rx-stamp-hospital.png" alt="">' : ''}</span>
     </div>
-    </div>
-    ${mp.note ? `<div class="mp-note">비고 : ${mp.note}</div>` : ''}
-  </div>`;
+    </div>`;
 }
 
 function printMovePermit(id) {
