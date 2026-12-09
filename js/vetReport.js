@@ -852,14 +852,20 @@ function buildVetPatrolPageHtml(half, chunk, startNo) {
   </div>`;
 }
 
-async function printVetPatrol() {
-  const ym = document.getElementById('vetpatrol-month').value || vetDefaultYm();
+// 예찰내역 인쇄 쪽들(상·하반기를 VP_PAGE_ROWS줄씩 나눈다) — 인쇄와 저장본 비교(vetSavedDiff)가 같이 쓴다.
+function vetPatrolPages(ym) {
   const pages = [];
   vetPatrolHalves(ym).forEach(h => {
     for (let i = 0; i < h.entries.length; i += VP_PAGE_ROWS) {
       pages.push(buildVetPatrolPageHtml(h, h.entries.slice(i, i + VP_PAGE_ROWS), i + 1));
     }
   });
+  return pages;
+}
+
+async function printVetPatrol() {
+  const ym = document.getElementById('vetpatrol-month').value || vetDefaultYm();
+  const pages = vetPatrolPages(ym);
   if (!pages.length) { alert('선택한 달에 방문 기록이 없습니다.'); return; }
   const html = pages.join('');
   document.getElementById('print-area').innerHTML = html;
@@ -997,12 +1003,18 @@ function buildVetDiaryHtml(e) {
   </div>`;
 }
 
-async function printSelectedVetDiary() {
-  const list = load('vetReportEntries').filter(e => vetDiarySelectedIds.has(e.id)).map(e => vetEntryView(e));
+function printSelectedVetDiary() {
+  return printVetDiary([...vetDiarySelectedIds]);
+}
+
+async function printVetDiary(ids) {
+  const want = new Set(ids);
+  const list = load('vetReportEntries').filter(e => want.has(e.id)).map(e => vetEntryView(e));
   if (!list.length) { alert('인쇄할 방문 기록을 먼저 체크해주세요.'); return; }
+  const ym = document.getElementById('vetdiary-month').value || vetDefaultYm();
   const html = list.map(buildVetDiaryHtml).join('');
   document.getElementById('print-area').innerHTML = html;
-  await vetSaveReport(document.getElementById('vetdiary-month').value || vetDefaultYm(), 'diary', html, { note: `${list.length}건` });
+  await vetSaveReport(ym, 'diary', html, { note: `${list.length}건`, ...vetSavedScopeMeta(ym, list) });
   setTimeout(() => window.print(), 200);
 }
 
@@ -1518,8 +1530,9 @@ async function printVetDaily(ids) {
   document.getElementById('print-area').innerHTML = entries.map(e => buildVetDailyHtml(e, urls)).join('');
   // 저장본에는 만료되는 임시 주소 대신 사진 경로를 적어 두고, 불러올 때 새 주소로 바꾼다.
   const placeholders = Object.fromEntries(paths.map(p => [p, VET_SAVED_PHOTO_PREFIX + p]));
-  await vetSaveReport(document.getElementById('vetdaily-month').value || vetDefaultYm(), 'daily',
-    entries.map(e => buildVetDailyHtml(e, placeholders)).join(''), { note: `${entries.length}일` });
+  const ym = document.getElementById('vetdaily-month').value || vetDefaultYm();
+  await vetSaveReport(ym, 'daily', entries.map(e => buildVetDailyHtml(e, placeholders)).join(''),
+    { note: `${entries.length}일`, ...vetSavedScopeMeta(ym, entries) });
   // 사진이 다 불려온 뒤에 인쇄 창을 연다(안 그러면 빈 칸으로 인쇄된다).
   const imgs = [...document.querySelectorAll('#print-area img')];
   await Promise.race([
@@ -1590,6 +1603,118 @@ async function openVetSaved(kind, ym) {
     if (error) throw error;
     html = data.html;
   } catch (e) { alert('저장본을 불러오지 못했습니다: ' + e.message); return; }
+  let diff = null;
+  try { diff = vetSavedDiff(kind, ym, saved, html); }
+  catch (e) { console.warn('[farm-pro] 저장본 비교 실패(저장본을 그대로 엽니다):', e); }
+  if (diff && !diff.same) { vetShowSavedDiff(kind, ym, saved, html, diff); return; }
+  return vetPrintSavedHtml(html);
+}
+
+// ── 저장본이 지금 내용과 다른지 ──
+// 저장본은 인쇄할 때의 모습 그대로 남는다. 그 뒤 입력대장·농장 정보를 고치거나 프로그램(서식·계산 규칙)이
+// 바뀌면 "저장본 불러와 인쇄"는 예전 내용을 그대로 찍는다(출장일지 농가수를 출장일수로 바꾼 뒤 저장본에 17이
+// 그대로 나와 헷갈렸던 일). 그래서 저장본을 열 때 지금 인쇄하면 나올 쪽들을 같은 범위로 만들어 쪽 단위로 견주고,
+// 다르면 "지금 내용으로 새로 인쇄 / 저장본 그대로 인쇄"를 고르게 한다.
+//  · 근무상황보고서·예찰내역·출장일지: 그달 전체(근무상황보고서는 저장할 때 고른 4. 기타실적 그대로).
+//  · 예찰일지·일자별 근무내용: 저장본에 담았던 방문 기록. 새 저장본은 meta.ids/all(vetSavedScopeMeta)로 알고,
+//    그 전에 만든 저장본은 담은 건수가 그달 기록 수와 같으면 그달 전체, 아니면 저장본에 찍힌 방문일로 고른다.
+// 쪽 순서만 다른 것은 같은 것으로 본다(같은 날 여러 건의 순서는 DB가 돌려주는 대로라 바뀔 수 있다).
+const VET_SAVED_MONTH_INPUT = { work: 'vetwork-month', patrol: 'vetpatrol-month', diary: 'vetdiary-month', trip: 'vettrip-month', daily: 'vetdaily-month' };
+const VET_PAGE_START = '<div class="print-page';
+
+function vetSplitPages(html) {
+  return String(html || '').split(VET_PAGE_START).slice(1).map(p => (VET_PAGE_START + p).trim());
+}
+
+// 저장본에 담은 방문 기록 id와, 그것이 그달 기록 전부였는지(all) — 인쇄할 때 meta에 함께 적는다.
+function vetSavedScopeMeta(ym, list) {
+  const have = new Set(list.map(e => e.id));
+  const month = vetEntriesForYm(ym);
+  return { ids: [...have], all: month.length > 0 && month.every(e => have.has(e.id)) };
+}
+
+// 예찰일지·일자별 근무내용 저장본이 담고 있던 방문 기록(지금 정보를 덧씌운 것).
+function vetSavedEntries(kind, ym, saved, savedPages) {
+  const month = vetEntriesForYm(ym);
+  const meta = saved.meta || {};
+  if (Array.isArray(meta.ids)) {
+    if (meta.all) return month;   // 그달 전체를 뽑았던 저장본 → 그 뒤 생긴 기록이 있으면 "다름"
+    const want = new Set(meta.ids);
+    return load('vetReportEntries').filter(e => want.has(e.id)).map(e => vetEntryView(e));
+  }
+  if (parseInt(meta.note, 10) === month.length) return month;
+  const re = kind === 'diary' ? /(\d{4})년 (\d{2})월 (\d{2})일/ : /방문일 :<\/td><td[^>]*>(\d{4})-(\d{2})-(\d{2})</;
+  const dates = new Set(savedPages.map(p => p.match(re)).filter(Boolean).map(m => `${m[1]}-${m[2]}-${m[3]}`));
+  return month.filter(e => dates.has(e.visitDate));
+}
+
+// 지금 인쇄하면 나올 쪽들. 비교할 수 없으면 null(그때는 저장본을 그대로 연다).
+function vetCurrentPages(kind, ym, saved, savedPages) {
+  if (kind === 'work') {
+    const etc = saved.meta?.etc;
+    return Array.isArray(etc) ? { pages: vetSplitPages(buildVetWorkReportHtml(ym, etc)) } : null;
+  }
+  if (kind === 'patrol') return { pages: vetSplitPages(vetPatrolPages(ym).join('')) };
+  if (kind === 'trip') return { pages: vetSplitPages(buildVetTripHtml(ym)) };
+  if (kind === 'diary' || kind === 'daily') {
+    const list = vetSavedEntries(kind, ym, saved, savedPages);
+    let html;
+    if (kind === 'diary') html = list.map(buildVetDiaryHtml).join('');
+    else {
+      const placeholders = Object.fromEntries(list.flatMap(e => e.photos || []).map(p => [p, VET_SAVED_PHOTO_PREFIX + p]));
+      html = list.map(e => buildVetDailyHtml(e, placeholders)).join('');
+    }
+    return { pages: vetSplitPages(html), ids: list.map(e => e.id) };
+  }
+  return null;
+}
+
+function vetSavedDiff(kind, ym, saved, html) {
+  const savedPages = vetSplitPages(html);
+  const now = vetCurrentPages(kind, ym, saved, savedPages);
+  if (!now) return null;
+  const left = new Map();
+  now.pages.forEach(p => left.set(p, (left.get(p) || 0) + 1));
+  let stale = 0;
+  savedPages.forEach(p => { const k = left.get(p) || 0; if (k) left.set(p, k - 1); else stale++; });
+  let changed = 0;
+  left.forEach(k => { changed += k; });
+  return { same: !stale && !changed, savedCount: savedPages.length, nowCount: now.pages.length, changed, ids: now.ids };
+}
+
+let vetSavedPending = null;   // 다름 안내 창에서 고를 때까지 들고 있는 저장본
+
+function vetShowSavedDiff(kind, ym, saved, html, diff) {
+  vetSavedPending = { kind, ym, html, ids: diff.ids };
+  const when = saved.updatedAt ? new Date(saved.updatedAt).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const pages = diff.savedCount > 1 || diff.nowCount > 1
+    ? ` 저장본은 ${diff.savedCount}쪽이고, 지금 인쇄하면 ${diff.nowCount}쪽 중 ${diff.changed}쪽이 달라집니다.` : '';
+  document.getElementById('vet-saved-diff-body').innerHTML = `
+    <p class="mb-16">${vetMonthLabel(ym)} ${VET_SAVED_KINDS[kind]} 저장본${when ? `(${when} 저장)` : ''}은 지금 인쇄하면 나오는 내용과 다릅니다.${pages}</p>
+    <p class="text-muted mb-16">저장한 뒤에 입력대장·농장 정보를 고쳤거나 프로그램(서식·계산 방식)이 바뀌면 이렇게 됩니다.</p>
+    <ul style="margin:0 0 0 18px;line-height:1.7">
+      <li><strong>지금 내용으로 새로 인쇄</strong> — 지금 기준으로 다시 뽑고, 저장본도 이것으로 바뀝니다.</li>
+      <li><strong>저장본 그대로 인쇄</strong> — 저장할 때(제출할 때) 모습 그대로 뽑습니다.</li>
+    </ul>`;
+  openModal('modal-vet-saved-diff');
+}
+
+function vetSavedDiffChoose(which) {
+  const p = vetSavedPending;
+  vetSavedPending = null;
+  closeModal('modal-vet-saved-diff');
+  if (!p || which === 'close') return;
+  if (which === 'saved') return vetPrintSavedHtml(p.html);
+  // 지금 내용으로: 각 보고서의 🖨️ 인쇄와 같은 길(인쇄하면서 그달 저장본도 새로 저장한다)
+  document.getElementById(VET_SAVED_MONTH_INPUT[p.kind]).value = p.ym;
+  if (p.kind === 'work') return printVetWorkReport();
+  if (p.kind === 'patrol') return printVetPatrol();
+  if (p.kind === 'trip') return printVetTrip();
+  if (p.kind === 'diary') return printVetDiary(p.ids || []);
+  if (p.kind === 'daily') return printVetDaily(p.ids || []);
+}
+
+async function vetPrintSavedHtml(html) {
   if (html.includes(`src="${VET_SAVED_PHOTO_PREFIX}`)) {
     const paths = [...new Set([...html.matchAll(new RegExp(`src="${VET_SAVED_PHOTO_PREFIX}([^"]+)"`, 'g'))].map(m => m[1]))];
     const urls = await vetPhotoUrls(paths);

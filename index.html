@@ -2048,6 +2048,22 @@
   </div>
 </div>
 
+<!-- 모달: 공수의 보고서 — 저장본이 지금 인쇄할 내용과 다를 때 고르기(js/vetReport.js의 vetSavedDiff) -->
+<div class="modal-bg" id="modal-vet-saved-diff">
+  <div class="modal" style="width:540px; max-width:95vw;">
+    <div class="modal-header">
+      <div class="modal-title">저장본이 지금 내용과 다릅니다</div>
+      <button class="modal-close" onclick="vetSavedDiffChoose('close')">✕</button>
+    </div>
+    <div id="vet-saved-diff-body"></div>
+    <div class="modal-footer" style="flex-wrap:wrap">
+      <button class="btn btn-outline" onclick="vetSavedDiffChoose('close')">닫기</button>
+      <button class="btn btn-outline" onclick="vetSavedDiffChoose('saved')">저장본 그대로 인쇄</button>
+      <button class="btn btn-primary" onclick="vetSavedDiffChoose('now')">지금 내용으로 새로 인쇄</button>
+    </div>
+  </div>
+</div>
+
 <!-- 모달: 공수의 보고서 — 사무실 정보(민감정보, DB에만 저장) -->
 <div class="modal-bg" id="modal-vet-office-info">
   <div class="modal">
@@ -2231,7 +2247,7 @@
 <script src="js/movePermitBulk.js?v=20261209b"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
 <script src="js/necropsyReport.js?v=20261116a"></script>
-<script src="js/vetReport.js?v=20261209d"></script>
+<script src="js/vetReport.js?v=20261209e"></script>
 <script src="js/clinicalAssessment.js?v=20261015a"></script>
 <script src="js/rodentControl.js?v=20261015a"></script>
 <script src="js/schedule.js?v=20261110b"></script>
