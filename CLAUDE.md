@@ -9,6 +9,9 @@
 자동으로 진행한다.
 
 - 이 저장소는 `.github` 빌드 단계가 없는 순수 정적 사이트라 push가 곧 배포다. 별도 "사이트 반영" 단계 없음.
+- 명령은 `.claude/settings.json` 허용 목록과 글자 그대로 맞는 형태로 쓴다(그래야 권한 요청 없이 진행된다):
+  `git add -u` → `graphify update .` → `git commit -q -m "..."` → `git push -q origin HEAD:main`(배포) →
+  작업 브랜치는 `git push -q -u origin HEAD`(브랜치 이름이 세션마다 달라 이름 대신 HEAD로 쓴다).
 - 적용 범위: 새 기능/메뉴 추가, 버그 수정, 스타일 조정 등 "구현 후 검증 완료"된 작업.
 - 커밋 전 `git status`/`git diff`로 변경사항 확인하는 절차는 생략하지 않는다.
 - 세션 도중 사용자가 직접 만든 임시 파일(예: 백업용 xlsx)이나 무관한 변경은 함께 커밋하지 말고 분리한다.
