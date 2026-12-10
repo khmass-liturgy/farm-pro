@@ -1,7 +1,7 @@
-# Graph Report - farm-pro  (2026-12-09)
+# Graph Report - farm-pro  (2026-12-10)
 
 ## Corpus Check
-- 41 files · ~106,512 words
+- 41 files · ~106,490 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0635e8c1`
+- Built from commit: `dbf5c78f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -56,14 +56,14 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `vetEntriesForYm()` - 16 edges
-2. `vetDefaultYm()` - 15 edges
-3. `renderPrograms()` - 15 edges
-4. `vetOfficeInfo()` - 12 edges
-5. `kakaoSendFarms()` - 12 edges
-6. `renderVetDaily()` - 11 edges
-7. `renderDrugSearchPanel()` - 11 edges
-8. `kakaoSendPrintPages()` - 11 edges
-9. `sendKakao()` - 11 edges
+2. `renderPrograms()` - 15 edges
+3. `vetDefaultYm()` - 15 edges
+4. `kakaoSendFarms()` - 12 edges
+5. `vetOfficeInfo()` - 12 edges
+6. `renderDrugSearchPanel()` - 11 edges
+7. `kakaoSendPrintPages()` - 11 edges
+8. `sendKakao()` - 11 edges
+9. `renderVetDaily()` - 11 edges
 10. `openMovePermitModal()` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
