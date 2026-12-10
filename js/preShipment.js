@@ -91,7 +91,7 @@ function psNextDocNo(dateStr) {
 // 시료채취일을 바꾸면 그 날짜 기준으로 다시 제안한다. 편집 중이거나 사용자가 직접 적어둔
 // 상태면 건드리지 않는다(movePermit.js의 onMpPrefixInput과 같은 패턴).
 function onPsSampledAtChange() {
-  // 의뢰일자는 항상 시료채취일과 같다(입력칸은 잠겨 있고 저장·인쇄도 채취일을 쓴다).
+  // 의뢰일자는 시료채취일을 따라간다(입력칸은 잠겨 있어 직접 고칠 수 없다).
   document.getElementById('ps-requested-at').value = document.getElementById('ps-sampled-at').value;
   const docNoEl = document.getElementById('ps-doc-no');
   if (editingId.preShipment || docNoEl.dataset.manualEdit === '1') return;
@@ -405,8 +405,9 @@ function openPreShipmentModal(id) {
   document.getElementById('ps-sampler-name').value = ps?.samplerName || sampler.name;
   document.getElementById('ps-sampler-phone').value = ps?.samplerPhone || sampler.phone;
   document.getElementById('ps-request-org').value = ps?.requestOrg || `${PS_REQUEST_ORG} ${RX_CLINIC.name} ${RX_CLINIC.vetName} 수의사`;
-  // 의뢰일자는 시료채취일을 그대로 따른다. 예전에 다르게 저장된 건도 열면 채취일로 맞춰지고, 저장하면 DB 값도 같아진다.
-  document.getElementById('ps-requested-at').value = document.getElementById('ps-sampled-at').value;
+  // 새 서식은 시료채취일과 같은 날. 이미 저장된 건은 저장된 의뢰일자를 그대로 보여주고 지킨다
+  // (예전에 채취일과 다르게 저장된 건은 사용자 요청으로 그대로 유지). 채취일을 바꾸면 그때 따라간다.
+  document.getElementById('ps-requested-at').value = ps?.requestedAt || document.getElementById('ps-sampled-at').value;
 
   psRowSeq = 0;
   document.getElementById('ps-rows-body').innerHTML = '';
@@ -442,7 +443,7 @@ async function savePreShipment() {
     samplerOrg: val('ps-sampler-org'), samplerTitle: val('ps-sampler-title'),
     samplerName: val('ps-sampler-name'), samplerPhone: val('ps-sampler-phone'),
     requestOrg: val('ps-request-org'),
-    requestedAt: sampledAt || null,
+    requestedAt: document.getElementById('ps-requested-at').value || sampledAt || null,
     createdByEmail: await currentUserEmail(),
   };
   let saved;
@@ -548,7 +549,7 @@ function buildPreShipmentHtml(ps) {
     <div class="ps-request">상기 시료에 대한 AI 검사(항원)를 의뢰합니다.</div>
     <table class="ps-head">
       <tr><td class="lbl">□ 의뢰 기관</td><td colspan="5">${ps.requestOrg || ''}</td></tr>
-      <tr><td class="lbl">□ 의뢰 일자</td><td colspan="5">${ps.sampledAt || ps.requestedAt || ''}</td></tr>
+      <tr><td class="lbl">□ 의뢰 일자</td><td colspan="5">${ps.requestedAt || ps.sampledAt || ''}</td></tr>
     </table>
   </div>`;
 }
