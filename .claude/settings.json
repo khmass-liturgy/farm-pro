@@ -7,7 +7,11 @@
       "Bash(graphify query *)",
       "Bash(graphify explain *)",
       "Bash(graphify path *)",
-      "Bash(command -v graphify)"
+      "Bash(command -v graphify)",
+      "Bash(git add -u)",
+      "Bash(graphify update .)",
+      "Bash(git commit -q -m *)",
+      "Bash(git push -q origin HEAD:main)"
     ]
   },
   "hooks": {
