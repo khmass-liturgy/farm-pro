@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261209b">
+<link rel="stylesheet" href="css/styles.css?v=20261210a">
 </head>
 <body>
 
@@ -1584,7 +1584,8 @@
     </div>
     <div class="form-row">
       <div class="form-group"><label>상담 일자 *</label><input id="ml-log-date" type="date" min="1900-01-01" max="2999-12-31" onchange="updateMlDayAgeInfo()"></div>
-      <div class="form-group"><label>질병</label><input id="ml-disease" placeholder="예) 대장균증"></div>
+      <div class="form-group"><label>질병</label><input id="ml-disease" placeholder="예) 대장균증" autocomplete="off" oninput="renderMlDiseaseChips()"></div>
+      <div id="ml-disease-chips" class="ml-disease-chips"></div>
     </div>
     <div class="form-group"><label>약품</label>
       <select id="ml-drug-sel" onchange="onLogDrugChange()"></select>
@@ -2240,7 +2241,7 @@
 <script src="js/drugSearch.js?v=20261117a"></script>
 <script src="js/programs.js?v=20261126b"></script>
 <script src="js/batches.js?v=20261028b"></script>
-<script src="js/medicationLog.js?v=20261207a"></script>
+<script src="js/medicationLog.js?v=20261210a"></script>
 <script src="js/prescriptions.js?v=20261116a"></script>
 <script src="js/preShipment.js?v=20261210b"></script>
 <script src="js/movePermit.js?v=20261209d"></script>

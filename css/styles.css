@@ -184,6 +184,9 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; backgrou
 .form-group textarea { resize: vertical; min-height: 70px; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+/* 진료기록 질병 칸 아래 "예전에 적은 질병" 칩 — 넓은 화면은 질병 칸 바로 아래, 휴대폰은 한 줄 전체를 써서 칩이 한 줄에 하나씩 쌓이지 않게 */
+.ml-disease-chips { grid-column: 2; margin: -24px 0 14px; min-width: 0; }
+@media (max-width: 768px) { .ml-disease-chips { grid-column: 1 / -1; } }
 
 /* 테이블 */
 .tbl-wrap { overflow-x: auto; }

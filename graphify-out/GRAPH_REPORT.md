@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-10)
 
 ## Corpus Check
-- 41 files · ~106,506 words
+- 41 files · ~106,829 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 877 nodes · 1672 edges · 41 communities (36 shown, 5 thin omitted)
+- 880 nodes · 1680 edges · 41 communities (36 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `27782ab0`
+- Built from commit: `1af7e662`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -100,8 +100,8 @@ Cohesion: 0.07
 Nodes (35): deleteSelectedVetEntries(), editSelectedVetEntry(), onVetContentSelChange(), onVetEntryFarmChange(), openVetEntryModal(), populateVetEntryFarms(), renderVetEntries(), saveVetEntry() (+27 more)
 
 ### Community 6 - "medicationLog.js"
-Cohesion: 0.13
-Nodes (30): dayAgeOnDate(), deleteMedicationLog(), deleteViewedConsultLog(), editViewedConsultLog(), fillMlDoseFromDrug(), isConsultLog(), loadConsultViewPhotos(), loadMlExistingPhotoUrls() (+22 more)
+Cohesion: 0.12
+Nodes (33): dayAgeOnDate(), deleteMedicationLog(), deleteViewedConsultLog(), editViewedConsultLog(), fillMlDoseFromDrug(), isConsultLog(), loadConsultViewPhotos(), loadMlExistingPhotoUrls() (+25 more)
 
 ### Community 7 - "prescriptions.js"
 Cohesion: 0.11

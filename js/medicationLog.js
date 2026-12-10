@@ -102,6 +102,43 @@ function sanitizeFileNameForStorage(name) {
   return (name || 'photo').replace(/[^A-Za-z0-9._-]/g, '_');
 }
 
+// ─── 질병 칸: 예전에 적은 질병을 칩으로 보여 주고 눌러서 고르게 한다 ─────────────────
+// 진료기록·실제 투약 기록에 적었던 질병을 많이 쓴 순(같으면 최근에 쓴 순)으로 모은다.
+// 칸이 비어 있으면 자주 쓴 것 8개, 글자를 치면 그 글자가 들어간 것만 보여 준다
+// (띄어쓰기 무시, 초성 "ㄷㅈ" → 대장균증도 됨 — app.js의 farmSearchMatch).
+// 칩은 늘 보이게 둔다 — 포커스가 있을 때만 띄우면 휴대폰에서 칩을 누르는 순간 칸이 포커스를 잃어 사라진다.
+function mlDiseaseHistory() {
+  const stat = new Map();
+  load('medicationLogs').forEach(l => {
+    const d = (l.disease || '').trim();
+    if (!d) return;
+    const s = stat.get(d) || { n: 0, last: '' };
+    s.n++;
+    if ((l.logDate || '') > s.last) s.last = l.logDate || '';
+    stat.set(d, s);
+  });
+  return [...stat].sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last)).map(([d]) => d);
+}
+function renderMlDiseaseChips() {
+  const box = document.getElementById('ml-disease-chips');
+  if (!box) return;
+  const typed = document.getElementById('ml-disease').value.trim();
+  const all = mlDiseaseHistory();
+  const note = t => `<div class="text-muted" style="font-size:11.5px;margin-top:5px">${t}</div>`;
+  if (!all.length) { box.innerHTML = note('질병을 적어 저장하면 다음부터 여기에서 골라 쓸 수 있습니다'); return; }
+  const list = typed ? all.filter(d => farmSearchMatch(d, typed)).slice(0, 12) : all.slice(0, 8);
+  if (!list.length) { box.innerHTML = note('예전에 적은 질병 중 맞는 것이 없습니다 — 적은 그대로 저장됩니다'); return; }
+  box.innerHTML = note(typed ? '맞는 질병 — 눌러서 고르기' : '예전에 적은 질병 — 눌러서 고르기 (초성 ㄷㅈ으로도 찾아요)') +
+    `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${list.map(d => {
+      const on = d === typed;
+      return `<button type="button" data-v="${mlViewEsc(d)}" onclick="pickMlDisease(this.dataset.v)" style="border:1px solid ${on ? 'var(--accent)' : 'var(--border)'};background:${on ? 'var(--accent)' : 'var(--accent-light)'};color:${on ? '#fff' : 'var(--accent-dark)'};border-radius:14px;padding:5px 11px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer">${mlViewEsc(d)}</button>`;
+    }).join('')}</div>`;
+}
+function pickMlDisease(v) {
+  document.getElementById('ml-disease').value = v;
+  renderMlDiseaseChips();
+}
+
 // batchId + programDay(해당 일령의 계획)를 프리필해 "실제 투약 기록" 모달을 연다.
 // (입추 상세의 일자별 계획표에서 특정 일령의 "실제 투약 기록" 버튼으로 진입)
 // 이 흐름은 항상 새로 생성만 한다(편집 없음). modal-medlog는 진료기록 편집과 모달을
@@ -123,6 +160,7 @@ function openMedicationLogModal(batchId, programDay) {
   document.getElementById('ml-program-day').value = programDay || '';
   document.getElementById('ml-log-date').value = new Date().toISOString().slice(0,10);
   document.getElementById('ml-disease').value = '';
+  renderMlDiseaseChips();
 
   document.getElementById('ml-drug-sel').innerHTML = getDrugOptions(firstDrug?.drugId || '');
   document.getElementById('ml-drug-custom').style.display = (firstDrug && !firstDrug.drugId) ? '' : 'none';
@@ -172,6 +210,7 @@ function openConsultLogModal(id) {
     document.getElementById('ml-program-day').value = log.programDay || '';
     document.getElementById('ml-log-date').value = log.logDate || '';
     document.getElementById('ml-disease').value = log.disease || '';
+    renderMlDiseaseChips();
 
     document.getElementById('ml-farm-sel').value = logFarmId || '';
     onConsultFarmSelChange();
@@ -196,6 +235,7 @@ function openConsultLogModal(id) {
     document.getElementById('ml-program-day').value = '';
     document.getElementById('ml-log-date').value = new Date().toISOString().slice(0,10);
     document.getElementById('ml-disease').value = '';
+  renderMlDiseaseChips();
 
     document.getElementById('ml-drug-sel').innerHTML = getDrugOptions('');
     document.getElementById('ml-drug-custom').style.display = 'none';
