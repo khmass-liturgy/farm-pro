@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "mcp__Figma"
+      "mcp__Figma",
+      "mcp__Supabase__execute_sql",
+      "mcp__Supabase__query_logs"
     ]
   },
   "hooks": {
