@@ -681,8 +681,25 @@ function dstPickFiles() {
   inp.value = '';
   inp.click();
 }
+// 고른 파일 중 사진으로 읽어 볼 것만 남긴다. 휴대폰에서 여러 장을 고르면 갤러리·파일 선택 앱에 따라
+// 파일 종류(type)가 비어 있고 이름에 확장자도 없는 채로(예: "image:1234") 넘어오는 일이 있다. 예전에는
+// 이런 파일을 모두 버려서 여러 장을 고르면 아무 반응이 없었다(사용자 신고). 그래서 종류가 비어 있으면 일단
+// 사진으로 보고 읽어 보며(못 읽으면 그 사진 화면에 이유가 나온다), 사진이 아닌 것이 확실한 파일(PDF·동영상 등)만 뺀다.
+function dstImageFiles(list) {
+  const ok = [], skipped = [];
+  [...(list || [])].forEach(f => {
+    const t = String(f.type || '').toLowerCase();
+    if (t.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(f.name || '') || (!t && !/\.(pdf|mp4|mov|avi|txt|docx?|xlsx?|hwp|zip)$/i.test(f.name || ''))) ok.push(f);
+    else skipped.push(f);
+  });
+  if (skipped.length) {
+    alert(`사진이 아닌 파일 ${skipped.length}개는 뺐습니다: ${skipped.slice(0, 3).map(f => f.name || '(이름 없음)').join(', ')}${skipped.length > 3 ? ' …' : ''}` +
+      (ok.length ? '' : '\n명세표를 찍은 사진(JPG·PNG)을 골라주세요.'));
+  }
+  return ok;
+}
 function dstOnFilesPicked(input) {
-  const files = [...(input.files || [])].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(f.name));
+  const files = dstImageFiles(input.files);
   input.value = '';
   dstStartQueue(files);
 }
@@ -719,10 +736,9 @@ function dstInitDropPaste() {
   page.addEventListener('dragleave', e => { if (e.target === page) page.classList.remove('dst-dragover'); });
   page.addEventListener('drop', e => {
     page.classList.remove('dst-dragover');
-    const files = [...(e.dataTransfer?.files || [])].filter(f => /^image\//.test(f.type));
-    if (!files.length) return;
+    if (!(e.dataTransfer?.files || []).length) return;
     e.preventDefault();
-    dstStartQueue(files);
+    dstStartQueue(dstImageFiles(e.dataTransfer.files));
   });
   document.addEventListener('paste', e => {
     if (typeof currentPage === 'undefined' || currentPage !== 'drugstatements') return;
@@ -937,7 +953,11 @@ async function dstRunOcr() {
       dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}. 저장 전에 사진과 맞는지 확인하세요.`, warns ? 'warn' : 'ok');
     }
   } catch (e) {
-    if (alive()) dstSetStatus(`문자인식을 하지 못했습니다: ${dstEsc(e.message || e)}<br>품목을 직접 입력해 저장할 수 있습니다.`, 'warn');
+    // 사진 자체를 못 열면(HEIC 등 브라우저가 모르는 형식, 깨진 파일) 문자인식 오류가 아니라 형식 문제로 알려준다.
+    const decode = /decode|InvalidStateError|createImageBitmap|could not be/i.test(String(e?.name || '') + ' ' + String(e?.message || e));
+    if (alive()) dstSetStatus(decode
+      ? `이 사진을 열 수 없습니다(지원하지 않는 형식이거나 깨진 파일 — 아이폰 HEIC 사진 등).<br>휴대폰에서 JPG로 저장·공유하거나 화면을 캡처한 사진으로 다시 넣어 주세요.${dstQueue.length ? ' 「건너뛰기」로 다음 사진을 읽을 수 있습니다.' : ''}`
+      : `문자인식을 하지 못했습니다: ${dstEsc(e.message || e)}<br>품목을 직접 입력해 저장할 수 있습니다.`, 'warn');
   } finally {
     if (alive()) dstSetBusy(false);
     if (dstState === st && st.runId === myRun) dstProgressSink = null;

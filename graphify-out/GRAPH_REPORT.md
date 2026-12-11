@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-11)
 
 ## Corpus Check
-- 42 files · ~116,074 words
+- 41 files · ~108,906 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
+- Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
 
 ## Summary
-- 979 nodes · 1925 edges · 42 communities (37 shown, 5 thin omitted)
+- 980 nodes · 1928 edges · 42 communities (37 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `23839d8e`
+- Built from commit: `f91cb491`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -44,14 +44,14 @@
 - server.js
 - schedule.js
 - googleDrive.js
-- vetEntryView
+- vetParseLedger
 - saveVetPhotos
 - pbPremium.js
 - index.ts
 - rxProducts.js
 - necropsyReport.js
 - reports.js
-- vetEntriesForYm
+- vetMonthStats
 - vetCurrentPages
 - drugStatements.js
 
@@ -190,7 +190,7 @@ Nodes (9): computeEvantTargets(), isCoccidiosisVaccine(), jumpToEvantSchedule(),
 Cohesion: 0.46
 Nodes (7): backupPhotosToGoogleDrive(), ensureGDriveTokenClient(), gDriveFindOrCreateFolder(), gDriveFolderCache, gDriveUploadFile(), getGDriveAccessToken(), googleDriveEnabled()
 
-### Community 28 - "vetEntryView"
+### Community 28 - "vetParseLedger"
 Cohesion: 0.17
 Nodes (15): loadVetImportSheet(), onVetEntryFile(), renderVetImportPreview(), toggleVetImportAll(), toggleVetImportRow(), vetFarmForEntry(), vetFarmsByOwner(), vetImpAddDays() (+7 more)
 
@@ -214,7 +214,7 @@ Nodes (3): deleteRxProduct(), renderRxProducts(), saveRxProduct()
 Cohesion: 0.13
 Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(), editSelectedNecropsy(), kakaoSendSelectedNecropsies(), NC_ISSUER, ncEsc(), ncExcelRange() (+24 more)
 
-### Community 39 - "vetEntriesForYm"
+### Community 39 - "vetMonthStats"
 Cohesion: 0.16
 Nodes (20): openVetDailyBulk(), printAllVetDaily(), printSelectedVetDaily(), printSelectedVetDiary(), printVetDaily(), printVetDiary(), printVetPatrol(), renderVetDiaryList() (+12 more)
 
@@ -224,7 +224,7 @@ Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml
 
 ### Community 41 - "drugStatements.js"
 Cohesion: 0.06
-Nodes (87): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstApplyParsed(), dstBinarize() (+79 more)
+Nodes (88): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstApplyParsed(), dstBinarize() (+80 more)
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
