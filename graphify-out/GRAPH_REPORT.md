@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-11)
 
 ## Corpus Check
-- 41 files · ~108,906 words
+- 41 files · ~109,401 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
 
 ## Summary
-- 980 nodes · 1928 edges · 42 communities (37 shown, 5 thin omitted)
+- 991 nodes · 1971 edges · 42 communities (37 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f91cb491`
+- Built from commit: `4a5e3a42`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -56,16 +56,16 @@
 - drugStatements.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `dstRunOcr()` - 18 edges
-2. `vetEntriesForYm()` - 16 edges
-3. `renderDrugStatements()` - 15 edges
+1. `renderDrugStatements()` - 18 edges
+2. `dstRunOcr()` - 18 edges
+3. `vetEntriesForYm()` - 16 edges
 4. `renderPrograms()` - 15 edges
 5. `vetDefaultYm()` - 15 edges
 6. `openDrugStatementModal()` - 13 edges
 7. `saveDrugStatement()` - 13 edges
-8. `kakaoSendFarms()` - 12 edges
-9. `kakaoSendPrintPages()` - 12 edges
-10. `vetOfficeInfo()` - 12 edges
+8. `renderDstDrugCard()` - 12 edges
+9. `kakaoSendFarms()` - 12 edges
+10. `kakaoSendPrintPages()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -223,8 +223,8 @@ Cohesion: 0.25
 Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml(), vetCurrentPages(), vetDiaryBlueItems(), vetPatrolHalves(), vetPatrolPages(), vetSavedDiff() (+1 more)
 
 ### Community 41 - "drugStatements.js"
-Cohesion: 0.06
-Nodes (88): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstApplyParsed(), dstBinarize() (+80 more)
+Cohesion: 0.05
+Nodes (99): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstAmt(), dstApplyParsed() (+91 more)
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`

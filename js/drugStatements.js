@@ -12,7 +12,7 @@ const DST_TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesse
 const DST_TESS_SRI = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
 const DST_TESS_WORKER = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';
 const DST_TESS_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1';
-const DST_BASE_KINDS = ['보조', '처방'];
+const DST_BASE_KINDS = ['보조', '처방', '반품'];
 
 let dstQueue = [];          // 한 번에 여러 장 고르면 차례로 연다
 let dstState = null;        // 지금 편집 중인 명세표 { editingId, file, rotation, imagePath, parsed, runId, ... }
@@ -27,13 +27,38 @@ function dstToday() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function dstWon(n) { return n == null || n === '' || isNaN(n) ? '-' : Number(n).toLocaleString() + '원'; }
+// 앞에 -·−·△·▲가 붙거나 (괄호)로 싼 숫자는 마이너스(반품)로 읽는다.
 function dstNum(v) {
   if (v == null) return null;
-  const t = String(v).replace(/[^\d.]/g, '');
+  const s = String(v).trim();
+  const t = s.replace(/[^\d.]/g, '');
   if (!t) return null;
   const n = Number(t);
-  return isNaN(n) ? null : n;
+  if (isNaN(n)) return null;
+  return /^[-−–△▲]|^\(.*\)$/.test(s) && n ? -n : n;
 }
+
+// ─── 반품 ─────────────────────────────────────────────────────────────────
+// 반품 줄은 수량·금액을 마이너스(−)로 저장해 합계에서 빠지게 한다. 구분이나 품목명에 「반품」이 적혔는데
+// 숫자가 플러스로 저장된 예전 기록도 화면·합계에서는 마이너스로 다룬다(단가는 늘 플러스).
+const DST_RET_RE = /반\s*품/;
+function dstIsReturn(it) {
+  if (!it) return false;
+  return DST_RET_RE.test(it.kind || '') || DST_RET_RE.test(it.name || '') || Number(it.qty) < 0 || Number(it.amount) < 0;
+}
+function dstNeg(v) { return v == null || v === '' || isNaN(v) ? v : -Math.abs(Number(v)); }
+function dstQty(it) { const q = Number(it.qty) || 0; return dstIsReturn(it) ? -Math.abs(q) : q; }
+function dstAmt(it) { const a = Number(it.amount) || 0; return dstIsReturn(it) ? -Math.abs(a) : a; }
+function dstSignItem(it) {
+  if (dstIsReturn(it)) {
+    it.qty = dstNeg(it.qty);
+    it.amount = dstNeg(it.amount);
+    if (it.unitPrice != null && it.unitPrice !== '') it.unitPrice = Math.abs(Number(it.unitPrice));
+  }
+  return it;
+}
+function dstFmtQty(it) { return dstQty(it).toLocaleString(); }
+function dstRetBadge(it) { return dstIsReturn(it) && !DST_RET_RE.test(it.kind || '') ? ' <span class="dst-ret-badge">반품</span>' : ''; }
 
 // ─── 한글 자모 비교(문자인식이 비슷한 글자로 잘못 읽은 것을 바로잡는 데 쓴다) ──
 const DST_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -124,8 +149,8 @@ function dstParseOcrText(text) {
     out.phone = d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
   }
 
-  const tm = raw.match(/[\\₩￦W]\s*([\d,.]{4,})\s*원/);
-  if (tm) out.total = dstNum(tm[1].replace(/[.,]\d{0,2}$/, '')) || null;
+  const tm = raw.match(/[\\₩￦W]\s*([-−△▲]?)\s*([\d,.]{4,})\s*원/);
+  if (tm) out.total = dstNum(tm[1] + tm[2].replace(/[.,]\d{0,2}$/, '')) || null;
   if (out.total == null) {
     const sl = lines.find(l => /소\s*계|합\s*계/.test(l));
     if (sl) {
@@ -217,14 +242,22 @@ function dstCombineParsed(list) {
 }
 
 function dstNumTok(t) {
-  const s = String(t).replace(/[.,]+$/, '');
-  if (/^\d{1,3}(?:[,.]\d{3})+$/.test(s)) return { v: Number(s.replace(/[,.]/g, '')), wf: true };
-  if (/^\d+$/.test(s)) return { v: Number(s), wf: s.length <= 3 };
-  return null;
+  let s = String(t).replace(/[.,]+$/, '');
+  let neg = false;
+  const pm = s.match(/^\((.+)\)$/);
+  if (pm) { s = pm[1]; neg = true; }
+  if (/^[-−–△▲]/.test(s)) { s = s.slice(1); neg = true; }
+  const r = /^\d{1,3}(?:[,.]\d{3})+$/.test(s) ? { v: Number(s.replace(/[,.]/g, '')), wf: true }
+    : /^\d+$/.test(s) ? { v: Number(s), wf: s.length <= 3 } : null;
+  if (r) r.neg = neg;
+  return r;
 }
 
 function dstParseItemLine(line, kinds) {
-  const s = line.replace(/[|｜¦]/g, ' ').replace(/[“”"'`~_]/g, ' ').trim();
+  let s = line.replace(/[|｜¦]/g, ' ').replace(/[“”"'`~_]/g, ' ').trim();
+  // 「반품」 표시는 이름에 섞이지 않게 떼어 내고 기억해 둔다(그 줄은 마이너스로 저장).
+  let ret = false;
+  s = s.replace(/[\[(<]?\s*반\s*품\s*[\])>]?/g, () => { ret = true; return ' '; }).trim();
   if (/잔\s*액|합\s*계|소\s*계|입\s*금|금\s*액|등록번호|계좌|인수자|Page|감사|품\s*목|규\s*격/.test(s)) return null;
   // 「24 . 25,000」처럼 점·밑줄 같은 부스러기가 숫자 사이에 끼면 숫자 셋이 이어지지 않으므로 먼저 버린다.
   const toks = s.split(/\s+/).filter(t => /[0-9A-Za-z가-힣]/.test(t));
@@ -248,13 +281,15 @@ function dstParseItemLine(line, kinds) {
     else warn = '수량×단가가 금액과 다릅니다';
   }
   if (!(qty > 0) || qty > 100000) return null;
+  if (win.q.neg || win.a.neg) ret = true;
   const full = toks.slice(start, win.j).join(' ').replace(/^\d+\s*(?=[가-힣])/, '');
   const sp = dstSplitName(full, kinds);
+  if (DST_RET_RE.test(sp.kind)) ret = true;
   if (!sp.name || (sp.name.match(/[가-힣A-Za-z]/g) || []).length < 2) return null;
   // 줄 번호(「1」「2 |」)가 읽혔으면 기억해 둔다 — 여러 번 읽어 합칠 때 명세표 순서대로 줄을 세우는 데만 쓴다(저장 안 함).
   const noTok = toks.slice(0, start).reverse().find(t => /\d+$/.test(t));
   const no = noTok ? Number(noTok.match(/(\d+)$/)[1]) : null;
-  return { name: sp.name, spec: sp.spec, kind: sp.kind, qty, unitPrice: unit, amount, warn, no: no && no < 100 ? no : null };
+  return { name: sp.name, spec: sp.spec, kind: sp.kind || (ret ? '반품' : ''), qty: ret ? -qty : qty, unitPrice: unit, amount: ret ? -amount : amount, warn, no: no && no < 100 ? no : null };
 }
 
 function dstMatchKind(part, kinds) {
@@ -565,7 +600,7 @@ function dstFarmOf(s) {
   };
 }
 function dstItemLabel(it) { return [it.name, it.spec].filter(Boolean).join(' '); }
-function dstSumItems(items) { return (items || []).reduce((t, it) => t + (Number(it.amount) || 0), 0); }
+function dstSumItems(items) { return (items || []).reduce((t, it) => t + dstAmt(it), 0); }
 function dstTotalOf(s) { return s.totalAmount != null ? s.totalAmount : dstSumItems(s.items); }
 
 function dstMatched() {
@@ -631,7 +666,7 @@ function renderDrugStatements() {
     const items = s.items || [];
     const shown = dq ? items.filter(it => dstItemMatch(it, dq)) : items;
     const rest = items.length - Math.min(shown.length, 3);
-    const itemsHtml = shown.slice(0, 3).map(it => `${dstEsc(dstItemLabel(it))}${it.kind ? ` <span class="text-muted">${dstEsc(it.kind)}</span>` : ''} ×${dstEsc(Number(it.qty || 0).toLocaleString())}`).join('<br>') +
+    const itemsHtml = shown.slice(0, 3).map(it => `${dstEsc(dstItemLabel(it))}${it.kind ? ` <span class="${DST_RET_RE.test(it.kind) ? 'dst-ret' : 'text-muted'}">${dstEsc(it.kind)}</span>` : ''}${dstRetBadge(it)} ×<span class="${dstIsReturn(it) ? 'dst-ret' : ''}">${dstEsc(dstFmtQty(it))}</span>`).join('<br>') +
       (rest > 0 ? `<div class="text-muted" style="font-size:11px">${dq ? '그 밖의 품목' : '외'} ${rest}건</div>` : '');
     const mismatch = s.totalAmount != null && items.length && dstSumItems(items) !== Number(s.totalAmount);
     return `<tr class="row-click" onclick="openDrugStatementView('${s.id}')">
@@ -657,20 +692,22 @@ function renderDstDrugCard(list, dq) {
   const groups = new Map();
   lines.forEach(({ s, it }) => {
     const key = `${it.name || ''}|${it.spec || ''}`;
-    if (!groups.has(key)) groups.set(key, { name: it.name, spec: it.spec, n: 0, farms: new Set(), qty: 0, amount: 0 });
+    if (!groups.has(key)) groups.set(key, { name: it.name, spec: it.spec, n: 0, ret: 0, farms: new Set(), qty: 0, amount: 0 });
     const g = groups.get(key);
-    g.n++; g.farms.add(s.farmId || s.farmName); g.qty += Number(it.qty) || 0; g.amount += Number(it.amount) || 0;
+    g.n++; if (dstIsReturn(it)) g.ret++;
+    g.farms.add(s.farmId || s.farmName); g.qty += dstQty(it); g.amount += dstAmt(it);
   });
   const gl = [...groups.values()].sort((a, b) => b.amount - a.amount);
   body.innerHTML = `
     <div class="tbl-wrap"><table>
       <thead><tr><th>품목</th><th>규격</th><th style="text-align:right">건수</th><th style="text-align:right">농장</th><th style="text-align:right">수량 합계</th><th style="text-align:right">금액 합계</th></tr></thead>
-      <tbody>${gl.map(g => `<tr><td><strong>${dstEsc(g.name)}</strong></td><td>${dstEsc(g.spec || '-')}</td><td style="text-align:right">${g.n}</td><td style="text-align:right">${g.farms.size}곳</td><td style="text-align:right">${g.qty.toLocaleString()}</td><td style="text-align:right">${dstWon(g.amount)}</td></tr>`).join('')}</tbody>
+      <tbody>${gl.map(g => `<tr><td><strong>${dstEsc(g.name)}</strong></td><td>${dstEsc(g.spec || '-')}</td><td style="text-align:right">${g.n}${g.ret ? `<div class="dst-ret" style="font-size:11px">반품 ${g.ret}</div>` : ''}</td><td style="text-align:right">${g.farms.size}곳</td><td style="text-align:right">${g.qty.toLocaleString()}</td><td style="text-align:right">${dstWon(g.amount)}</td></tr>`).join('')}</tbody>
     </table></div>
+    ${gl.some(g => g.ret) ? '<div class="text-muted" style="font-size:11px;margin-top:4px">반품(−)은 수량·금액 합계에서 뺐습니다.</div>' : ''}
     <div class="text-muted" style="font-size:12px;margin:12px 0 6px">농장별 내역 (줄을 누르면 명세표를 엽니다)</div>
     <div class="tbl-wrap"><table>
       <thead><tr><th>거래일</th><th>농장</th><th>품목</th><th>구분</th><th style="text-align:right">수량</th><th style="text-align:right">단가</th><th style="text-align:right">금액</th></tr></thead>
-      <tbody>${lines.map(({ s, it }) => { const f = dstFarmOf(s); return `<tr class="row-click" onclick="openDrugStatementView('${s.id}')"><td>${dstEsc(s.tradeDate || '-')}</td><td>${dstEsc(f.name)}<span class="text-muted" style="font-size:11px"> ${dstEsc(f.owner)}</span></td><td>${dstEsc(dstItemLabel(it))}</td><td>${dstEsc(it.kind || '')}</td><td style="text-align:right">${Number(it.qty || 0).toLocaleString()}</td><td style="text-align:right">${dstWon(it.unitPrice)}</td><td style="text-align:right">${dstWon(it.amount)}</td></tr>`; }).join('')}</tbody>
+      <tbody>${lines.map(({ s, it }) => { const f = dstFarmOf(s); return `<tr class="row-click${dstIsReturn(it) ? ' dst-ret-row' : ''}" onclick="openDrugStatementView('${s.id}')"><td>${dstEsc(s.tradeDate || '-')}</td><td>${dstEsc(f.name)}<span class="text-muted" style="font-size:11px"> ${dstEsc(f.owner)}</span></td><td>${dstEsc(dstItemLabel(it))}${dstRetBadge(it)}</td><td>${dstEsc(it.kind || '')}</td><td style="text-align:right">${dstFmtQty(it)}</td><td style="text-align:right">${dstWon(it.unitPrice)}</td><td style="text-align:right">${dstWon(dstAmt(it))}</td></tr>`; }).join('')}</tbody>
     </table></div>`;
 }
 
@@ -1036,15 +1073,16 @@ function dstRenderFarmInfo() {
 function dstItemRowHtml(it) {
   const v = x => (x == null ? '' : x);
   const num = x => (x == null || x === '' ? '' : Number(x).toLocaleString());
+  if (it.name != null || it.qty != null || it.amount != null) it = dstSignItem({ ...it });
   return `<tr class="dst-item-row"${it.ocrName ? ` data-ocr-name="${dstEsc(it.ocrName)}"` : ''}>
     <td><input class="dst-i-name" list="dst-name-list" value="${dstEsc(v(it.name))}" placeholder="품목명"${it.ocrName ? ` title="사진에서 읽은 글자: ${dstEsc(it.ocrName)}"` : ''}></td>
     <td><input class="dst-i-spec" list="dst-spec-list" value="${dstEsc(v(it.spec))}" placeholder="1L"></td>
-    <td><input class="dst-i-kind" list="dst-kind-list" value="${dstEsc(v(it.kind))}" placeholder="보조"></td>
+    <td><input class="dst-i-kind" list="dst-kind-list" value="${dstEsc(v(it.kind))}" placeholder="보조" onchange="dstSyncRowSign(this.closest('tr'))"></td>
     <td><input class="dst-i-qty" inputmode="decimal" value="${dstEsc(num(it.qty))}" oninput="dstOnQtyUnit(this)"></td>
     <td><input class="dst-i-unit" inputmode="numeric" value="${dstEsc(num(it.unitPrice))}" oninput="dstOnQtyUnit(this)"></td>
     <td><input class="dst-i-amount" inputmode="numeric" value="${dstEsc(num(it.amount))}" oninput="dstCheckRow(this.closest('tr')); dstUpdateTotal()"></td>
     <td class="dst-i-flag"></td>
-    <td><button type="button" class="btn btn-outline btn-sm" onclick="this.closest('tr').remove(); dstUpdateTotal()" title="이 줄 지우기">✕</button></td>
+    <td class="dst-i-btns"><button type="button" class="btn btn-outline btn-sm dst-ret-btn" onclick="dstToggleReturn(this.closest('tr'))" title="반품 줄로 바꾸기 — 수량·금액이 마이너스(−)가 되어 합계에서 빠집니다">반품</button><button type="button" class="btn btn-outline btn-sm" onclick="this.closest('tr').remove(); dstUpdateTotal()" title="이 줄 지우기">✕</button></td>
   </tr>`;
 }
 function dstRenderItems(items, statedTotal) {
@@ -1066,10 +1104,39 @@ function dstOnQtyUnit(inp) {
   dstCheckRow(tr);
   dstUpdateTotal();
 }
+// 줄의 지금 값으로 반품인지 본다(구분에 「반품」이거나 수량·금액이 마이너스).
+function dstRowIsReturn(tr) {
+  return dstIsReturn({ kind: tr.querySelector('.dst-i-kind').value, qty: dstNum(tr.querySelector('.dst-i-qty').value), amount: dstNum(tr.querySelector('.dst-i-amount').value) });
+}
+function dstSetRowSign(tr, neg) {
+  ['.dst-i-qty', '.dst-i-amount'].forEach(sel => {
+    const inp = tr.querySelector(sel), n = dstNum(inp.value);
+    if (n != null) inp.value = (neg ? -Math.abs(n) : Math.abs(n)).toLocaleString();
+  });
+}
+// 구분을 「반품」으로 적으면 수량·금액을 마이너스로 바꾼다.
+function dstSyncRowSign(tr) {
+  if (DST_RET_RE.test(tr.querySelector('.dst-i-kind').value)) dstSetRowSign(tr, true);
+  dstCheckRow(tr);
+  dstUpdateTotal();
+}
+function dstToggleReturn(tr) {
+  const kind = tr.querySelector('.dst-i-kind');
+  if (dstRowIsReturn(tr)) {
+    if (DST_RET_RE.test(kind.value)) kind.value = '';
+    dstSetRowSign(tr, false);
+  } else dstSetRowSign(tr, true);
+  dstCheckRow(tr);
+  dstUpdateTotal();
+}
 function dstCheckRow(tr) {
   const q = dstNum(tr.querySelector('.dst-i-qty').value), u = dstNum(tr.querySelector('.dst-i-unit').value), a = dstNum(tr.querySelector('.dst-i-amount').value);
   const flag = tr.querySelector('.dst-i-flag');
-  const bad = q != null && u != null && a != null && Math.round(q * u) !== a;
+  const ret = dstRowIsReturn(tr);
+  tr.classList.toggle('dst-ret-row', ret);
+  const rb = tr.querySelector('.dst-ret-btn');
+  if (rb) { rb.classList.toggle('active', ret); rb.title = ret ? '반품 해제 — 수량·금액을 플러스로 되돌립니다' : '반품 줄로 바꾸기 — 수량·금액이 마이너스(−)가 되어 합계에서 빠집니다'; }
+  const bad = q != null && u != null && a != null && Math.round(Math.abs(q) * Math.abs(u)) !== Math.abs(a);
   flag.innerHTML = bad ? '<span class="dst-warn" title="수량×단가가 금액과 다릅니다">⚠</span>' : (tr.dataset.ocrName ? `<span class="text-muted" title="사진에서 「${dstEsc(tr.dataset.ocrName)}」로 읽은 것을 등록된 이름으로 바꿨습니다">✎</span>` : '');
 }
 function dstCollectItems() {
@@ -1083,7 +1150,7 @@ function dstCollectItems() {
       amount: dstNum(tr.querySelector('.dst-i-amount').value),
     };
     if (tr.dataset.ocrName && tr.dataset.ocrName !== it.name) it.ocrName = tr.dataset.ocrName;
-    return it;
+    return dstSignItem(it);
   }).filter(it => it.name || it.qty != null || it.amount != null);
 }
 // 명세표 합계는 사진에서 읽은 값으로 채우되 고칠 수 있다(비우면 품목 금액 합계로 저장).
@@ -1244,7 +1311,7 @@ async function openDrugStatementView(id) {
         </div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>품목</th><th>규격</th><th>구분</th><th style="text-align:right">수량</th><th style="text-align:right">단가</th><th style="text-align:right">금액</th></tr></thead>
-          <tbody>${items.map(it => `<tr><td>${dstEsc(it.name)}</td><td>${dstEsc(it.spec || '')}</td><td>${dstEsc(it.kind || '')}</td><td style="text-align:right">${Number(it.qty || 0).toLocaleString()}</td><td style="text-align:right">${dstWon(it.unitPrice)}</td><td style="text-align:right">${dstWon(it.amount)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">품목 없음</td></tr>'}</tbody>
+          <tbody>${items.map(it => `<tr${dstIsReturn(it) ? ' class="dst-ret-row"' : ''}><td>${dstEsc(it.name)}${dstRetBadge(it)}</td><td>${dstEsc(it.spec || '')}</td><td>${dstEsc(it.kind || '')}</td><td style="text-align:right">${dstFmtQty(it)}</td><td style="text-align:right">${dstWon(it.unitPrice)}</td><td style="text-align:right">${dstWon(dstAmt(it))}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">품목 없음</td></tr>'}</tbody>
           <tfoot><tr><td colspan="5" style="text-align:right"><strong>합계</strong></td><td style="text-align:right"><strong>${dstWon(dstTotalOf(s))}</strong>${s.totalAmount != null && items.length && sum !== Number(s.totalAmount) ? `<div class="dst-warn" style="font-size:11px">품목 합 ${dstWon(sum)}</div>` : ''}</td></tr></tfoot>
         </table></div>
         ${s.memo ? `<div style="margin-top:8px">📝 ${dstEsc(s.memo)}</div>` : ''}
