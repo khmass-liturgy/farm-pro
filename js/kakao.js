@@ -369,15 +369,22 @@ let kakaoReady = null;   // 준비를 마치고 "카카오톡 창 열기"를 기
 // 일반 사진으로 보낼 수 있게 저장·복사·공유(휴대폰) 버튼을 함께 둔다. 사진 전송은 이 앱의 메시지가 아니라 막히지 않는다.
 function showKakaoReady({ title, count, thumbUrls, payload, desc, blobs = [] }) {
   closeKakaoReady();   // 앞에 열려 있던 것이 있으면 정리
-  kakaoReady = { payload, thumbUrls, blobs, title };
+  kakaoReady = { payload, thumbUrls, blobs, title, dataUrls: [] };
+  // 끌어다 놓기(kakaoDragReadyImage)는 dragstart 안에서 바로 넘겨야 해서 data: 주소를 미리 만들어 둔다.
+  const ready = kakaoReady;
+  Promise.all(blobs.map(kakaoBlobToDataUrl)).then(urls => { ready.dataUrls = urls; }).catch(() => {});
+  const note = document.getElementById('kakao-ready-copy-note');
+  if (note) { note.style.display = 'none'; note.textContent = ''; }
   document.getElementById('kakao-ready-title').textContent = title;
   document.getElementById('kakao-ready-desc').textContent = desc ||
     `서식 ${count}장을 인쇄 모양 그대로 이미지로 만들어 카카오 서버에 올렸습니다. 아래 "카카오톡 창 열기"를 누르면 카카오톡 창이 열리니 ` +
     '거기서 받을 친구·채팅방을 고르세요. 이미지를 누르면 크게 볼 수 있습니다.';
   const canCopy = !!(navigator.clipboard && window.ClipboardItem) && blobs.length > 0;
+  const canDrag = kakaoCanDragOut() && blobs.length > 0;
   document.getElementById('kakao-ready-thumbs').innerHTML = thumbUrls.map((u, i) =>
-    `<div class="kakao-thumb"><a href="${u}" target="_blank" rel="noopener" title="${i + 1}번째 서식 크게 보기"><img src="${u}" alt="${i + 1}번째 서식" style="height:220px;width:auto;display:block;border:1px solid var(--border);border-radius:4px;box-shadow:var(--shadow)"></a>` +
-    (canCopy ? `<button class="btn btn-outline btn-sm" onclick="kakaoCopyReadyImage(${i}, this)" title="이 이미지를 복사합니다 — PC 카카오톡 대화창에 Ctrl+V로 붙여넣어 보내세요">📋 복사</button>` : '') +
+    `<div class="kakao-thumb"><a href="${u}" target="_blank" rel="noopener"${canDrag && blobs[i] ? ` ondragstart="kakaoDragReadyImage(event, ${i})" class="kakao-thumb-drag" title="PC 카카오톡 대화창으로 끌어다 놓으면 사진으로 보내집니다 · 누르면 크게 보기"` : ` title="${i + 1}번째 서식 크게 보기"`}><img src="${u}" alt="${i + 1}번째 서식" style="height:220px;width:auto;display:block;border:1px solid var(--border);border-radius:4px;box-shadow:var(--shadow)"></a>` +
+    (canDrag && blobs[i] ? `<div class="kakao-thumb-tip">↗ 카톡 대화창으로 끌어다 놓기</div>` : '') +
+    (canCopy ? `<button class="btn btn-outline btn-sm" onclick="kakaoCopyReadyImage(${i}, this)" title="이 이미지를 복사합니다 — 카카오톡 대화창에 Ctrl+V로 붙여넣으세요. 붙여넣어지지 않으면 이미지를 대화창으로 끌어다 놓으세요">📋 복사</button>` : '') +
     `</div>`).join('');
   const shareBtn = document.getElementById('kakao-ready-share-btn');
   if (shareBtn) shareBtn.style.display = kakaoReadyFiles().length && kakaoCanShareFiles(kakaoReadyFiles()) ? '' : 'none';
@@ -393,11 +400,44 @@ function openKakaoShare() {
 }
 
 // ─── 카카오 공유가 막혔을 때: 같은 이미지를 사진으로 보내는 길 ─────────────────────
+function kakaoReadyFileName(i) {
+  const base = String(kakaoReady.title || '서식').replace(/[\\/:*?"<>|]+/g, '_').trim() || '서식';
+  return kakaoReady.blobs.length > 1 ? `${base}_${i + 1}.png` : `${base}.png`;
+}
 function kakaoReadyFiles() {
   if (!kakaoReady || !kakaoReady.blobs.length) return [];
-  const base = String(kakaoReady.title || '서식').replace(/[\\/:*?"<>|]+/g, '_').trim() || '서식';
-  const n = kakaoReady.blobs.length;
-  return kakaoReady.blobs.map((b, i) => new File([b], n > 1 ? `${base}_${i + 1}.png` : `${base}.png`, { type: 'image/png' }));
+  return kakaoReady.blobs.map((b, i) => new File([b], kakaoReadyFileName(i), { type: 'image/png' }));
+}
+function kakaoBlobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+// 끌어다 놓기는 마우스가 있는 PC의 크롬 계열(크롬·엣지·웨일)에서만 — DownloadURL을 아는 브라우저다.
+function kakaoCanDragOut() {
+  try { return /Chrome\//.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches; } catch (e) { return false; }
+}
+// PC 카카오톡 대화창으로 이미지를 끌어다 놓으면 사진 "파일"로 보내진다.
+// 왜 이 길이 필요한가: 「복사」는 크롬이 이미지를 윈도 클립보드에 비트맵(DIBV5)+PNG 형식으로 올리는데,
+// PC 카카오톡이 이 형식을 받지 못해 Ctrl+V를 눌러도 대화창에 아무것도 안 나타나는 PC가 있다(웹 페이지는
+// 클립보드에 올라가는 형식을 고를 수 없다). 파일 끌어놓기는 카카오톡이 항상 받으므로, 크롬에 DownloadURL을
+// 넘겨 놓는 순간 진짜 PNG 파일을 만들어 건네게 한다. 다른 글자 데이터(blob: 주소)는 지워서 카카오톡이
+// 주소 글자를 대신 붙여넣는 일이 없게 한다.
+function kakaoDragReadyImage(e, i) {
+  const url = kakaoReady?.dataUrls?.[i];
+  if (!url || !e.dataTransfer) return;   // 아직 준비 전이면 브라우저 기본 끌기 그대로
+  e.dataTransfer.clearData();
+  e.dataTransfer.setData('DownloadURL', `image/png:${kakaoReadyFileName(i)}:${url}`);
+  e.dataTransfer.effectAllowed = 'copy';
+}
+function kakaoShowCopyNote(text) {
+  const note = document.getElementById('kakao-ready-copy-note');
+  if (!note) return;
+  note.textContent = text;
+  note.style.display = '';
 }
 function kakaoCanShareFiles(files) {
   try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files })); } catch (e) { return false; }
@@ -427,6 +467,10 @@ async function kakaoCopyReadyImage(i, btn) {
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     if (btn) { const t = btn.textContent; btn.textContent = '✅ 복사됨'; setTimeout(() => { btn.textContent = t; }, 1800); }
+    kakaoShowCopyNote(kakaoCanDragOut()
+      ? '✅ 복사했습니다. 카카오톡 대화창에서 Ctrl+V로 붙여넣으세요. 대화창에 아무것도 안 나타나면(PC 카카오톡이 크롬에서 복사한 이미지를 못 받는 경우) ' +
+        '위 이미지를 마우스로 카카오톡 대화창에 끌어다 놓으세요 — 사진으로 바로 보내집니다.'
+      : '✅ 복사했습니다. 카카오톡 입력칸을 길게 눌러 붙여넣으세요. 붙여넣어지지 않으면 「📤 이미지로 공유」에서 카카오톡을 고르거나 「📥 이미지 저장」 후 사진으로 보내세요.');
   } catch (e) {
     alert('이미지를 복사하지 못했습니다. 「이미지 저장」을 이용해주세요. (' + kakaoErrorMessage(e) + ')');
   }
@@ -436,6 +480,8 @@ function closeKakaoReady() {
   closeModal('modal-kakao-ready');
   if (kakaoReady) kakaoReady.thumbUrls.forEach(u => URL.revokeObjectURL(u));
   kakaoReady = null;
+  const note = document.getElementById('kakao-ready-copy-note');
+  if (note) { note.style.display = 'none'; note.textContent = ''; }
   const thumbs = document.getElementById('kakao-ready-thumbs');
   if (thumbs) thumbs.innerHTML = '';
 }

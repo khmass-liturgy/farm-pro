@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-10)
+# Graph Report - farm-pro  (2026-12-11)
 
 ## Corpus Check
-- 41 files · ~106,829 words
+- 41 files · ~107,303 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 880 nodes · 1680 edges · 41 communities (36 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.85)
+- 891 nodes · 1697 edges · 41 communities (36 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 22 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1af7e662`
+- Built from commit: `79693152`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -58,15 +58,17 @@
 1. `vetEntriesForYm()` - 16 edges
 2. `renderPrograms()` - 15 edges
 3. `vetDefaultYm()` - 15 edges
-4. `kakaoSendFarms()` - 12 edges
-5. `vetOfficeInfo()` - 12 edges
-6. `renderDrugSearchPanel()` - 11 edges
-7. `kakaoSendPrintPages()` - 11 edges
-8. `sendKakao()` - 11 edges
+4. `kakaoSendPrintPages()` - 12 edges
+5. `kakaoSendFarms()` - 12 edges
+6. `vetOfficeInfo()` - 12 edges
+7. `sendKakao()` - 11 edges
+8. `renderDrugSearchPanel()` - 11 edges
 9. `renderVetDaily()` - 11 edges
 10. `openMovePermitModal()` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
+  CLAUDE.md → js/kakao.js
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
   js/programs.js → js/print.js
 
@@ -116,8 +118,8 @@ Cohesion: 0.13
 Nodes (28): caBatchLabel(), caDraft, CLINICAL_ITEMS, CLINICAL_MAX, dayAgeOn(), deleteClinicalAssessment(), GRADE_BANDS, gradeBadgeClass() (+20 more)
 
 ### Community 10 - "kakao.js"
-Cohesion: 0.15
-Nodes (33): closeKakaoReady(), fillKakaoFromProgram(), kakaoCanShareFiles(), kakaoCardTitle(), kakaoCopyReadyImage(), kakaoCoverTitleLines(), kakaoErrorMessage(), kakaoFarmLines() (+25 more)
+Cohesion: 0.10
+Nodes (43): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram(), kakaoBlobToDataUrl() (+35 more)
 
 ### Community 11 - "app.js"
 Cohesion: 0.10
@@ -221,14 +223,14 @@ Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 204 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 208 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
-  _3 weakly-connected nodes found - possible missing edges._
+  _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
   _Cohesion score 0.056049213943950786 - nodes in this community are weakly interconnected._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
