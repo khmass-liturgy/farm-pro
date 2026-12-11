@@ -683,13 +683,15 @@ function dstPickFiles() {
 }
 // 고른 파일 중 사진으로 읽어 볼 것만 남긴다. 휴대폰에서 여러 장을 고르면 갤러리·파일 선택 앱에 따라
 // 파일 종류(type)가 비어 있고 이름에 확장자도 없는 채로(예: "image:1234") 넘어오는 일이 있다. 예전에는
-// 이런 파일을 모두 버려서 여러 장을 고르면 아무 반응이 없었다(사용자 신고). 그래서 종류가 비어 있으면 일단
+// (또는 'application/octet-stream'으로) 이런 파일을 모두 버려서 여러 장을 고르면 아무 반응이 없었다(사용자 신고). 그래서 종류가 비어 있으면 일단
 // 사진으로 보고 읽어 보며(못 읽으면 그 사진 화면에 이유가 나온다), 사진이 아닌 것이 확실한 파일(PDF·동영상 등)만 뺀다.
 function dstImageFiles(list) {
   const ok = [], skipped = [];
   [...(list || [])].forEach(f => {
+    // 종류를 모르는 파일은 브라우저가 type을 비우거나 'application/octet-stream'으로 준다 — 둘 다 "모름"으로 본다.
     const t = String(f.type || '').toLowerCase();
-    if (t.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(f.name || '') || (!t && !/\.(pdf|mp4|mov|avi|txt|docx?|xlsx?|hwp|zip)$/i.test(f.name || ''))) ok.push(f);
+    const unknown = !t || t === 'application/octet-stream';
+    if (t.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(f.name || '') || (unknown && !/\.(pdf|mp4|mov|avi|txt|docx?|xlsx?|hwp|zip)$/i.test(f.name || ''))) ok.push(f);
     else skipped.push(f);
   });
   if (skipped.length) {
