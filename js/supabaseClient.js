@@ -8,10 +8,10 @@
 
 const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
-const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [] };
+const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [], drugStatements: [] };
 
 // 현재 편집 중인 각 엔티티의 id. 여러 feature 파일이 공유하는 전역 상태라 여기서 한 번만 선언한다.
-const editingId = { farm: null, drug: null, vaccine: null, feed: null, program: null, batch: null, medicationLog: null, rxProduct: null, prescription: null, clinicalAssessment: null, rodentAssessment: null, preShipment: null, movePermit: null, henShipment: null, necropsyReport: null, vetReportEntry: null };
+const editingId = { farm: null, drug: null, vaccine: null, feed: null, program: null, batch: null, medicationLog: null, rxProduct: null, prescription: null, clinicalAssessment: null, rodentAssessment: null, preShipment: null, movePermit: null, henShipment: null, necropsyReport: null, vetReportEntry: null, drugStatement: null };
 
 // 빈 입력칸("")을 0으로 저장하지 않기 위한 변환. 숫자 칸은 안 적으면 null이어야 한다
 // (0으로 들어가면 "사육수수 0마리"처럼 사실과 다른 값이 서식에 인쇄된다).
@@ -226,6 +226,30 @@ const TABLES = {
         samplerOrg: r.sampler_org, samplerTitle: r.sampler_title,
         samplerName: r.sampler_name, samplerPhone: r.sampler_phone,
         requestOrg: r.request_org, requestedAt: r.requested_at,
+        createdByEmail: r.created_by_email, createdAt: r.created_at,
+      };
+    },
+  },
+  // 데이터 › 약품 거래명세표 (js/drugStatements.js). items 원소: { name, spec, kind, qty, unitPrice, amount }
+  drugStatements: {
+    table: 'drug_statements', orderBy: 'trade_date', ascending: false,
+    toRow(o) {
+      return {
+        trade_date: o.tradeDate, farm_id: o.farmId || null, farm_name_snapshot: o.farmName,
+        owner_snapshot: o.owner || null, address_snapshot: o.address || null, phone_snapshot: o.phone || null,
+        printed_farm_name: o.printedFarmName || null, items: o.items || [],
+        total_amount: numOrNull(o.totalAmount), memo: o.memo || null,
+        image_path: o.imagePath || null, ocr_text: o.ocrText || null,
+        created_by_email: o.createdByEmail || null,
+      };
+    },
+    fromRow(r) {
+      return {
+        id: r.id, tradeDate: r.trade_date, farmId: r.farm_id, farmName: r.farm_name_snapshot,
+        owner: r.owner_snapshot, address: r.address_snapshot, phone: r.phone_snapshot,
+        printedFarmName: r.printed_farm_name, items: r.items || [],
+        totalAmount: r.total_amount == null ? null : Number(r.total_amount), memo: r.memo,
+        imagePath: r.image_path, ocrText: r.ocr_text,
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
     },

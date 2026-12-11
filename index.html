@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261211b">
+<link rel="stylesheet" href="css/styles.css?v=20261211c">
 </head>
 <body>
 
@@ -172,6 +172,9 @@
       </div>
       <div class="sidebar-item" onclick="showPage('rx-products')">
         <span class="icon">🧪</span> 처방전용 제품
+      </div>
+      <div class="sidebar-item" onclick="showPage('drugstatements')">
+        <span class="icon">📑</span> 약품 거래명세표
       </div>
       <div class="sidebar-item" onclick="showPage('vaccines')">
         <span class="icon">💉</span> 백신 관리
@@ -883,6 +886,51 @@
       </div>
     </div>
 
+    <!-- 데이터: 약품 거래명세표 (명세표 사진을 읽어 품목별로 저장 — js/drugStatements.js) -->
+    <div id="page-drugstatements" class="page">
+      <div class="search-bar">
+        <input class="search-input" id="dst-farm-q" type="search" placeholder="🔍  농장 검색 (농장명·농장주·주소, 초성 ㅇㅊ 가능)" oninput="renderDrugStatements()" autocomplete="off">
+        <input class="search-input" id="dst-drug-q" type="search" placeholder="💊  약품 검색 (품목·규격·구분, 초성 ㅂㅌㅍ 가능)" oninput="renderDrugStatements()" autocomplete="off">
+        <select id="dst-period" onchange="renderDrugStatements()" title="거래일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
+          <option value="1">최근 1개월</option>
+          <option value="3" selected>최근 3개월</option>
+          <option value="12">최근 1년</option>
+          <option value="">전체 기간</option>
+        </select>
+      </div>
+      <div class="text-muted" id="dst-period-note" style="display:none;margin:-4px 0 12px;font-size:12px"></div>
+      <div class="card" id="dst-drug-card" style="display:none">
+        <div class="card-header"><div class="card-title">💊 약품별 출고 내역</div></div>
+        <div id="dst-drug-body"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">거래명세표 목록 <span class="text-muted" id="dst-summary" style="font-weight:400;font-size:12px"></span></div>
+          <div class="flex-gap">
+            <button class="btn btn-primary btn-sm" onclick="dstPickFiles()">📷 명세표 스캔</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>거래일</th><th>농장</th><th>품목 × 수량</th><th style="text-align:right">합계금액</th><th style="text-align:center">사진</th></tr>
+            </thead>
+            <tbody id="dst-tbody"></tbody>
+          </table>
+        </div>
+        <div id="dst-empty" class="empty-state" style="display:none">
+          <div class="icon-big">📑</div>
+          <p></p>
+        </div>
+      </div>
+      <p class="text-muted mt-16">
+        「📷 명세표 스캔」으로 거래명세표 사진을 고르면(여러 장 한꺼번에 가능, 휴대폰은 바로 촬영 가능) 품목·규격·수량·단가·금액을 읽고,
+        명세표의 전화번호·주소·농장명으로 등록된 농장을 찾아 연결합니다. 글자 인식은 틀릴 수 있으니 저장 전에 사진과 맞는지 꼭 확인하세요.
+        사진은 이 브라우저 안에서 읽으며 외부 문자인식 서비스로 보내지 않습니다.
+      </p>
+      <input type="file" id="dst-file" accept="image/*" multiple hidden onchange="dstOnFilesPicked(this)">
+    </div>
+
     <!-- 처방전용 제품 -->
     <div id="page-rx-products" class="page">
       <div class="search-bar">
@@ -1169,6 +1217,83 @@
 </div>
 
 <!-- 모달: 약품 등록/편집 -->
+<!-- 약품 거래명세표: 스캔·직접 입력·수정 -->
+<div class="modal-bg" id="modal-dst-edit">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="dst-edit-title">거래명세표</div>
+      <button class="modal-close" onclick="closeDstEdit()">✕</button>
+    </div>
+    <div class="dst-edit-grid">
+      <div class="dst-photo-col">
+        <div class="dst-photo-box">
+          <img id="dst-photo" alt="거래명세표 사진" style="display:none">
+          <div id="dst-photo-empty" class="text-muted"></div>
+        </div>
+        <div class="dst-photo-btns">
+          <span id="dst-photo-tools">
+            <button type="button" class="btn btn-outline btn-sm" id="dst-rotate-left-btn" onclick="dstRotateAndRead(-90)" title="사진을 왼쪽으로 90° 돌려 다시 읽습니다">왼쪽으로 돌려 읽기</button>
+            <button type="button" class="btn btn-outline btn-sm" id="dst-rotate-btn" onclick="dstRotateAndRead(90)" title="사진을 오른쪽으로 90° 돌려 다시 읽습니다">오른쪽으로 돌려 읽기</button>
+            <button type="button" class="btn btn-outline btn-sm" id="dst-reread-btn" onclick="dstReread()">다시 읽기</button>
+          </span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="dstPickReplacePhoto()">📷 사진 넣기/바꾸기</button>
+          <button type="button" class="btn btn-outline btn-sm" id="dst-photo-remove" onclick="dstRemovePhoto()">사진 빼기</button>
+        </div>
+        <div id="dst-ocr-status" class="dst-ocr-status" style="display:none"></div>
+        <input type="file" id="dst-file-one" accept="image/*" hidden onchange="dstOnReplacePhoto(this)">
+      </div>
+      <div class="dst-form-col">
+        <div class="form-row">
+          <div class="form-group"><label>거래일 *</label><input type="date" id="dst-date"></div>
+          <div class="form-group"><label>농장 *</label><select id="dst-farm" onchange="dstOnFarmChange()"></select></div>
+        </div>
+        <div id="dst-farm-info" class="dst-farm-info" style="display:none"></div>
+        <label class="dst-label">품목</label>
+        <div class="tbl-wrap">
+          <table class="dst-items">
+            <thead><tr><th>품목</th><th>규격</th><th>구분</th><th>수량</th><th>단가</th><th>금액</th><th></th><th></th></tr></thead>
+            <tbody id="dst-items-body"></tbody>
+          </table>
+        </div>
+        <div class="dst-items-foot">
+          <button type="button" class="btn btn-outline btn-sm" onclick="dstAddItemRow()">+ 품목 줄 추가</button>
+          <div class="dst-total-line">품목 금액 합계 <strong id="dst-sum">-</strong> · 명세표 합계 <input id="dst-stated-total" inputmode="numeric" placeholder="합계금액" oninput="dstUpdateTotal()" title="명세표에 적힌 합계금액(사진에서 읽은 값 — 고칠 수 있고, 비우면 품목 금액 합계로 저장)">원 <span id="dst-total-check"></span></div>
+        </div>
+        <div class="form-group" style="margin-top:12px"><label>메모</label><input id="dst-memo" placeholder="예) 외상, 다음 방문 때 수금"></div>
+        <details id="dst-ocr-wrap" class="dst-ocr-wrap" style="display:none">
+          <summary>인식한 글자 원문 보기</summary>
+          <pre id="dst-ocr-text"></pre>
+        </details>
+      </div>
+    </div>
+    <datalist id="dst-name-list"></datalist>
+    <datalist id="dst-spec-list"></datalist>
+    <datalist id="dst-kind-list"></datalist>
+    <div class="modal-footer">
+      <span id="dst-queue-note" class="text-muted dst-queue-note"></span>
+      <button class="btn btn-outline" onclick="closeDstEdit()">취소</button>
+      <button class="btn btn-outline" id="dst-skip-btn" onclick="dstSkip()" style="display:none" title="이 사진은 저장하지 않고 다음 사진으로">건너뛰기</button>
+      <button class="btn btn-primary" id="dst-save-btn" onclick="saveDrugStatement()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 약품 거래명세표: 상세 보기 -->
+<div class="modal-bg" id="modal-dst-view">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="dst-view-title">거래명세표</div>
+      <button class="modal-close" onclick="closeModal('modal-dst-view')">✕</button>
+    </div>
+    <div id="dst-view-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="deleteDrugStatement()" style="margin-right:auto">삭제</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-dst-view')">닫기</button>
+      <button class="btn btn-primary" onclick="dstEditFromView()">수정</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modal-drug">
   <div class="modal">
     <div class="modal-header">
@@ -2230,7 +2355,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261106a"></script>
-<script src="js/supabaseClient.js?v=20261209a"></script>
+<script src="js/supabaseClient.js?v=20261211a"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261028b"></script>
@@ -2246,6 +2371,7 @@
 <script src="js/medicationLog.js?v=20261210a"></script>
 <script src="js/prescriptions.js?v=20261116a"></script>
 <script src="js/preShipment.js?v=20261210c"></script>
+<script src="js/drugStatements.js?v=20261211a"></script>
 <script src="js/movePermit.js?v=20261209d"></script>
 <script src="js/movePermitBulk.js?v=20261209b"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
@@ -2257,7 +2383,7 @@
 <script src="js/dashboard.js?v=20261126a"></script>
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261111b"></script>
-<script src="js/backup.js?v=20261113a"></script>
-<script src="js/app.js?v=20261209a"></script>
+<script src="js/backup.js?v=20261211a"></script>
+<script src="js/app.js?v=20261211a"></script>
 </body>
 </html>

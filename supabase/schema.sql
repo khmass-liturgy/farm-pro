@@ -723,6 +723,41 @@ drop trigger if exists trg_vet_saved_reports_updated_at on vet_saved_reports;
 create trigger trg_vet_saved_reports_updated_at before update on vet_saved_reports
   for each row execute function set_updated_at();
 
+-- ─────────────────────────────────────────────────────────────────────────
+-- 데이터: 약품 거래명세표 (농장에 약품을 전달할 때 주는 거래명세표를 사진으로 찍어 읽어 둔 기록)
+--
+-- 명세표 사진을 브라우저에서 글자 인식(OCR)해 거래일·농장·품목 줄을 뽑고, 사람이 확인한 뒤 저장한다.
+-- 농장은 명세표에 적힌 이름·주소·전화로 등록 농장을 찾아 farm_id로 잇고, 그 농장의 이름·농장주·주소·
+-- 전화를 스냅샷으로 남긴다(명세표 인쇄 이름 "이천농장(백석)"은 printed_farm_name에 따로 둔다).
+-- items 원소: { name: 품목, spec: 규격(1L 등), kind: 구분(보조/처방 등), qty: 수량, unitPrice: 단가, amount: 공급가액 }
+-- 사진은 necropsy-photos 버킷의 statements/ 아래에 두고 경로를 image_path에 둔다.
+-- ─────────────────────────────────────────────────────────────────────────
+create table if not exists drug_statements (
+  id uuid primary key default gen_random_uuid(),
+  trade_date date not null default current_date,
+  farm_id uuid references farms(id) on delete set null,
+  farm_name_snapshot text not null,
+  owner_snapshot text,
+  address_snapshot text,
+  phone_snapshot text,
+  printed_farm_name text,
+  items jsonb not null default '[]'::jsonb,
+  total_amount numeric,
+  memo text,
+  image_path text,
+  ocr_text text,
+  created_by_email text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_drug_statements_farm_id on drug_statements(farm_id);
+create index if not exists idx_drug_statements_trade_date on drug_statements(trade_date);
+
+drop trigger if exists trg_drug_statements_updated_at on drug_statements;
+create trigger trg_drug_statements_updated_at before update on drug_statements
+  for each row execute function set_updated_at();
+
 -- 처방전용 제품 마스터 초기 데이터 (이미 같은 이름의 제품이 있으면 건너뜀)
 insert into prescription_products (name, ingredient, withdrawal_days, purpose, dose_amount, category, usage_method)
 select v.name, v.ingredient, v.withdrawal_days, v.purpose, v.dose_amount, v.category, v.usage_method
@@ -813,7 +848,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports']
+  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports','drug_statements']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists authenticated_full_access on %I', t);

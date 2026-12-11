@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-11)
 
 ## Corpus Check
-- 41 files · ~107,147 words
+- 42 files · ~116,074 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 889 nodes · 1692 edges · 41 communities (36 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 21 edges (avg confidence: 0.85)
+- 979 nodes · 1925 edges · 42 communities (37 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c643ddd1`
+- Built from commit: `23839d8e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -53,18 +53,19 @@
 - reports.js
 - vetEntriesForYm
 - vetCurrentPages
+- drugStatements.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `vetEntriesForYm()` - 16 edges
-2. `renderPrograms()` - 15 edges
-3. `vetDefaultYm()` - 15 edges
-4. `kakaoSendPrintPages()` - 12 edges
-5. `kakaoSendFarms()` - 12 edges
-6. `vetOfficeInfo()` - 12 edges
-7. `sendKakao()` - 11 edges
-8. `renderDrugSearchPanel()` - 11 edges
-9. `renderVetDaily()` - 11 edges
-10. `openMovePermitModal()` - 11 edges
+1. `dstRunOcr()` - 18 edges
+2. `vetEntriesForYm()` - 16 edges
+3. `renderDrugStatements()` - 15 edges
+4. `renderPrograms()` - 15 edges
+5. `vetDefaultYm()` - 15 edges
+6. `openDrugStatementModal()` - 13 edges
+7. `saveDrugStatement()` - 13 edges
+8. `kakaoSendFarms()` - 12 edges
+9. `kakaoSendPrintPages()` - 12 edges
+10. `vetOfficeInfo()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -75,7 +76,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (41 total, 5 thin omitted)
+## Communities (42 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
@@ -221,9 +222,13 @@ Nodes (20): openVetDailyBulk(), printAllVetDaily(), printSelectedVetDaily(), pri
 Cohesion: 0.25
 Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml(), vetCurrentPages(), vetDiaryBlueItems(), vetPatrolHalves(), vetPatrolPages(), vetSavedDiff() (+1 more)
 
+### Community 41 - "drugStatements.js"
+Cohesion: 0.06
+Nodes (87): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstApplyParsed(), dstBinarize() (+79 more)
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 208 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 215 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

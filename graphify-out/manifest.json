@@ -19,9 +19,9 @@
     "semantic_hash": "5eff1bd2dca64efa48688f7a6bb87c2d"
   },
   "js/app.js": {
-    "mtime": 1796807391.6501021,
-    "seen": 1796807396.574539,
-    "ast_hash": "cf978ca36aec4e7460666c60c8a7cec3",
+    "mtime": 1796957853.4929194,
+    "seen": 1796960036.948299,
+    "ast_hash": "ca6cc8e18156b78d2284b02eecb98862",
     "semantic_hash": ""
   },
   "js/auth.js": {
@@ -31,9 +31,9 @@
     "semantic_hash": "2cc56d5ebe512359200f759c6e70c2e3"
   },
   "js/backup.js": {
-    "mtime": 1796114182.5777352,
-    "seen": 1796114191.742862,
-    "ast_hash": "fd98eb4300a57859e019892f429442a4",
+    "mtime": 1796957270.3321443,
+    "seen": 1796960036.9483242,
+    "ast_hash": "45113714d5138068df80b3529a4884e2",
     "semantic_hash": ""
   },
   "js/batches.js": {
@@ -187,9 +187,9 @@
     "semantic_hash": "b6f11f6845d06cf8392aa439ec6e52fa"
   },
   "js/supabaseClient.js": {
-    "mtime": 1796806051.3430216,
-    "seen": 1796806170.0683498,
-    "ast_hash": "87cad0e4dad6691b4902513f2cf0a274",
+    "mtime": 1796957270.3317637,
+    "seen": 1796960036.9488626,
+    "ast_hash": "2f66223db757c1caf311673249184a36",
     "semantic_hash": ""
   },
   "js/vetReport.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796949870.9009616,
-    "seen": 1796949892.4230084,
-    "ast_hash": "fb2ca71b073e9e561a30a8464ecf57df",
+    "mtime": 1796959438.4628181,
+    "seen": 1796960036.9490123,
+    "ast_hash": "2a13e429f97410e67d50737c0342802e",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1796949535.5918858,
-    "seen": 1796949563.7439523,
-    "ast_hash": "5b5aa7bad586d440c5cad0bd7fd46bc9",
+    "mtime": 1796957884.028988,
+    "seen": 1796960036.9490378,
+    "ast_hash": "1b16cddc1e5b8c6db7e50a8d7128b4a0",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -319,9 +319,15 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1796949535.5924242,
-    "seen": 1796949563.7432656,
-    "ast_hash": "d81f5f375d7cabee0d3babe038437df2",
+    "mtime": 1796959521.9754677,
+    "seen": 1796960036.9482965,
+    "ast_hash": "b39b75f81cbbaf82fb5fbcdb65037284",
+    "semantic_hash": ""
+  },
+  "js/drugStatements.js": {
+    "mtime": 1796959438.4637208,
+    "seen": 1796960036.9484932,
+    "ast_hash": "250a99ad97ae26ef71cc336d4cd924b3",
     "semantic_hash": ""
   }
 }

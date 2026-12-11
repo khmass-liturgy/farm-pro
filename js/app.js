@@ -25,6 +25,7 @@ const PAGE_TITLES = {
   reports: '통계/리포트',
   drugsearch: '동물약품 검색',
   drugs: '약품 등록',
+  drugstatements: '약품 거래명세표',
   'rx-products': '처방전용 제품',
   vaccines: '백신 관리',
   feeds: '사료첨가제 관리',
@@ -45,6 +46,7 @@ const PAGE_ACTIONS = {
   'vet-invoice': `<button class="btn btn-outline" onclick="openVetOfficeInfoModal()">⚙️ 사무실 정보</button>`,
   'vet-entries': `<button class="btn btn-outline" onclick="openVetOfficeInfoModal()">⚙️ 사무실 정보</button><button class="btn btn-primary" onclick="openVetEntryModal()">+ 방문 기록 추가</button>`,
   drugs: `<button class="btn btn-primary" onclick="openDrugModal()">+ 약품 추가</button>`,
+  drugstatements: `<button class="btn btn-outline" onclick="openDrugStatementModalBlank()">+ 직접 입력</button><button class="btn btn-primary" onclick="dstPickFiles()">📷 명세표 스캔</button>`,
   'rx-products': `<button class="btn btn-primary" onclick="openRxProductModal()">+ 제품 추가</button>`,
   vaccines: `<button class="btn btn-primary" onclick="openVaccineModal()">+ 백신 추가</button>`,
   feeds: `<button class="btn btn-primary" onclick="openFeedModal()">+ 사료첨가제 추가</button>`,
@@ -157,6 +159,7 @@ function showPage(name) {
   if (name === 'schedule') populateScheduleSelects();
   if (name === 'reports') renderReports();
   if (name === 'drugs') renderDrugs();
+  if (name === 'drugstatements') showDrugStatementsPage();
   if (name === 'rx-products') renderRxProducts();
   if (name === 'vaccines') renderVaccines();
   if (name === 'feeds') renderFeeds();
@@ -234,7 +237,7 @@ async function manualRefresh() {
 // 검색칸을 비운다. 지금 선택된 농장은 검색어와 안 맞아도 목록에 남겨, 거르는 동안 선택이 몰래 풀리지 않게 한다.
 const FARM_SEARCH_SELECT_IDS = [
   // 입력·편집 모달
-  'ml-farm-sel', 'p-farm', 'b-farm', 'rx-farm', 'ca-farm', 'rc-farm', 'ps-farm', 'mp-farm', 'mpbulk-farm', 'hs-farm', 'nc-farm', 'vetentry-farm',
+  'ml-farm-sel', 'p-farm', 'b-farm', 'rx-farm', 'ca-farm', 'rc-farm', 'ps-farm', 'mp-farm', 'mpbulk-farm', 'hs-farm', 'nc-farm', 'vetentry-farm', 'dst-farm',
   // 목록 필터
   'mc-farm-filter', 'prog-filter-farm', 'rx-filter-farm', 'ca-filter-farm', 'rc-filter-farm', 'ps-filter-farm', 'mp-filter-farm',
   'hs-filter-farm', 'nc-filter-farm', 'sched-farm-select',

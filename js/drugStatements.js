@@ -1,0 +1,1261 @@
+// ─── 약품 거래명세표 ─────────────────────────────────────────────────────────
+// 농장에 약품을 전달할 때 주고받는 거래명세표 사진을 읽어(문자인식) 품목별로 목록을 만들고 저장한다.
+//  · 사진 → 글자 읽기(tesseract.js, 브라우저 안에서 처리 — 사진이 외부 서버로 나가지 않는다)
+//  · 읽은 글자에서 거래일·농장명·주소·전화·품목줄(품목-규격-구분 / 수량 / 단가 / 금액)을 뽑는다
+//  · 전화번호·주소·농장명으로 등록된 농장을 찾아 그 농장 정보로 저장한다
+//  · 저장 전에 반드시 사람이 확인·수정하는 화면을 거친다(문자인식은 틀릴 수 있다)
+// 사진 원본은 necropsy-photos 버킷의 statements/ 아래에 둔다(다른 사진들과 같은 버킷·같은 권한).
+
+const DST_BUCKET = 'necropsy-photos';
+// 문자인식 도구는 처음 스캔할 때만 불러온다(앱을 켤 때마다 받지 않도록). 버전을 고정하고 무결성 값을 건다.
+const DST_TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const DST_TESS_SRI = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
+const DST_TESS_WORKER = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';
+const DST_TESS_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1';
+const DST_BASE_KINDS = ['보조', '처방'];
+
+let dstQueue = [];          // 한 번에 여러 장 고르면 차례로 연다
+let dstState = null;        // 지금 편집 중인 명세표 { editingId, file, rotation, imagePath, parsed, runId, ... }
+let dstViewId = null;
+let dstWorker = null, dstWorkerPromise = null, dstTessPromise = null;
+let dstProgressSink = null; // 문자인식 진행 상황을 보여줄 함수(작업자 하나를 여러 번 쓰므로 바꿔 끼운다)
+const dstUrlCache = {};
+
+function dstEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function dstToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function dstWon(n) { return n == null || n === '' || isNaN(n) ? '-' : Number(n).toLocaleString() + '원'; }
+function dstNum(v) {
+  if (v == null) return null;
+  const t = String(v).replace(/[^\d.]/g, '');
+  if (!t) return null;
+  const n = Number(t);
+  return isNaN(n) ? null : n;
+}
+
+// ─── 한글 자모 비교(문자인식이 비슷한 글자로 잘못 읽은 것을 바로잡는 데 쓴다) ──
+const DST_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const DST_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const DST_JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+function dstJamo(s) {
+  const out = [];
+  for (const ch of String(s || '')) {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    if (c >= 0 && c < 11172) {
+      out.push(DST_CHO[Math.floor(c / 588)], DST_JUNG[Math.floor((c % 588) / 28)]);
+      if (c % 28) out.push(DST_JONG[c % 28]);
+    } else out.push(ch.toLowerCase());
+  }
+  return out;
+}
+function dstLev(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function dstSim(a, b) {
+  const A = dstJamo(String(a || '').replace(/\s+/g, '')), B = dstJamo(String(b || '').replace(/\s+/g, ''));
+  if (!A.length && !B.length) return 1;
+  return 1 - dstLev(A, B) / Math.max(A.length, B.length);
+}
+
+// ─── 이전에 저장한 명세표에서 배운 이름·규격·구분 ────────────────────────────
+function dstHistoryItems() {
+  const out = [];
+  load('drugStatements').forEach(s => (s.items || []).forEach(it => out.push(it)));
+  return out;
+}
+function dstKinds() {
+  const set = new Set(DST_BASE_KINDS);
+  dstHistoryItems().forEach(it => { if (it.kind) set.add(it.kind); });
+  return [...set];
+}
+// 품목 이름 후보: 이전 명세표 → 처방전용 제품 → 등록 약품 순서(앞의 것을 우선한다).
+function dstNameCandidates() {
+  const seen = new Set(), out = [];
+  const add = (n, src) => { const k = String(n || '').trim(); if (k && !seen.has(k)) { seen.add(k); out.push({ name: k, src }); } };
+  dstHistoryItems().forEach(it => add(it.name, 'history'));
+  load('rxProducts').forEach(p => add(p.name, 'rx'));
+  load('drugs').forEach(d => add(d.name, 'drug'));
+  return out;
+}
+
+// ─── 읽은 글자 → 명세표 항목 ────────────────────────────────────────────────
+// 품목칸은 "비타포스칼-1L-보조"처럼 「품목-규격-구분」으로 적혀 있다. 문자인식은 L을 ㄴ·1·l로,
+// 액을 맥으로 읽는 등 비슷한 글자로 틀리므로, 뽑은 뒤 등록 약품·이전 명세표와 견주어 바로잡는다.
+function dstParseOcrText(text) {
+  const raw = String(text || '');
+  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const out = { date: '', printedName: '', address: '', phone: '', total: null, items: [] };
+
+  const dm = raw.match(/(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
+  if (dm) {
+    const y = +dm[1], m = +dm[2], d = +dm[3];
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.date = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  const nameLine = lines.find(l => /귀\s*하/.test(l));
+  if (nameLine) {
+    const before = nameLine.split(/귀\s*하/)[0];
+    const seg = before.split(/\s{2,}/).map(s => s.trim()).filter(Boolean).pop() || before.trim();
+    out.printedName = seg.replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[^가-힣A-Za-z0-9)]+$/, '');
+  }
+
+  // 공급자(우리 쪽) 정보가 적힌 줄은 농장 주소·전화로 잘못 잡지 않게 뺀다.
+  const supplierRe = /대한가축약품|등록번호|등디번호|법인명|대표자|사업자|업\s*태|종\s*목/;
+  for (const l of lines) {
+    if (supplierRe.test(l)) continue;
+    const am = l.match(/([가-힣]{1,6}(?:도|시|군|구)\s+(?:[가-힣0-9]+\s+){0,3}[가-힣0-9]*(?:로|길)\s*\d+(?:-\d+)?)/) ||
+               l.match(/([가-힣]{1,6}(?:시|군)\s+(?:[가-힣]+\s+){0,3}[가-힣]+(?:리|동)\s*\d+(?:-\d+)?)/);
+    if (am) { out.address = am[1].replace(/\s+/g, ' ').trim(); break; }
+  }
+
+  const pm = raw.match(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/);
+  if (pm) {
+    const d = pm[0].replace(/\D/g, '');
+    out.phone = d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  }
+
+  const tm = raw.match(/[\\₩￦W]\s*([\d,.]{4,})\s*원/);
+  if (tm) out.total = dstNum(tm[1].replace(/[.,]\d{0,2}$/, '')) || null;
+  if (out.total == null) {
+    const sl = lines.find(l => /소\s*계|합\s*계/.test(l));
+    if (sl) {
+      const nums = (sl.match(/\d{1,3}(?:,\d{3})+/g) || []).map(dstNum).filter(Boolean);
+      if (nums.length) out.total = Math.max(...nums);
+    }
+  }
+
+  const kinds = dstKinds();
+  lines.forEach(l => {
+    const it = dstParseItemLine(l, kinds);
+    if (it) out.items.push(it);
+  });
+  out.items.forEach(it => {
+    const fixed = dstCorrectName(it.name);
+    if (fixed && fixed !== it.name) { it.ocrName = it.name; it.name = fixed; }
+  });
+  dstFixSpecs(out.items);
+  return out;
+}
+
+// 품목 금액 합계가 명세표 합계와 맞고, 숫자를 고쳐 맞춘 줄이 없고, 전화번호가 온전하면 더 읽지 않는다.
+function dstParsedComplete(p) {
+  if (!p.items.length || p.total == null) return false;
+  return dstSumItems(p.items) === p.total && p.items.every(it => !it.warn) && /^010-\d{4}-\d{4}$|^01[16789]-\d{3,4}-\d{4}$/.test(p.phone || '');
+}
+function dstItemQuality(it) {
+  return (it.warn ? 0 : 4) + (/[A-Za-z]/.test(it.spec || '') ? 2 : it.spec ? 1 : 0) + (it.kind ? 1 : 0) +
+    (dstNameCandidates().some(c => c.name === it.name) ? 2 : 0);
+}
+// 이름이 등록 약품 어디에도 없고 한글도 거의 없는 줄(「BAEHM-IL-HY」 같은 잘못 읽은 줄)
+function dstDubious(it) {
+  return !dstNameCandidates().some(c => c.name === it.name) && (String(it.name || '').match(/[가-힣]/g) || []).length < 2;
+}
+// 여러 방식으로 읽은 결과를 합친다. 같은 줄을 다르게 읽은 것(이름이 같거나, 엉터리 이름이지만 수량·금액이 같은 것)은
+// 한 묶음으로 보고, 묶음마다 하나씩 골라 품목 금액 합계가 명세표 합계와 맞는 조합을 우선 고른다.
+function dstCombineParsed(list) {
+  const hangul = s => (String(s || '').match(/[가-힣]/g) || []).length;
+  const goodPhone = p => /^010-\d{4}-\d{4}$|^01[16789]-\d{3,4}-\d{4}$/.test(p || '');
+  const out = { date: '', printedName: '', address: '', phone: '', total: null, items: [] };
+  list.forEach(p => {
+    if (!out.date && p.date) out.date = p.date;
+    if (hangul(p.printedName) > hangul(out.printedName)) out.printedName = p.printedName;
+    if (!out.address && p.address) out.address = p.address;
+    if (!goodPhone(out.phone) && p.phone && (goodPhone(p.phone) || !out.phone)) out.phone = p.phone;
+    if (out.total == null && p.total != null) out.total = p.total;
+  });
+  const groups = [];
+  list.forEach((p, pi) => {
+    const occ = {};
+    p.items.forEach(it => {
+      const n = occ[it.name] = (occ[it.name] || 0) + 1;
+      let g = groups.find(x => x.occ === n && (x.name === it.name || dstSim(x.name, it.name) >= 0.6));
+      if (!g) g = groups.find(x => x.variants.some(v => v.qty === it.qty && v.amount === it.amount) && (dstDubious(it) || x.variants.every(dstDubious)));
+      if (!g) { g = { name: it.name, occ: n, variants: [], passes: new Set(), first: groups.length }; groups.push(g); }
+      if (dstDubious({ name: g.name }) && !dstDubious(it)) g.name = it.name;
+      g.passes.add(pi);
+      const same = v => v.name === it.name && v.spec === it.spec && v.kind === it.kind && v.qty === it.qty && v.unitPrice === it.unitPrice && v.amount === it.amount;
+      if (!g.variants.some(same)) g.variants.push({ ...it });
+    });
+  });
+  groups.forEach(g => g.variants.sort((a, b) => dstItemQuality(b) - dstItemQuality(a)));
+  let chosen = groups.map(g => g.variants[0]);
+  if (out.total != null && groups.length) {
+    // 엉터리 이름뿐인 묶음은 빼 볼 수 있다. 조합 수가 너무 많으면 묶음마다 가장 나은 것을 쓴다.
+    const opts = groups.map(g => (g.variants.every(dstDubious) ? [...g.variants, null] : g.variants));
+    const count = opts.reduce((t, o) => t * o.length, 1);
+    if (count > 1 && count <= 4096) {
+      let best = null;
+      const pick = (i, acc) => {
+        if (i === opts.length) {
+          const items = acc.filter(Boolean);
+          const sum = dstSumItems(items);
+          const score = (sum === out.total ? 1000 : 0) + items.reduce((t, v) => t + dstItemQuality(v), 0) + items.length * 3;
+          if (!best || score > best.score) best = { score, acc: acc.slice() };
+          return;
+        }
+        opts[i].forEach(v => { acc.push(v); pick(i + 1, acc); acc.pop(); });
+      };
+      pick(0, []);
+      chosen = best.acc;
+    }
+  }
+  const order = it => groups.findIndex(g => g.variants.includes(it));
+  out.items = chosen.filter(Boolean).sort((a, b) =>
+    (a.no != null && b.no != null && a.no !== b.no) ? a.no - b.no : groups[order(a)].first - groups[order(b)].first);
+  dstFixSpecs(out.items);
+  return out;
+}
+
+function dstNumTok(t) {
+  const s = String(t).replace(/[.,]+$/, '');
+  if (/^\d{1,3}(?:[,.]\d{3})+$/.test(s)) return { v: Number(s.replace(/[,.]/g, '')), wf: true };
+  if (/^\d+$/.test(s)) return { v: Number(s), wf: s.length <= 3 };
+  return null;
+}
+
+function dstParseItemLine(line, kinds) {
+  const s = line.replace(/[|｜¦]/g, ' ').replace(/[“”"'`~_]/g, ' ').trim();
+  if (/잔\s*액|합\s*계|소\s*계|입\s*금|금\s*액|등록번호|계좌|인수자|Page|감사|품\s*목|규\s*격/.test(s)) return null;
+  // 「24 . 25,000」처럼 점·밑줄 같은 부스러기가 숫자 사이에 끼면 숫자 셋이 이어지지 않으므로 먼저 버린다.
+  const toks = s.split(/\s+/).filter(t => /[0-9A-Za-z가-힣]/.test(t));
+  // 이름은 한글 두 글자 이상인 첫 토큰부터(앞에 붙은 「lo」 같은 영문 부스러기는 건너뛴다). 한글이 없으면 영문 이름.
+  let start = toks.findIndex(t => (t.match(/[가-힣]/g) || []).length >= 2);
+  if (start < 0) start = toks.findIndex(t => (t.match(/[A-Za-z]/g) || []).length >= 2);
+  if (start < 0) return null;
+  // 이름 뒤에서 숫자 셋(수량·단가·금액)이 연달아 나오는 곳을 찾는다. 수량×단가=금액이 맞는 곳을 우선한다.
+  const wins = [];
+  for (let j = start + 1; j + 2 < toks.length + 0; j++) {
+    const a = dstNumTok(toks[j]), b = dstNumTok(toks[j + 1]), c = dstNumTok(toks[j + 2]);
+    if (a && b && c) wins.push({ j, q: a, u: b, a: c });
+  }
+  if (!wins.length) return null;
+  const win = wins.find(w => w.q.v * w.u.v === w.a.v) || wins.find(w => w.q.v > 0 && w.q.v <= 100000 && w.a.v >= w.u.v) || null;
+  if (!win) return null;
+  let qty = win.q.v, unit = win.u.v, amount = win.a.v, warn = '';
+  if (qty * unit !== amount) {
+    if (qty > 0 && amount % qty === 0 && (amount / qty) % 10 === 0) { unit = amount / qty; warn = '단가를 금액÷수량으로 맞췄습니다'; }
+    else if (unit > 0 && amount % unit === 0 && amount / unit >= 1 && amount / unit <= 100000) { qty = amount / unit; warn = '수량을 금액÷단가로 맞췄습니다'; }
+    else warn = '수량×단가가 금액과 다릅니다';
+  }
+  if (!(qty > 0) || qty > 100000) return null;
+  const full = toks.slice(start, win.j).join(' ').replace(/^\d+\s*(?=[가-힣])/, '');
+  const sp = dstSplitName(full, kinds);
+  if (!sp.name || (sp.name.match(/[가-힣A-Za-z]/g) || []).length < 2) return null;
+  // 줄 번호(「1」「2 |」)가 읽혔으면 기억해 둔다 — 여러 번 읽어 합칠 때 명세표 순서대로 줄을 세우는 데만 쓴다(저장 안 함).
+  const noTok = toks.slice(0, start).reverse().find(t => /\d+$/.test(t));
+  const no = noTok ? Number(noTok.match(/(\d+)$/)[1]) : null;
+  return { name: sp.name, spec: sp.spec, kind: sp.kind, qty, unitPrice: unit, amount, warn, no: no && no < 100 ? no : null };
+}
+
+function dstMatchKind(part, kinds) {
+  for (const k of kinds) if (part === k) return { kind: k, rest: '' };
+  for (const k of kinds) if (part.length > k.length && part.endsWith(k)) return { kind: k, rest: part.slice(0, -k.length) };
+  let best = null;
+  for (const k of kinds) {
+    const sim = dstSim(part, k);
+    if (sim >= 0.6 && (!best || sim > best.sim)) best = { kind: k, rest: '', sim };
+  }
+  if (best) return best;
+  if (/^\d/.test(part)) {
+    for (const k of kinds) {
+      if (part.length <= k.length) continue;
+      const sim = dstSim(part.slice(-k.length), k);
+      if (sim >= 0.6 && (!best || sim > best.sim)) best = { kind: k, rest: part.slice(0, -k.length), sim };
+    }
+  }
+  return best;
+}
+
+function dstSplitName(full, kinds) {
+  const s = String(full || '').replace(/\s+/g, ' ').trim().replace(/^[^가-힣A-Za-z0-9]+/, '');
+  let parts = s.split(/\s*[-–—]\s*/).filter(Boolean);
+  if (parts.length === 1 && /\s/.test(s)) parts = s.split(' ').filter(Boolean);
+  let kind = '';
+  if (parts.length >= 2) {
+    const k = dstMatchKind(parts[parts.length - 1], kinds);
+    if (k) { kind = k.kind; if (k.rest) parts[parts.length - 1] = k.rest; else parts.pop(); }
+  }
+  const si = parts.findIndex((p, i) => i > 0 && /^\d/.test(p));
+  const name = (si === -1 ? parts : parts.slice(0, si)).join('-');
+  const spec = si === -1 ? '' : parts.slice(si).join('-');
+  return { name, spec: dstNormSpec(spec), kind };
+}
+
+function dstNormSpec(s) {
+  let t = String(s || '').replace(/\s+/g, '');
+  if (!t) return '';
+  t = t.replace(/(\d)[ㄴlI|\][]$/, '$1L')
+    .replace(/(\d)(?:ml|mL|ML|Ml)$/, '$1ml')
+    .replace(/(\d)(?:kg|KG|Kg|kG)$/, '$1kg')
+    .replace(/(\d)G$/, '$1g');
+  return t;
+}
+// 문자인식이 L을 1로 읽거나(1L → 11) 아예 빠뜨린(1L → 1) 규격을, 같은 명세표의 다른 줄·이전 명세표에서
+// 쓰인 규격과 견주어 되살린다.
+function dstSpecKey(s) { return String(s || '').replace(/[LlIㄴ|]/g, '1'); }
+function dstFixSpecs(items) {
+  const hist = dstHistoryItems();
+  items.forEach(it => {
+    if (!/^\d+(?:\.\d+)?$/.test(it.spec || '')) return;
+    const sameName = hist.filter(h => h.name && dstSim(h.name, it.name) >= 0.8).map(h => h.spec);
+    const rxSpec = load('rxProducts').filter(p => p.name === it.name).map(p => p.dose_amount);
+    const pools = [sameName, rxSpec, items.map(o => o.spec), hist.map(h => h.spec)];
+    for (const pool of pools) {
+      const withUnit = pool.filter(k => k && /[A-Za-z]/.test(k));
+      const hit = withUnit.find(k => k.replace(/[^\d.]/g, '') === it.spec) || withUnit.find(k => dstSpecKey(k) === it.spec);
+      if (hit) { it.spec = hit; return; }
+    }
+  });
+}
+function dstCorrectName(name) {
+  const n = String(name || '').trim();
+  if (!n) return n;
+  const cands = dstNameCandidates();
+  if (cands.some(c => c.name === n)) return n;
+  let best = null;
+  cands.forEach(c => {
+    const bare = c.name.replace(/^[A-Za-z]{1,4}[-\s]/, '');
+    const sim = Math.max(dstSim(n, c.name), dstSim(n, bare));
+    const need = [...bare].length <= 3 ? 0.8 : 0.72;
+    if (sim >= need && (!best || sim > best.sim + 1e-9)) best = { name: c.name, sim };
+  });
+  return best ? best.name : n;
+}
+
+// ─── 등록 농장 찾기 ─────────────────────────────────────────────────────────
+// 전화번호가 가장 확실하고(같은 농장명이 여럿이어도 갈린다), 그다음 도로명·건물번호, 농장명 순으로 점수를 매긴다.
+function dstMatchFarms(parsed, text) {
+  const raw = String(text || '');
+  const phones = new Set((raw.match(/0\d{1,2}[-.\s)]*\d{3,4}[-.\s]*\d{4}/g) || []).map(p => p.replace(/\D/g, '')));
+  if (parsed.phone) phones.add(parsed.phone.replace(/\D/g, ''));
+  const supplierRe = /대한가축약품|등록번호|등디번호|법인명|대표자|사업자/;
+  const addrText = parsed.address || raw.split(/\r?\n/).filter(l => !supplierRe.test(l)).join(' ');
+  const addrNS = addrText.replace(/\s+/g, '');
+  const printed = String(parsed.printedName || '');
+  const printedNS = printed.replace(/\s+/g, '');
+  const printedBase = printed.replace(/\([^)]*\)?/g, '').replace(/\s+/g, '');
+  const rawNS = raw.replace(/\s+/g, '');
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  return load('farms').map(f => {
+    let score = 0; const why = [];
+    const fp = String(f.phone || '').split(/[,/;]|\s{2,}/).map(p => p.replace(/\D/g, '')).filter(p => p.length >= 9);
+    if (fp.some(p => phones.has(p))) { score += 50; why.push('전화번호'); }
+    else if (fp.some(p => [...phones].some(q => q.length >= 9 && dstLev([...p], [...q]) <= 1))) { score += 35; why.push('전화번호(한 자리 다름)'); }
+    const addr = String(f.address || '').replace(/(로|길)(\d)/g, '$1 $2');
+    const toks = addr.split(/\s+/).filter(Boolean);
+    let roadHit = false, addrHits = 0;
+    toks.forEach((t, i) => {
+      if (/(로|길)$/.test(t) && t.length >= 3) {
+        if (addrNS.includes(t)) { score += 20; roadHit = true; why.push('도로명'); }
+        const b = toks[i + 1];
+        if (b && /^\d+(?:-\d+)?$/.test(b) && new RegExp(`(^|[^\\d-])${escRe(b)}($|[^\\d-])`).test(addrText)) {
+          score += roadHit ? 20 : 15; why.push('건물번호');
+        }
+      } else if (/(시|군|구|읍|면|동|리)$/.test(t) && t.length >= 2 && addrHits < 2 && addrNS.includes(t)) {
+        score += 5; addrHits++;
+      }
+    });
+    const fname = String(f.name || '').replace(/\s+/g, '');
+    if (fname) {
+      if ((printedNS && printedNS.includes(fname)) || (!printedNS && rawNS.includes(fname))) { score += 20; why.push('농장명'); }
+      else if (printedBase && dstSim(printedBase, fname) >= 0.75) { score += 12; why.push('농장명(비슷)'); }
+    }
+    const owner = String(f.owner || '').replace(/\s+/g, '');
+    if (owner.length >= 2 && rawNS.includes(owner)) { score += 10; why.push('농장주'); }
+    return { farm: f, score, why: [...new Set(why)] };
+  }).filter(r => r.score > 0).sort((a, b) => b.score - a.score);
+}
+
+// ─── 문자인식 ───────────────────────────────────────────────────────────────
+function dstLoadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (dstTessPromise) return dstTessPromise;
+  dstTessPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = DST_TESS_URL; s.integrity = DST_TESS_SRI; s.crossOrigin = 'anonymous';
+    s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error('문자인식 도구를 불러오지 못했습니다.')));
+    s.onerror = () => { dstTessPromise = null; s.remove(); reject(new Error('문자인식 도구를 불러오지 못했습니다. 인터넷 연결을 확인하세요.')); };
+    document.head.appendChild(s);
+  });
+  return dstTessPromise;
+}
+const DST_STATUS_KO = {
+  'loading tesseract core': '문자인식 엔진 내려받는 중',
+  'initializing tesseract': '문자인식 엔진 준비 중',
+  'initialized tesseract': '문자인식 엔진 준비 중',
+  'loading language traineddata': '한글·영문 글자 자료 내려받는 중(처음 한 번만)',
+  'loading language traineddata (from cache)': '글자 자료 불러오는 중',
+  'initializing api': '준비 중',
+  'initialized api': '준비 중',
+  'recognizing text': '글자 읽는 중',
+};
+async function dstGetWorker() {
+  if (dstWorker) return dstWorker;
+  if (dstWorkerPromise) return dstWorkerPromise;
+  dstWorkerPromise = (async () => {
+    const T = await dstLoadTesseract();
+    const w = await T.createWorker(['kor', 'eng'], 1, {
+      workerPath: DST_TESS_WORKER,
+      corePath: DST_TESS_CORE,
+      logger: m => { if (dstProgressSink) dstProgressSink(m); },
+    });
+    await w.setParameters({ preserve_interword_spaces: '1' });
+    dstWorker = w;
+    return w;
+  })();
+  try { return await dstWorkerPromise; }
+  catch (e) { dstWorkerPromise = null; throw e; }
+}
+
+// 사진을 rotation(0/90/180/270)만큼 돌려 긴 변이 maxDim 이하가 되게(minDim 미만이면 키워서) 캔버스에 그린다.
+function dstDrawRotated(bmp, rotation, maxDim, minDim = 0) {
+  const r = ((rotation % 360) + 360) % 360;
+  const sw = bmp.width, sh = bmp.height;
+  const long = Math.max(sw, sh);
+  let scale = Math.min(1, maxDim / long);
+  if (minDim && long < minDim) scale = Math.min(2, minDim / long);
+  const w = Math.round(sw * scale), h = Math.round(sh * scale);
+  const c = document.createElement('canvas');
+  c.width = r % 180 ? h : w; c.height = r % 180 ? w : h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(r * Math.PI / 180);
+  ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
+  return c;
+}
+
+// 사진이 조금 기울어 있으면 줄이 비스듬해져 글자를 놓친다. 작게 줄인 사진을 -5°~5° 돌려 보며
+// 가로줄(표 선·글자 줄)이 가장 또렷하게 모이는 각도를 찾는다. base(0/90)만큼 먼저 돌려 볼 수도 있다.
+function dstLineProfile(src, base = 0, maxW = 700) {
+  const sw = base % 180 ? src.height : src.width, sh = base % 180 ? src.width : src.height;
+  const W = Math.min(maxW, sw), s = W / sw, H = Math.max(1, Math.round(sh * s));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const dw = base % 180 ? H : W, dh = base % 180 ? W : H;
+  let best = 0, bestScore = -1;
+  for (let a = -5; a <= 5.001; a += 0.25) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    ctx.translate(W / 2, H / 2); ctx.rotate((base + a) * Math.PI / 180);
+    ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+    const d = ctx.getImageData(0, 0, W, H).data;
+    let prev = 0, score = 0;
+    for (let y = 0; y < H; y++) {
+      let sum = 0;
+      for (let x = 0, i = y * W * 4; x < W; x++, i += 4) {
+        if (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < 140) sum++;
+      }
+      if (y) score += (sum - prev) * (sum - prev);
+      prev = sum;
+    }
+    score /= H * W * W;
+    if (score > bestScore) { bestScore = score; best = a; }
+  }
+  return { angle: best, score: bestScore };
+}
+function dstEstimateSkew(src) { return dstLineProfile(src, 0).angle; }
+// 가로로 긴 명세표를 휴대폰을 세워 찍으면 사진 속 글자 줄이 세로로 선다. 그대로 둔 것과 90° 돌린 것 중
+// 가로 줄이 더 또렷하게 모이는 쪽을 고른다(조금 기운 사진도 각도를 맞춰 본 뒤 견준다).
+// 90°인지 270°인지는 알 수 없어서 하나로 읽어 보고 안 되면 반대로 읽는다.
+function dstLooksSideways(src) {
+  const a = dstLineProfile(src, 0, 500), b = dstLineProfile(src, 90, 500);
+  return b.score > a.score * 1.2;
+}
+function dstRotateBy(src, deg) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(deg * Math.PI / 180); ctx.translate(-c.width / 2, -c.height / 2);
+  ctx.drawImage(src, 0, 0);
+  return c;
+}
+
+// 글자만 남기기: 색 있는 도장·볼펜 자국 지우기 → 흑백(오츠 임계값) → 표의 긴 가로·세로선 지우기.
+// 표 선이 붙어 있으면 첫 품목 줄을 통째로 놓치는 일이 잦아서 선을 지운 판이 가장 잘 읽혔다.
+function dstBinarize(src) {
+  const w = src.width, h = src.height;
+  const ctx = src.getContext('2d', { willReadFrequently: true });
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  const g = new Uint8Array(w * h);
+  const hist = new Float64Array(256);
+  for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+    const r = d[i], gg = d[i + 1], b = d[i + 2];
+    const spread = Math.max(r, gg, b) - Math.min(r, gg, b);
+    const v = spread > 45 ? 255 : Math.round(r * 0.299 + gg * 0.587 + b * 0.114);
+    g[p] = v; hist[v]++;
+  }
+  const tot = w * h; let sumAll = 0;
+  for (let t = 0; t < 256; t++) sumAll += t * hist[t];
+  let wb = 0, sb = 0, best = 0, th = 128;
+  for (let t = 0; t < 256; t++) {
+    wb += hist[t]; if (!wb) continue;
+    const wf = tot - wb; if (!wf) break;
+    sb += t * hist[t];
+    const mb = sb / wb, mf = (sumAll - sb) / wf;
+    const v = wb * wf * (mb - mf) * (mb - mf);
+    if (v > best) { best = v; th = t; }
+  }
+  const dark = new Uint8Array(w * h);
+  for (let p = 0; p < w * h; p++) dark[p] = g[p] < th ? 1 : 0;
+  const minH = Math.max(60, Math.floor(w / 25)), minV = Math.max(45, Math.floor(h / 30));
+  const line = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * w; let x = 0;
+    while (x < w) {
+      if (!dark[row + x]) { x++; continue; }
+      let e = x; while (e < w && dark[row + e]) e++;
+      if (e - x >= minH) line.fill(1, row + x, row + e);
+      x = e;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let y = 0;
+    while (y < h) {
+      if (!dark[y * w + x]) { y++; continue; }
+      let e = y; while (e < h && dark[e * w + x]) e++;
+      if (e - y >= minV) for (let k = y; k < e; k++) line[k * w + x] = 1;
+      y = e;
+    }
+  }
+  const out = ctx.createImageData(w, h), o = out.data;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      const isLine = line[p] || (x > 0 && line[p - 1]) || (x < w - 1 && line[p + 1]) || (y > 0 && line[p - w]) || (y < h - 1 && line[p + w]);
+      const v = dark[p] && !isLine ? 0 : 255;
+      const i = p * 4; o[i] = o[i + 1] = o[i + 2] = v; o[i + 3] = 255;
+    }
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').putImageData(out, 0, 0);
+  return c;
+}
+
+async function dstPrepareForOcr(blob, rotation) {
+  const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  try {
+    let c = dstDrawRotated(bmp, rotation, 2600, 2000);
+    const skew = dstEstimateSkew(c);
+    if (Math.abs(skew) >= 0.3) c = dstRotateBy(c, skew);
+    return { canvas: dstBinarize(c), skew };
+  } finally { bmp.close?.(); }
+}
+
+// ─── 목록 화면 ─────────────────────────────────────────────────────────────
+function dstFarmOf(s) {
+  const f = s.farmId ? load('farms').find(x => x.id === s.farmId) : null;
+  return {
+    name: f?.name || s.farmName || s.printedFarmName || '(농장 미지정)',
+    owner: f?.owner || s.owner || '',
+    address: f?.address || s.address || '',
+    phone: f?.phone || s.phone || '',
+    linked: !!f,
+  };
+}
+function dstItemLabel(it) { return [it.name, it.spec].filter(Boolean).join(' '); }
+function dstSumItems(items) { return (items || []).reduce((t, it) => t + (Number(it.amount) || 0), 0); }
+function dstTotalOf(s) { return s.totalAmount != null ? s.totalAmount : dstSumItems(s.items); }
+
+function dstMatched() {
+  const fq = (document.getElementById('dst-farm-q')?.value || '').trim();
+  const dq = (document.getElementById('dst-drug-q')?.value || '').trim();
+  return load('drugStatements').filter(s => {
+    if (fq) {
+      const f = dstFarmOf(s);
+      if (!farmSearchMatch(`${f.name} ${f.owner} ${f.address} ${s.printedFarmName || ''} ${s.farmName || ''}`, fq)) return false;
+    }
+    if (dq && !(s.items || []).some(it => dstItemMatch(it, dq))) return false;
+    return true;
+  }).sort((a, b) => (b.tradeDate || '').localeCompare(a.tradeDate || '') || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+function dstItemMatch(it, q) {
+  return farmSearchMatch(`${it.name || ''} ${it.spec || ''}`, q) || farmSearchMatch(it.name || '', q) || (it.kind && farmSearchMatch(it.kind, q));
+}
+function dstPeriodFrom() { return periodFromMonths(document.getElementById('dst-period')?.value); }
+function showAllDstPeriod() {
+  const sel = document.getElementById('dst-period');
+  if (sel) sel.value = '';
+  renderDrugStatements();
+}
+
+function renderDrugStatements() {
+  const tbody = document.getElementById('dst-tbody');
+  if (!tbody) return;
+  const matched = dstMatched();
+  const from = dstPeriodFrom();
+  const list = matched.filter(s => !from || !s.tradeDate || s.tradeDate >= from);
+  const hidden = matched.length - list.length;
+  const dq = (document.getElementById('dst-drug-q')?.value || '').trim();
+
+  const note = document.getElementById('dst-period-note');
+  if (note) {
+    note.style.display = hidden ? '' : 'none';
+    note.innerHTML = hidden ? `선택한 기간보다 이전 명세표 <strong>${hidden}건</strong>은 감춰져 있습니다. <a href="#" onclick="showAllDstPeriod(); return false;">전체 기간 보기</a>` : '';
+  }
+  const sum = document.getElementById('dst-summary');
+  if (sum) {
+    const total = list.reduce((t, s) => t + (Number(dstTotalOf(s)) || 0), 0);
+    const farms = new Set(list.map(s => s.farmId || s.farmName)).size;
+    sum.textContent = list.length ? `— ${list.length}건 · 농장 ${farms}곳 · 합계 ${dstWon(total)}` : '';
+  }
+
+  renderDstDrugCard(list, dq);
+
+  const empty = document.getElementById('dst-empty');
+  if (!list.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    const p = empty.querySelector('p');
+    const anyFilter = (document.getElementById('dst-farm-q')?.value || '').trim() || dq;
+    if (p) p.innerHTML = !load('drugStatements').length
+      ? '저장한 거래명세표가 없습니다. 위의 「📷 명세표 스캔」으로 명세표 사진을 고르면 품목을 읽어 목록을 만들어 줍니다.<br>(PC에서는 이 화면에 사진을 끌어다 놓거나 Ctrl+V로 붙여넣어도 됩니다.)'
+      : hidden ? '선택한 기간에는 맞는 명세표가 없습니다. 위의 "전체 기간 보기"를 누르면 이전 기록이 나옵니다.'
+      : anyFilter ? '검색어에 맞는 명세표가 없습니다.' : '명세표가 없습니다.';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = list.map(s => {
+    const f = dstFarmOf(s);
+    const items = s.items || [];
+    const shown = dq ? items.filter(it => dstItemMatch(it, dq)) : items;
+    const rest = items.length - Math.min(shown.length, 3);
+    const itemsHtml = shown.slice(0, 3).map(it => `${dstEsc(dstItemLabel(it))}${it.kind ? ` <span class="text-muted">${dstEsc(it.kind)}</span>` : ''} ×${dstEsc(Number(it.qty || 0).toLocaleString())}`).join('<br>') +
+      (rest > 0 ? `<div class="text-muted" style="font-size:11px">${dq ? '그 밖의 품목' : '외'} ${rest}건</div>` : '');
+    const mismatch = s.totalAmount != null && items.length && dstSumItems(items) !== Number(s.totalAmount);
+    return `<tr class="row-click" onclick="openDrugStatementView('${s.id}')">
+      <td>${dstEsc(s.tradeDate || '-')}</td>
+      <td><strong>${dstEsc(f.name)}</strong><div style="font-size:11px;color:var(--text-secondary)">${dstEsc(f.owner)}${f.linked ? '' : ' <span class="badge badge-amber">미등록</span>'}</div></td>
+      <td style="font-size:12px">${itemsHtml || '<span class="text-muted">품목 없음</span>'}</td>
+      <td style="text-align:right;white-space:nowrap">${dstWon(dstTotalOf(s))}${mismatch ? ' <span title="품목 금액 합계와 다릅니다" class="dst-warn">⚠</span>' : ''}</td>
+      <td style="text-align:center">${s.imagePath ? '📷' : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+// 약품으로 검색하면 그 약품이 어느 농장에 얼마나 나갔는지 묶어서 보여 준다.
+function renderDstDrugCard(list, dq) {
+  const card = document.getElementById('dst-drug-card');
+  if (!card) return;
+  if (!dq) { card.style.display = 'none'; return; }
+  const lines = [];
+  list.forEach(s => (s.items || []).forEach(it => { if (dstItemMatch(it, dq)) lines.push({ s, it }); }));
+  card.style.display = '';
+  const body = document.getElementById('dst-drug-body');
+  if (!lines.length) { body.innerHTML = '<div class="text-muted" style="padding:8px 0">선택한 기간에 이 약품이 나간 명세표가 없습니다.</div>'; return; }
+  const groups = new Map();
+  lines.forEach(({ s, it }) => {
+    const key = `${it.name || ''}|${it.spec || ''}`;
+    if (!groups.has(key)) groups.set(key, { name: it.name, spec: it.spec, n: 0, farms: new Set(), qty: 0, amount: 0 });
+    const g = groups.get(key);
+    g.n++; g.farms.add(s.farmId || s.farmName); g.qty += Number(it.qty) || 0; g.amount += Number(it.amount) || 0;
+  });
+  const gl = [...groups.values()].sort((a, b) => b.amount - a.amount);
+  body.innerHTML = `
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>품목</th><th>규격</th><th style="text-align:right">건수</th><th style="text-align:right">농장</th><th style="text-align:right">수량 합계</th><th style="text-align:right">금액 합계</th></tr></thead>
+      <tbody>${gl.map(g => `<tr><td><strong>${dstEsc(g.name)}</strong></td><td>${dstEsc(g.spec || '-')}</td><td style="text-align:right">${g.n}</td><td style="text-align:right">${g.farms.size}곳</td><td style="text-align:right">${g.qty.toLocaleString()}</td><td style="text-align:right">${dstWon(g.amount)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="text-muted" style="font-size:12px;margin:12px 0 6px">농장별 내역 (줄을 누르면 명세표를 엽니다)</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>거래일</th><th>농장</th><th>품목</th><th>구분</th><th style="text-align:right">수량</th><th style="text-align:right">단가</th><th style="text-align:right">금액</th></tr></thead>
+      <tbody>${lines.map(({ s, it }) => { const f = dstFarmOf(s); return `<tr class="row-click" onclick="openDrugStatementView('${s.id}')"><td>${dstEsc(s.tradeDate || '-')}</td><td>${dstEsc(f.name)}<span class="text-muted" style="font-size:11px"> ${dstEsc(f.owner)}</span></td><td>${dstEsc(dstItemLabel(it))}</td><td>${dstEsc(it.kind || '')}</td><td style="text-align:right">${Number(it.qty || 0).toLocaleString()}</td><td style="text-align:right">${dstWon(it.unitPrice)}</td><td style="text-align:right">${dstWon(it.amount)}</td></tr>`; }).join('')}</tbody>
+    </table></div>`;
+}
+
+// ─── 사진 고르기(여러 장이면 차례로) ────────────────────────────────────────
+function dstPickFiles() {
+  const inp = document.getElementById('dst-file');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+function dstOnFilesPicked(input) {
+  const files = [...(input.files || [])].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(f.name));
+  input.value = '';
+  dstStartQueue(files);
+}
+function dstStartQueue(files) {
+  if (!files.length) return;
+  if (dstState && document.getElementById('modal-dst-edit')?.classList.contains('open')) {
+    dstQueue.push(...files);
+    dstUpdateQueueNote();
+    return;
+  }
+  dstQueue = [...files];
+  dstOpenNext();
+}
+function dstOpenNext() {
+  const file = dstQueue.shift();
+  if (!file) return;
+  openDrugStatementModal(null, file);
+}
+function dstUpdateQueueNote() {
+  const n = document.getElementById('dst-queue-note');
+  const skip = document.getElementById('dst-skip-btn');
+  if (n) n.textContent = dstQueue.length ? `다음 사진 ${dstQueue.length}장 대기 중` : '';
+  if (skip) skip.style.display = dstQueue.length ? '' : 'none';
+}
+
+// PC: 화면에 사진을 끌어다 놓거나 Ctrl+V로 붙여넣어도 스캔을 시작한다.
+function dstInitDropPaste() {
+  const page = document.getElementById('page-drugstatements');
+  if (!page || page.dataset.dstInit) return;
+  page.dataset.dstInit = '1';
+  page.addEventListener('dragover', e => {
+    if ([...(e.dataTransfer?.items || [])].some(i => i.kind === 'file')) { e.preventDefault(); page.classList.add('dst-dragover'); }
+  });
+  page.addEventListener('dragleave', e => { if (e.target === page) page.classList.remove('dst-dragover'); });
+  page.addEventListener('drop', e => {
+    page.classList.remove('dst-dragover');
+    const files = [...(e.dataTransfer?.files || [])].filter(f => /^image\//.test(f.type));
+    if (!files.length) return;
+    e.preventDefault();
+    dstStartQueue(files);
+  });
+  document.addEventListener('paste', e => {
+    if (typeof currentPage === 'undefined' || currentPage !== 'drugstatements') return;
+    if (document.querySelector('.modal-bg.open')) return;
+    const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
+    if (!files.length) return;
+    e.preventDefault();
+    dstStartQueue(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `붙여넣은사진_${Date.now()}_${i}.png`, { type: f.type }))));
+  });
+}
+
+// ─── 등록/수정 화면 ─────────────────────────────────────────────────────────
+function dstFillDatalists() {
+  const names = document.getElementById('dst-name-list');
+  if (names) names.innerHTML = dstNameCandidates().map(c => `<option value="${dstEsc(c.name)}"></option>`).join('');
+  const specs = new Set(dstHistoryItems().map(it => it.spec).filter(Boolean));
+  ['1L', '500ml', '1kg', '5L', '20L'].forEach(s => specs.add(s));
+  const sl = document.getElementById('dst-spec-list');
+  if (sl) sl.innerHTML = [...specs].map(s => `<option value="${dstEsc(s)}"></option>`).join('');
+  const kl = document.getElementById('dst-kind-list');
+  if (kl) kl.innerHTML = dstKinds().map(k => `<option value="${dstEsc(k)}"></option>`).join('');
+}
+
+function openDrugStatementModal(id, file) {
+  const rec = id ? load('drugStatements').find(s => s.id === id) : null;
+  dstState = {
+    editingId: rec ? rec.id : null,
+    file: file || null,
+    rotation: 0,
+    imagePath: rec ? rec.imagePath || null : null,
+    removeImage: false,
+    parsed: null,
+    ocrText: rec ? rec.ocrText || '' : '',
+    printedName: rec ? rec.printedFarmName || '' : '',
+    printedAddress: rec ? (rec.farmId ? '' : rec.address || '') : '',
+    printedPhone: rec ? (rec.farmId ? '' : rec.phone || '') : '',
+    matches: [],
+    autoOrient: !!file,
+    runId: 0,
+    busy: false,
+    touched: false,
+    previewUrl: null,
+  };
+  dstSetBusy(false);
+  document.getElementById('dst-edit-title').textContent = rec ? '거래명세표 수정' : (file ? '거래명세표 스캔' : '거래명세표 직접 입력');
+  document.getElementById('dst-date').value = rec ? rec.tradeDate || '' : dstToday();
+  populateFarmSelect('dst-farm', rec ? rec.farmId || '' : '');
+  attachFarmSearch(document.getElementById('dst-farm'));
+  document.getElementById('dst-memo').value = rec ? rec.memo || '' : '';
+  document.getElementById('dst-ocr-text').textContent = dstState.ocrText || '';
+  document.getElementById('dst-ocr-wrap').style.display = dstState.ocrText ? '' : 'none';
+  dstFillDatalists();
+  dstRenderItems(rec ? rec.items || [] : (file ? [] : [{}]), rec ? rec.totalAmount : null);
+  dstSetStatus('');
+  dstRenderFarmInfo();
+  dstUpdateQueueNote();
+  dstRenderPhoto();
+  openModal('modal-dst-edit');
+  const body = document.getElementById('modal-dst-edit');
+  if (!body.dataset.dstTouch) {
+    body.dataset.dstTouch = '1';
+    body.addEventListener('input', e => { if (dstState && e.isTrusted) dstState.touched = true; });
+  }
+  if (file) dstRunOcr();
+}
+function openDrugStatementModalBlank() { dstQueue = []; openDrugStatementModal(null, null); }
+
+function closeDstEdit(keepQueue) {
+  if (dstState) dstState.runId++;
+  if (dstState?.previewUrl) URL.revokeObjectURL(dstState.previewUrl);
+  dstState = null;
+  if (!keepQueue) dstQueue = [];
+  closeModal('modal-dst-edit');
+}
+function dstSkip() {
+  closeDstEdit(true);
+  dstOpenNext();
+}
+
+async function dstSourceBlob() {
+  if (!dstState) return null;
+  if (dstState.file) return dstState.file;
+  if (dstState.imagePath && !dstState.removeImage) {
+    const url = await dstSignedUrl(dstState.imagePath);
+    if (!url) return null;
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    return await r.blob();
+  }
+  return null;
+}
+
+async function dstRenderPhoto() {
+  const img = document.getElementById('dst-photo');
+  const empty = document.getElementById('dst-photo-empty');
+  const tools = document.getElementById('dst-photo-tools');
+  const st = dstState;
+  if (!st) return;
+  const hasPhoto = !!st.file || (!!st.imagePath && !st.removeImage);
+  tools.style.display = hasPhoto ? '' : 'none';
+  document.getElementById('dst-photo-remove').style.display = hasPhoto ? '' : 'none';
+  empty.textContent = '사진 없음 — 아래 「📷 사진 넣기」로 명세표 사진을 넣으면 품목을 읽어 줍니다.';
+  if (!hasPhoto) { img.style.display = 'none'; img.removeAttribute('src'); empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  try {
+    const blob = st.file || await dstSourceBlob();
+    if (st !== dstState || !blob) return;
+    const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    const c = dstDrawRotated(bmp, st.rotation, 1400);
+    bmp.close?.();
+    const pv = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+    if (st !== dstState) return;
+    if (st.previewUrl) URL.revokeObjectURL(st.previewUrl);
+    st.previewUrl = URL.createObjectURL(pv);
+    img.src = st.previewUrl;
+    img.style.display = '';
+  } catch (e) {
+    img.style.display = 'none';
+    empty.style.display = '';
+    empty.textContent = '사진을 미리 볼 수 없습니다(지원하지 않는 형식). 저장은 됩니다.';
+  }
+}
+
+function dstSetStatus(html, kind) {
+  const el = document.getElementById('dst-ocr-status');
+  if (!el) return;
+  el.className = 'dst-ocr-status' + (kind ? ' dst-ocr-' + kind : '');
+  el.innerHTML = html || '';
+  el.style.display = html ? '' : 'none';
+}
+function dstSetBusy(busy) {
+  if (dstState) dstState.busy = busy;
+  ['dst-rotate-btn', 'dst-rotate-left-btn', 'dst-reread-btn', 'dst-save-btn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = busy; });
+}
+
+async function dstRunOcr() {
+  const st = dstState;
+  if (!st) return;
+  const myRun = ++st.runId;
+  const alive = () => dstState === st && st.runId === myRun;
+  dstSetBusy(true);
+  try {
+    dstSetStatus('<span class="dst-spin"></span> 사진을 정리하는 중…', 'busy');
+    const blob = await dstSourceBlob();
+    if (!alive()) return;
+    if (!blob) { dstSetStatus('읽을 사진이 없습니다.', 'warn'); return; }
+    let rotations = [st.rotation];
+    if (st.autoOrient) {
+      st.autoOrient = false;
+      const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      const small = dstDrawRotated(bmp, 0, 800);
+      bmp.close?.();
+      if (dstLooksSideways(small)) rotations = [90, 270];
+    }
+    if (!alive()) return;
+    dstProgressSink = m => {
+      if (!alive()) return;
+      const label = DST_STATUS_KO[m.status] || '준비 중';
+      const pct = typeof m.progress === 'number' && m.progress > 0 && m.progress < 1 ? ` ${Math.round(m.progress * 100)}%` : '';
+      const first = !dstWorker ? '<div class="text-muted" style="font-size:11px">처음 한 번은 문자인식 자료(약 9MB)를 내려받느라 1~2분 걸릴 수 있습니다. 다음부터는 빠릅니다.</div>' : '';
+      dstSetStatus(`<span class="dst-spin"></span> ${label}${pct}…${first}`, 'busy');
+    };
+    dstProgressSink({ status: 'loading tesseract core' });
+    const worker = await dstGetWorker();
+    if (!alive()) return;
+    // 페이지 분할 방식(PSM)에 따라 같은 사진도 줄을 놓치거나 숫자를 다르게 읽는다. 시험해 보니 3(자동)이 가장 잘 읽혀서
+    // 먼저 그것으로 읽고, 품목 금액 합계가 명세표 합계와 맞지 않을 때만 6(한 덩어리)·4(한 열)로 다시 읽어 합친다.
+    const passes = ['3', '6', '4'];
+    let best = null;
+    for (let ri = 0; ri < rotations.length; ri++) {
+      const rot = rotations[ri];
+      if (ri) dstSetStatus('<span class="dst-spin"></span> 사진을 반대 방향으로 돌려 다시 읽는 중…', 'busy');
+      const prep = await dstPrepareForOcr(blob, rot);
+      if (!alive()) return;
+      const texts = [], each = [];
+      let parsed = null;
+      for (let i = 0; i < passes.length; i++) {
+        if (i) dstSetStatus(`<span class="dst-spin"></span> 품목 합계가 맞지 않아 다른 방식으로 한 번 더 읽는 중(${i + 1}/${passes.length})…`, 'busy');
+        await worker.setParameters({ tessedit_pageseg_mode: passes[i] });
+        const { data } = await worker.recognize(prep.canvas);
+        if (!alive()) return;
+        texts.push(data.text || '');
+        const one = dstParseOcrText(data.text || '');
+        each.push(one);
+        parsed = dstCombineParsed(each);
+        if (dstParsedComplete(parsed)) break;
+        // 방향이 틀린 것 같으면(품목·날짜 모두 못 읽음) 같은 방향으로 더 읽지 않고 다음 방향으로 넘어간다.
+        if (i === 0 && ri < rotations.length - 1 && !one.items.length && !one.date) break;
+      }
+      if (!best || parsed.items.length > best.parsed.items.length) best = { rot, parsed, texts };
+      if (parsed.items.length) break;
+    }
+    if (best.rot !== st.rotation) { st.rotation = best.rot; dstRenderPhoto(); }
+    const parsed = best.parsed, texts = best.texts;
+    const text = texts.join('\n\n───── 다른 방식으로 다시 읽은 글자 ─────\n\n');
+    st.ocrText = text;
+    document.getElementById('dst-ocr-text').textContent = text;
+    document.getElementById('dst-ocr-wrap').style.display = text ? '' : 'none';
+    st.parsed = parsed;
+    if (st.touched && !confirm('읽은 내용으로 날짜·농장·품목 칸을 다시 채울까요?\n(취소하면 지금 입력한 내용을 그대로 둡니다)')) {
+      dstSetStatus('읽기를 마쳤습니다. 입력한 내용은 그대로 두었습니다. 아래 「인식한 글자 원문」을 참고하세요.', 'ok');
+      return;
+    }
+    dstApplyParsed(parsed, text);
+    st.touched = false;
+    const n = parsed.items.length;
+    const fixedNames = parsed.items.filter(it => it.ocrName).length;
+    const warns = parsed.items.filter(it => it.warn).length;
+    if (!n) {
+      dstSetStatus('품목 줄을 찾지 못했습니다. 사진이 옆으로 눕거나 거꾸로면 「왼쪽으로/오른쪽으로 돌려 읽기」를 누르고, 사진이 흐리면 명세표를 화면 가득 다시 찍어 「📷 사진 넣기/바꾸기」로 넣으세요. 그래도 안 되면 품목을 직접 입력하세요.', 'warn');
+    } else {
+      dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}. 저장 전에 사진과 맞는지 확인하세요.`, warns ? 'warn' : 'ok');
+    }
+  } catch (e) {
+    if (alive()) dstSetStatus(`문자인식을 하지 못했습니다: ${dstEsc(e.message || e)}<br>품목을 직접 입력해 저장할 수 있습니다.`, 'warn');
+  } finally {
+    if (alive()) dstSetBusy(false);
+    if (dstState === st && st.runId === myRun) dstProgressSink = null;
+  }
+}
+function dstRotateAndRead(deg = 90) {
+  if (!dstState) return;
+  dstState.rotation = (dstState.rotation + deg + 360) % 360;
+  dstState.autoOrient = false;
+  dstRenderPhoto();
+  dstRunOcr();
+}
+function dstReread() { dstRunOcr(); }
+
+function dstApplyParsed(parsed, text) {
+  const st = dstState;
+  if (parsed.date) document.getElementById('dst-date').value = parsed.date;
+  st.printedName = parsed.printedName || '';
+  st.printedAddress = parsed.address || '';
+  st.printedPhone = parsed.phone || '';
+  st.matches = dstMatchFarms(parsed, text);
+  const top = st.matches[0], second = st.matches[1];
+  const sel = document.getElementById('dst-farm');
+  if (top && top.score >= 20) {
+    sel.value = top.farm.id;
+    st.matchMode = top.score >= 35 && (!second || top.score - second.score >= 10) ? 'auto' : 'guess';
+  } else {
+    sel.value = '';
+    st.matchMode = 'none';
+  }
+  dstRenderItems(parsed.items, parsed.total);
+  dstRenderFarmInfo();
+}
+
+function dstOnFarmChange() {
+  if (dstState) dstState.matchMode = 'manual';
+  dstRenderFarmInfo();
+}
+function dstPickCandidate(farmId) {
+  const sel = document.getElementById('dst-farm');
+  sel.value = farmId;
+  if (dstState) dstState.matchMode = 'manual';
+  dstRenderFarmInfo();
+}
+
+function dstRenderFarmInfo() {
+  const el = document.getElementById('dst-farm-info');
+  const st = dstState;
+  if (!el || !st) return;
+  const fid = document.getElementById('dst-farm').value;
+  const f = fid ? load('farms').find(x => x.id === fid) : null;
+  const printed = [st.printedName, st.printedAddress, st.printedPhone].filter(Boolean);
+  const rows = [];
+  if (printed.length) rows.push(`<div>🧾 명세표에 적힌 곳: <strong>${dstEsc(printed.join(' · '))}</strong></div>`);
+  if (f) {
+    const m = (st.matches || []).find(x => x.farm.id === f.id);
+    const badge = st.matchMode === 'auto' ? `<span class="badge badge-green">자동 연결${m && m.why.length ? ' — ' + dstEsc(m.why.join('·')) + ' 일치' : ''}</span>`
+      : st.matchMode === 'guess' ? '<span class="badge badge-amber">확인 필요 — 비슷한 농장이 여럿입니다</span>' : '';
+    rows.push(`<div>🏠 등록 농장: <strong>${dstEsc(f.name)}</strong> (${dstEsc(f.owner || '')}) · ${dstEsc(f.address || '주소 없음')} · ${dstEsc(f.phone || '전화 없음')} ${badge}</div>`);
+  } else if (printed.length) {
+    rows.push('<div class="dst-warn">⚠ 등록된 농장을 찾지 못했습니다. 위 농장 칸에서 고르세요. 고르지 않고 저장하면 명세표에 적힌 이름으로 저장됩니다(농장 등록 후 수정해서 연결할 수 있습니다).</div>');
+  }
+  // 자동으로 확실히 연결된 경우엔 주소까지 겹치는 농장만, 아니면 이름만 같아도 후보로 보여 준다.
+  const minScore = st.matchMode === 'auto' ? 40 : 20;
+  const others = (st.matches || []).filter(m => m.farm.id !== fid && m.score >= minScore).slice(0, 4);
+  if (others.length) {
+    rows.push(`<div class="text-muted" style="margin-top:2px">다른 후보: ${others.map(m => `<button type="button" class="dst-chip" onclick="dstPickCandidate('${m.farm.id}')">${dstEsc(m.farm.name)} (${dstEsc(m.farm.owner || '')})${m.why.length ? ' · ' + dstEsc(m.why.join('·')) : ''}</button>`).join('')}</div>`);
+  }
+  el.innerHTML = rows.join('');
+  el.style.display = rows.length ? '' : 'none';
+}
+
+// 품목 편집 표
+function dstItemRowHtml(it) {
+  const v = x => (x == null ? '' : x);
+  const num = x => (x == null || x === '' ? '' : Number(x).toLocaleString());
+  return `<tr class="dst-item-row"${it.ocrName ? ` data-ocr-name="${dstEsc(it.ocrName)}"` : ''}>
+    <td><input class="dst-i-name" list="dst-name-list" value="${dstEsc(v(it.name))}" placeholder="품목명"${it.ocrName ? ` title="사진에서 읽은 글자: ${dstEsc(it.ocrName)}"` : ''}></td>
+    <td><input class="dst-i-spec" list="dst-spec-list" value="${dstEsc(v(it.spec))}" placeholder="1L"></td>
+    <td><input class="dst-i-kind" list="dst-kind-list" value="${dstEsc(v(it.kind))}" placeholder="보조"></td>
+    <td><input class="dst-i-qty" inputmode="decimal" value="${dstEsc(num(it.qty))}" oninput="dstOnQtyUnit(this)"></td>
+    <td><input class="dst-i-unit" inputmode="numeric" value="${dstEsc(num(it.unitPrice))}" oninput="dstOnQtyUnit(this)"></td>
+    <td><input class="dst-i-amount" inputmode="numeric" value="${dstEsc(num(it.amount))}" oninput="dstCheckRow(this.closest('tr')); dstUpdateTotal()"></td>
+    <td class="dst-i-flag"></td>
+    <td><button type="button" class="btn btn-outline btn-sm" onclick="this.closest('tr').remove(); dstUpdateTotal()" title="이 줄 지우기">✕</button></td>
+  </tr>`;
+}
+function dstRenderItems(items, statedTotal) {
+  const body = document.getElementById('dst-items-body');
+  body.innerHTML = (items.length ? items : []).map(dstItemRowHtml).join('');
+  document.getElementById('dst-stated-total').value = statedTotal == null ? '' : Number(statedTotal).toLocaleString();
+  body.querySelectorAll('tr').forEach(dstCheckRow);
+  dstUpdateTotal();
+}
+function dstAddItemRow() {
+  const body = document.getElementById('dst-items-body');
+  body.insertAdjacentHTML('beforeend', dstItemRowHtml({}));
+  body.lastElementChild.querySelector('.dst-i-name').focus();
+}
+function dstOnQtyUnit(inp) {
+  const tr = inp.closest('tr');
+  const q = dstNum(tr.querySelector('.dst-i-qty').value), u = dstNum(tr.querySelector('.dst-i-unit').value);
+  if (q != null && u != null) tr.querySelector('.dst-i-amount').value = Math.round(q * u).toLocaleString();
+  dstCheckRow(tr);
+  dstUpdateTotal();
+}
+function dstCheckRow(tr) {
+  const q = dstNum(tr.querySelector('.dst-i-qty').value), u = dstNum(tr.querySelector('.dst-i-unit').value), a = dstNum(tr.querySelector('.dst-i-amount').value);
+  const flag = tr.querySelector('.dst-i-flag');
+  const bad = q != null && u != null && a != null && Math.round(q * u) !== a;
+  flag.innerHTML = bad ? '<span class="dst-warn" title="수량×단가가 금액과 다릅니다">⚠</span>' : (tr.dataset.ocrName ? `<span class="text-muted" title="사진에서 「${dstEsc(tr.dataset.ocrName)}」로 읽은 것을 등록된 이름으로 바꿨습니다">✎</span>` : '');
+}
+function dstCollectItems() {
+  return [...document.querySelectorAll('#dst-items-body tr')].map(tr => {
+    const it = {
+      name: tr.querySelector('.dst-i-name').value.trim(),
+      spec: tr.querySelector('.dst-i-spec').value.trim(),
+      kind: tr.querySelector('.dst-i-kind').value.trim(),
+      qty: dstNum(tr.querySelector('.dst-i-qty').value),
+      unitPrice: dstNum(tr.querySelector('.dst-i-unit').value),
+      amount: dstNum(tr.querySelector('.dst-i-amount').value),
+    };
+    if (tr.dataset.ocrName && tr.dataset.ocrName !== it.name) it.ocrName = tr.dataset.ocrName;
+    return it;
+  }).filter(it => it.name || it.qty != null || it.amount != null);
+}
+// 명세표 합계는 사진에서 읽은 값으로 채우되 고칠 수 있다(비우면 품목 금액 합계로 저장).
+function dstStatedTotal() { return dstNum(document.getElementById('dst-stated-total')?.value); }
+function dstUpdateTotal() {
+  const sumEl = document.getElementById('dst-sum'), chk = document.getElementById('dst-total-check');
+  if (!sumEl || !chk) return;
+  const sum = dstSumItems(dstCollectItems());
+  const stated = dstStatedTotal();
+  sumEl.textContent = dstWon(sum);
+  chk.innerHTML = stated == null ? '' : sum === stated ? '<span style="color:var(--green)">✅ 일치</span>' : '<span class="dst-warn">⚠ 다름 — 빠진 줄이나 숫자를 확인하세요</span>';
+}
+
+function dstRemovePhoto() {
+  if (!dstState) return;
+  dstState.file = null;
+  dstState.rotation = 0;
+  if (dstState.imagePath) dstState.removeImage = true;
+  dstRenderPhoto();
+}
+function dstPickReplacePhoto() {
+  const inp = document.getElementById('dst-file-one');
+  inp.value = '';
+  inp.click();
+}
+function dstOnReplacePhoto(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f || !dstState) return;
+  dstState.file = f;
+  dstState.rotation = 0;
+  dstState.autoOrient = true;
+  dstRenderPhoto();
+  dstRunOcr();
+}
+
+async function dstMakeUploadBlob(blob, rotation) {
+  try {
+    const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    const c = dstDrawRotated(bmp, rotation, 1800);
+    bmp.close?.();
+    const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+    return out || blob;
+  } catch (e) { return blob; }
+}
+function dstNewPath() {
+  const id = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  return `statements/${id}.jpg`;
+}
+
+async function saveDrugStatement() {
+  const st = dstState;
+  if (!st || st.busy) return;
+  const tradeDate = document.getElementById('dst-date').value;
+  if (!tradeDate) { alert('거래일을 입력하세요.'); return; }
+  const items = dstCollectItems();
+  if (items.some(it => !it.name)) { alert('품목명이 비어 있는 줄이 있습니다. 채우거나 ✕로 지우세요.'); return; }
+  if (!items.length && !confirm('품목이 없습니다. 그래도 저장할까요?')) return;
+  const fid = document.getElementById('dst-farm').value;
+  const f = fid ? load('farms').find(x => x.id === fid) : null;
+  if (!f) {
+    if (!st.printedName) { alert('농장을 고르세요.\n(목록에 없는 농장이면 「농장 등록/관리」에서 먼저 등록하세요)'); return; }
+    if (!confirm(`등록된 농장을 고르지 않았습니다.\n명세표에 적힌 「${st.printedName}」(으)로 저장할까요?`)) return;
+  }
+  const stated = dstStatedTotal();
+  const sum = dstSumItems(items);
+  const totalAmount = stated != null ? stated : (items.length ? sum : null);
+  if (stated != null && items.length && sum !== stated &&
+      !confirm(`품목 금액 합계(${dstWon(sum)})가 명세표 합계(${dstWon(stated)})와 다릅니다.\n그래도 저장할까요?`)) return;
+
+  const dup = load('drugStatements').find(s => s.id !== st.editingId && s.tradeDate === tradeDate &&
+    (f ? s.farmId === f.id : (s.farmName === st.printedName)) && Number(dstTotalOf(s)) === Number(totalAmount ?? sum));
+  if (dup && !confirm('같은 날짜·농장·금액의 명세표가 이미 저장되어 있습니다(같은 명세표를 두 번 스캔했을 수 있습니다).\n그래도 저장할까요?')) return;
+
+  const rec = st.editingId ? load('drugStatements').find(s => s.id === st.editingId) : null;
+  const obj = {
+    tradeDate,
+    farmId: f ? f.id : null,
+    farmName: f ? f.name : st.printedName,
+    owner: f ? f.owner : null,
+    address: f ? f.address : (st.printedAddress || null),
+    phone: f ? f.phone : (st.printedPhone || null),
+    printedFarmName: st.printedName || null,
+    items,
+    totalAmount,
+    memo: document.getElementById('dst-memo').value.trim(),
+    imagePath: st.imagePath && !st.removeImage ? st.imagePath : null,
+    ocrText: st.ocrText || null,
+    createdByEmail: rec ? rec.createdByEmail : await currentUserEmail(),
+  };
+
+  dstSetBusy(true);
+  let uploaded = null;
+  const oldPath = st.imagePath;
+  try {
+    // 새 사진이거나 돌려서 저장해야 하면 똑바로 세운 JPEG로 올린다. 실패하면 저장을 멈춘다.
+    if (st.file || (st.rotation && oldPath && !st.removeImage)) {
+      const src = await dstSourceBlob();
+      if (src) {
+        const up = await dstMakeUploadBlob(src, st.rotation);
+        const path = dstNewPath();
+        const { error } = await sb.storage.from(DST_BUCKET).upload(path, up, { contentType: 'image/jpeg' });
+        if (error) throw new Error('사진 올리기 실패: ' + error.message);
+        uploaded = path;
+        obj.imagePath = path;
+      }
+    }
+    let saved;
+    try {
+      saved = st.editingId ? await updateRow('drugStatements', st.editingId, obj) : await insertRow('drugStatements', obj);
+    } catch (e) {
+      if (uploaded) { try { await sb.storage.from(DST_BUCKET).remove([uploaded]); } catch (_) { /* 남아도 화면엔 영향 없음 */ } }
+      throw e;
+    }
+    if (oldPath && oldPath !== saved.imagePath) {
+      try { await sb.storage.from(DST_BUCKET).remove([oldPath]); } catch (_) { /* 옛 사진 정리 실패는 무시 */ }
+      delete dstUrlCache[oldPath];
+    }
+  } catch (e) {
+    dstSetBusy(false);
+    alert('저장 실패: ' + (e.message || e));
+    return;
+  }
+  const more = dstQueue.length;
+  closeDstEdit(true);
+  renderDrugStatements();
+  if (more) dstOpenNext();
+}
+
+// ─── 상세 보기 ─────────────────────────────────────────────────────────────
+async function dstSignedUrl(path) {
+  const c = dstUrlCache[path];
+  if (c && c.exp > Date.now()) return c.url;
+  try {
+    const { data, error } = await sb.storage.from(DST_BUCKET).createSignedUrl(path, 3600);
+    if (error || !data?.signedUrl) return null;
+    dstUrlCache[path] = { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 };
+    return data.signedUrl;
+  } catch (e) { return null; }
+}
+
+async function openDrugStatementView(id) {
+  const s = load('drugStatements').find(x => x.id === id);
+  if (!s) return;
+  dstViewId = id;
+  const f = dstFarmOf(s);
+  const items = s.items || [];
+  const sum = dstSumItems(items);
+  document.getElementById('dst-view-title').textContent = `거래명세표 · ${s.tradeDate || ''}`;
+  const body = document.getElementById('dst-view-body');
+  body.innerHTML = `
+    <div class="dst-view-grid">
+      <div>
+        <div class="dst-view-farm">
+          <div><strong style="font-size:15px">${dstEsc(f.name)}</strong> ${dstEsc(f.owner)} ${f.linked ? '' : '<span class="badge badge-amber">등록 농장과 연결 안 됨</span>'}</div>
+          <div class="text-muted">${dstEsc(f.address || '')}${f.phone ? ' · ' + dstEsc(f.phone) : ''}</div>
+          ${s.printedFarmName && s.printedFarmName !== f.name ? `<div class="text-muted">명세표 표기: ${dstEsc(s.printedFarmName)}</div>` : ''}
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>품목</th><th>규격</th><th>구분</th><th style="text-align:right">수량</th><th style="text-align:right">단가</th><th style="text-align:right">금액</th></tr></thead>
+          <tbody>${items.map(it => `<tr><td>${dstEsc(it.name)}</td><td>${dstEsc(it.spec || '')}</td><td>${dstEsc(it.kind || '')}</td><td style="text-align:right">${Number(it.qty || 0).toLocaleString()}</td><td style="text-align:right">${dstWon(it.unitPrice)}</td><td style="text-align:right">${dstWon(it.amount)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">품목 없음</td></tr>'}</tbody>
+          <tfoot><tr><td colspan="5" style="text-align:right"><strong>합계</strong></td><td style="text-align:right"><strong>${dstWon(dstTotalOf(s))}</strong>${s.totalAmount != null && items.length && sum !== Number(s.totalAmount) ? `<div class="dst-warn" style="font-size:11px">품목 합 ${dstWon(sum)}</div>` : ''}</td></tr></tfoot>
+        </table></div>
+        ${s.memo ? `<div style="margin-top:8px">📝 ${dstEsc(s.memo)}</div>` : ''}
+      </div>
+      <div class="dst-view-photo" id="dst-view-photo">${s.imagePath ? '<span class="text-muted">사진 불러오는 중…</span>' : '<span class="text-muted">저장된 사진이 없습니다</span>'}</div>
+    </div>`;
+  openModal('modal-dst-view');
+  if (s.imagePath) {
+    const url = await dstSignedUrl(s.imagePath);
+    const box = document.getElementById('dst-view-photo');
+    if (dstViewId !== id || !box) return;
+    box.innerHTML = url ? `<a href="${dstEsc(url)}" target="_blank" rel="noopener" title="크게 보기"><img src="${dstEsc(url)}" alt="거래명세표 사진"></a>` : '<span class="text-muted">사진을 불러오지 못했습니다</span>';
+  }
+}
+function dstEditFromView() {
+  const id = dstViewId;
+  closeModal('modal-dst-view');
+  if (id) { dstQueue = []; openDrugStatementModal(id, null); }
+}
+async function deleteDrugStatement() {
+  const s = load('drugStatements').find(x => x.id === dstViewId);
+  if (!s) return;
+  const f = dstFarmOf(s);
+  if (!confirm(`${s.tradeDate} ${f.name} 거래명세표를 삭제할까요?${s.imagePath ? '\n(사진도 함께 지워집니다)' : ''}`)) return;
+  try {
+    await deleteRow('drugStatements', s.id);
+  } catch (e) { alert('삭제 실패: ' + e.message); return; }
+  if (s.imagePath) { try { await sb.storage.from(DST_BUCKET).remove([s.imagePath]); } catch (_) { /* 사진 정리 실패는 무시 */ } }
+  closeModal('modal-dst-view');
+  renderDrugStatements();
+}
+
+function showDrugStatementsPage() {
+  dstInitDropPaste();
+  renderDrugStatements();
+}
