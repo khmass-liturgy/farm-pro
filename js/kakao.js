@@ -378,7 +378,8 @@ function showKakaoReady({ title, count, thumbUrls, payload, desc, blobs = [] }) 
     '거기서 받을 친구·채팅방을 고르세요. 이미지를 누르면 크게 볼 수 있습니다.';
   const canCopy = !!(navigator.clipboard && window.ClipboardItem) && blobs.length > 0;
   document.getElementById('kakao-ready-thumbs').innerHTML = thumbUrls.map((u, i) =>
-    `<div class="kakao-thumb"><a href="${u}" target="_blank" rel="noopener" title="${i + 1}번째 서식 크게 보기"><img src="${u}" alt="${i + 1}번째 서식" style="height:220px;width:auto;display:block;border:1px solid var(--border);border-radius:4px;box-shadow:var(--shadow)"></a>` +
+    // 미리보기는 끌리지 않게 막는다 — PC 카카오톡에 끌어다 놓으면 브라우저 안의 이미지라 「열 수 없는 파일」로 전송이 막힌다.
+    `<div class="kakao-thumb"><a href="${u}" target="_blank" rel="noopener" draggable="false" ondragstart="return false" title="${i + 1}번째 서식 크게 보기"><img src="${u}" alt="${i + 1}번째 서식" draggable="false" style="height:220px;width:auto;display:block;border:1px solid var(--border);border-radius:4px;box-shadow:var(--shadow)"></a>` +
     (canCopy ? `<button class="btn btn-outline btn-sm" onclick="kakaoCopyReadyImage(${i}, this)" title="이 이미지를 복사합니다 — PC 카카오톡 대화창에 Ctrl+V로 붙여넣어 보내세요">📋 복사</button>` : '') +
     `</div>`).join('');
   const shareBtn = document.getElementById('kakao-ready-share-btn');

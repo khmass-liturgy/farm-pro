@@ -97,9 +97,9 @@
     "semantic_hash": "92c85809889bfe8eafa65dc0e8428c52"
   },
   "js/kakao.js": {
-    "mtime": 1796949535.5892792,
-    "seen": 1796949563.743516,
-    "ast_hash": "29bcd1c53a10c19fa79e27494cbb72fb",
+    "mtime": 1796949870.8971138,
+    "seen": 1796949892.4217818,
+    "ast_hash": "50476beba9bf4a39d6355180bec75715",
     "semantic_hash": ""
   },
   "js/masterdata.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796949535.591399,
-    "seen": 1796949563.7439332,
-    "ast_hash": "2cd0795410a97a58045ba7cdd804ddcf",
+    "mtime": 1796949870.9009616,
+    "seen": 1796949892.4230084,
+    "ast_hash": "fb2ca71b073e9e561a30a8464ecf57df",
     "semantic_hash": ""
   },
   "kakao-view.html": {
