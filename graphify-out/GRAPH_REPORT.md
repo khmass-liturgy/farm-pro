@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-11)
 
 ## Corpus Check
-- 41 files · ~107,303 words
+- 41 files · ~107,124 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 891 nodes · 1697 edges · 41 communities (36 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 22 edges (avg confidence: 0.85)
+- 889 nodes · 1692 edges · 41 communities (36 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 21 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `79693152`
+- Built from commit: `e2a1e2d9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -118,8 +118,8 @@ Cohesion: 0.13
 Nodes (28): caBatchLabel(), caDraft, CLINICAL_ITEMS, CLINICAL_MAX, dayAgeOn(), deleteClinicalAssessment(), GRADE_BANDS, gradeBadgeClass() (+20 more)
 
 ### Community 10 - "kakao.js"
-Cohesion: 0.10
-Nodes (43): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram(), kakaoBlobToDataUrl() (+35 more)
+Cohesion: 0.11
+Nodes (41): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram(), kakaoCanShareFiles() (+33 more)
 
 ### Community 11 - "app.js"
 Cohesion: 0.10

@@ -97,9 +97,9 @@
     "semantic_hash": "92c85809889bfe8eafa65dc0e8428c52"
   },
   "js/kakao.js": {
-    "mtime": 1796948369.3956475,
-    "seen": 1796948421.7725124,
-    "ast_hash": "c9bc19b5c3bdfce61637d6e74cbc6cb3",
+    "mtime": 1796949535.5892792,
+    "seen": 1796949563.743516,
+    "ast_hash": "29bcd1c53a10c19fa79e27494cbb72fb",
     "semantic_hash": ""
   },
   "js/masterdata.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796948378.065583,
-    "seen": 1796948421.7729793,
-    "ast_hash": "5127ca0b0232da337d2d6e99d052e3f3",
+    "mtime": 1796949535.591399,
+    "seen": 1796949563.7439332,
+    "ast_hash": "2cd0795410a97a58045ba7cdd804ddcf",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1796948378.0662189,
-    "seen": 1796948421.7730045,
-    "ast_hash": "84886eaa0ce4058efd152cb4963086d0",
+    "mtime": 1796949535.5918858,
+    "seen": 1796949563.7439523,
+    "ast_hash": "5b5aa7bad586d440c5cad0bd7fd46bc9",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -319,9 +319,9 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1796948378.0669875,
-    "seen": 1796948421.772237,
-    "ast_hash": "11938de36e11852bf0ff80501461cdd0",
+    "mtime": 1796949535.5924242,
+    "seen": 1796949563.7432656,
+    "ast_hash": "d81f5f375d7cabee0d3babe038437df2",
     "semantic_hash": ""
   }
 }
