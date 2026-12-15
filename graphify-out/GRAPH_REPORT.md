@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-11)
+# Graph Report - farm-pro  (2026-12-15)
 
 ## Corpus Check
-- 41 files · ~109,401 words
+- 41 files · ~109,439 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
 
 ## Summary
-- 991 nodes · 1971 edges · 42 communities (37 shown, 5 thin omitted)
+- 992 nodes · 1973 edges · 42 communities (37 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4a5e3a42`
+- Built from commit: `9aea7f9d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -56,16 +56,16 @@
 - drugStatements.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `renderDrugStatements()` - 18 edges
-2. `dstRunOcr()` - 18 edges
+1. `dstRunOcr()` - 18 edges
+2. `renderDrugStatements()` - 18 edges
 3. `vetEntriesForYm()` - 16 edges
 4. `renderPrograms()` - 15 edges
 5. `vetDefaultYm()` - 15 edges
 6. `openDrugStatementModal()` - 13 edges
 7. `saveDrugStatement()` - 13 edges
-8. `renderDstDrugCard()` - 12 edges
-9. `kakaoSendFarms()` - 12 edges
-10. `kakaoSendPrintPages()` - 12 edges
+8. `kakaoSendFarms()` - 12 edges
+9. `kakaoSendPrintPages()` - 12 edges
+10. `vetOfficeInfo()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -87,8 +87,8 @@ Cohesion: 0.07
 Nodes (62): attachDrugDetails(), bindDsearch(), CHOSEONG, choseongMatchIndex(), dropExportOnly(), DRUG_FORM_WHITELIST, DRUG_SPECIES, DRUG_SYMPTOM_ALIAS (+54 more)
 
 ### Community 2 - "preShipment.js"
-Cohesion: 0.08
-Nodes (46): addPsRow(), buildPreShipmentHtml(), buildPsExcelFile(), buildPsFeeSheet(), collectPsRows(), deleteSelectedPreShipments(), editSelectedPreShipment(), kakaoSendSelectedPreShipments() (+38 more)
+Cohesion: 0.07
+Nodes (47): addPsRow(), buildPreShipmentHtml(), buildPsExcelFile(), buildPsFeeSheet(), collectPsRows(), deleteSelectedPreShipments(), editSelectedPreShipment(), kakaoSendSelectedPreShipments() (+39 more)
 
 ### Community 3 - "movePermit.js"
 Cohesion: 0.09
@@ -241,7 +241,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07510204081632653 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07372549019607844 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09408033826638477 - nodes in this community are weakly interconnected._
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**

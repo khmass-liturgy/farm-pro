@@ -597,17 +597,21 @@ function kakaoSendSelectedPreShipments() {
 
 // ─── 엑셀 출력: AI 검사를 위한 현장 시료채취 결과 기록대장 (<서식 1>) ─────────
 // 공수의사 → 시군 제출 양식. 채취일이 같은 농장을 이어 적고, 날짜가 끝날 때마다
-// "북부시험소" 줄을 넣는다(시료를 시험소에 의뢰한 방문). 한 날 농장을 3곳 이상
-// 돌면 그날 시험소 줄의 "8H초과 차감시간"에 1을 적는다.
+// "북부시험소" 줄을 넣는다(시료를 시험소에 의뢰한 방문). 그날 소요시간(농장 수×2시간 +
+// 시험소 3시간)이 8시간을 넘으면 넘은 시간을 그 시험소 줄의 "8H초과 차감시간"에 적는다
+// (농장 3곳 → 9시간 → 1, 4곳 → 11시간 → 3, 5곳 → 13시간 → 5).
 // 서식(글꼴·테두리·열 너비)을 살려야 해서 스타일을 지원하는 ExcelJS를 필요할 때만 불러온다.
 const PS_LAB_NAME = '북부시험소';
 const PS_LAB_ADDRESS = '경기도 양주시 고덕로 229-26';
-const PS_OVER8H_MIN_FARMS = 3;
+const PS_DAY_MAX_HOURS = 8;
 
 // <서식 2> 시료채취비용 지급 신청서 — 같은 파일의 두 번째 시트로 함께 저장한다.
 // 시간 기준은 원본 서식의 값: 농가당 2시간, 시험소 방문 1회당 3시간, 시간당 26,500원,
-// 8시간 초과 차감은 시험소 줄에 1이 찍힌 날마다 1시간.
-const PS_FEE = { hourly: 26500, hoursPerFarm: 2, hoursPerLabVisit: 3, over8hDeduct: 1 };
+// 8시간 초과 차감은 날마다 8시간을 넘은 시간(시험소 줄에 적힌 값)의 합.
+const PS_FEE = { hourly: 26500, hoursPerFarm: 2, hoursPerLabVisit: 3 };
+function psOver8hHours(farmCount) {
+  return Math.max(0, farmCount * PS_FEE.hoursPerFarm + PS_FEE.hoursPerLabVisit - PS_DAY_MAX_HOURS);
+}
 const PS_APPLICANT = {
   address: '경기도 파주시 청석로300,920-302',
   account: 'SC제일은행 402-20-552944',
@@ -758,15 +762,15 @@ async function buildPsExcelFile(list, range) {
       put(10, ''); put(11, '');
       r++; farmCount++;
     }
-    const over = farms.length >= PS_OVER8H_MIN_FARMS;
+    const over = psOver8hHours(farms.length);
     ws.getRow(r).height = 27;
     put(1, no++); put(2, '');
     put(3, PS_LAB_NAME, { font: { name: '굴림체', size: 10 } });
     put(4, '-', { font: { name: '돋움', size: 9 } }); put(5, '-');
     put(6, PS_LAB_ADDRESS, { left: true }); put(7, '-'); put(8, '-'); put(9, '', { wrap: true });
     put(10, '샘플링시료\n검사의뢰', { wrap: true });
-    put(11, over ? 1 : '');
-    r++; labVisits++; if (over) over8h++;
+    put(11, over || '');
+    r++; labVisits++; over8h += over;
   }
 
   ws.getRow(r).height = 21.6;
@@ -804,7 +808,7 @@ function buildPsFeeSheet(wb, { farmCount, labVisits, over8h, monthEnd }) {
   const farmHours = farmCount * PS_FEE.hoursPerFarm;
   const labHours = labVisits * PS_FEE.hoursPerLabVisit;
   const total = farmHours + labHours;
-  const deduct = over8h * PS_FEE.over8hDeduct;
+  const deduct = over8h;
   const finalHours = total - deduct;
   const amount = finalHours * PS_FEE.hourly;
 
