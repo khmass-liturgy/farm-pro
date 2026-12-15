@@ -617,6 +617,25 @@ const PS_APPLICANT = {
   account: 'SC제일은행 402-20-552944',
 };
 
+// 신청서 「(서명)」 위에 찍는 병원 도장. 크기·자리는 엑셀 100% 화면 기준 픽셀로,
+// 도장 62px 정사각형을 E열 시작보다 14px 왼쪽·27행 위 8px에서 시작해 (서명)을 덮는다.
+// (신청서 줄 높이는 모두 고정해 둔다 — 행 높이가 자동으로 바뀌면 도장이 위아래로 밀린다.)
+const PS_STAMP_SRC = 'img/ps-stamp.png';
+const PS_STAMP = { size: 62, col: 3, colOffPx: 94, row: 25, rowOffPx: 12 }; // col·row는 0부터(3=D열 폭 108px, 25=26행)
+async function psStampDataUrl() {
+  try {
+    const r = await fetch(PS_STAMP_SRC);
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    return await new Promise(res => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => res(null);
+      fr.readAsDataURL(blob);
+    });
+  } catch (_) { return null; }
+}
+
 function loadExcelJs() {
   if (window.ExcelJS) return Promise.resolve();
   return new Promise((resolve, reject) => {
@@ -785,13 +804,14 @@ async function buildPsExcelFile(list, range) {
   // 신청서 작성일: 조회한 구간(종료일)이 속한 달의 말일
   const refDate = (range.to || list[list.length - 1].sampledAt).split('-').map(Number);
   const monthEnd = new Date(refDate[0], refDate[1], 0);
-  buildPsFeeSheet(wb, { farmCount, labVisits, over8h, monthEnd });
+  const stamp = await psStampDataUrl();
+  buildPsFeeSheet(wb, { farmCount, labVisits, over8h, monthEnd, stamp });
 
   const buf = await wb.xlsx.writeBuffer();
   return { fileName, blob: new Blob([buf], { type: 'application/octet-stream' }) };
 }
 
-function buildPsFeeSheet(wb, { farmCount, labVisits, over8h, monthEnd }) {
+function buildPsFeeSheet(wb, { farmCount, labVisits, over8h, monthEnd, stamp }) {
   const ws = wb.addWorksheet('Sheet2');
   [23.9, 17.1, 8.8, 15.4, 8.8, 5.4].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
   const F = (size) => ({ name: 'HY헤드라인M', size });
@@ -815,6 +835,11 @@ function buildPsFeeSheet(wb, { farmCount, labVisits, over8h, monthEnd }) {
   ws.getRow(2).height = 26.4; ws.getRow(3).height = 18; ws.getRow(9).height = 20.4;
   for (let r = 12; r <= 19; r++) ws.getRow(r).height = 30;
   ws.getRow(31).height = 36.6;
+  // 나머지 줄 높이도 고정한다. 높이가 비어 있으면 프로그램이 글자 크기에 맞춰 늘리는데,
+  // 그러면 (서명) 위 도장이 위아래로 밀린다(14pt 글자 줄 19.5pt, 빈 줄 15pt — 자동 높이와 비슷한 값).
+  [1, 11, 21, 23, 24, 26, 28, 29, 30].forEach(r => { ws.getRow(r).height = 15; });
+  [4, 5, 6, 7, 8, 10, 20, 22].forEach(r => { ws.getRow(r).height = 19.5; });
+  [25, 27].forEach(r => { ws.getRow(r).height = 21; });
 
   set('A1', '<서식 2>', 9);
   ws.mergeCells('A2:F2');
@@ -854,5 +879,14 @@ function buildPsFeeSheet(wb, { farmCount, labVisits, over8h, monthEnd }) {
   set('E25', monthEnd.getDate(), 14, 'center');
   set('F25', '일', 14, 'left');
   set('B27', '공수의사 : ', 14, 'left'); set('C27', `${RX_CLINIC.vetName} 수의사`, 14, 'left'); set('E27', '(서명)', 9, 'left');
+  if (stamp) {
+    const EMU = 9525; // 1px
+    const id = wb.addImage({ base64: stamp, extension: 'png' });
+    ws.addImage(id, {
+      tl: { nativeCol: PS_STAMP.col, nativeColOff: PS_STAMP.colOffPx * EMU, nativeRow: PS_STAMP.row, nativeRowOff: PS_STAMP.rowOffPx * EMU },
+      ext: { width: PS_STAMP.size, height: PS_STAMP.size },
+      editAs: 'oneCell',
+    });
+  }
   set('A31', '파주시장', 28, 'left');
 }
