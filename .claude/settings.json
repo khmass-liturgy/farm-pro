@@ -13,7 +13,18 @@
       "Bash(git commit -q -m *)",
       "Bash(git push -q origin HEAD:main)",
       "Bash(git push -q origin HEAD)",
-      "Bash(git push -q -u origin HEAD)"
+      "Bash(git push -q -u origin HEAD)",
+      "Bash(git fetch origin main)",
+      "Bash(git fetch -q origin main)",
+      "Bash(git fetch origin main -q)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\n\" http://127.0.0.1:8765/index.html)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8765/index.html)",
+      "Bash(graphify --help)",
+      "Bash(graphify --version)",
+      "mcp__claude-code-remote__get_environment",
+      "mcp__claude-code-remote__read_documentation",
+      "mcp__claude-code-remote__list_repos",
+      "mcp__Supabase__list_projects"
     ]
   },
   "hooks": {
