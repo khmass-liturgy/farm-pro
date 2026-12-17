@@ -262,8 +262,11 @@ function psRowHtml(idx, row, isSaved) {
   const sampleInputs = PS_SAMPLE_COLS.map(c =>
     `<td><input id="ps-${c.key}-${idx}" type="number" min="0" value="${v(c.key)}" style="width:100%"></td>`
   ).join('');
-  return `<tr id="ps-row-${idx}">
-    <td><input id="ps-house-${idx}" value="${v('house')}" placeholder="예) 1동" style="width:100%"></td>
+  // 줄 안의 어느 칸이든 손으로 고치면 touched 표시를 남긴다 — 출하동을 줄였을 때
+  // 출하동 때문에 생긴 빈 줄만 지우고, 뭔가 적어 둔 줄은 남기기 위함이다.
+  // 사육사 칸을 직접 고치면 manualEdit을 남겨 출하동이 바뀌어도 덮지 않는다.
+  return `<tr id="ps-row-${idx}" oninput="this.dataset.touched='1'">
+    <td><input id="ps-house-${idx}" value="${v('house')}" placeholder="예) 1동" oninput="this.dataset.manualEdit='1'" style="width:100%"></td>
     <td><input id="ps-count-${idx}" type="number" min="0" value="${v('count')}" oninput="this.dataset.manualEdit='1'"${lockAttr} style="width:100%"></td>
     <td><input id="ps-age-${idx}" type="number" min="0" value="${v('ageDays')}" oninput="this.dataset.manualEdit='1'"${lockAttr} style="width:100%"></td>
     <td><input id="ps-dead-${idx}" type="number" min="0" value="${v('deadCount')}" style="width:100%"></td>
@@ -284,6 +287,65 @@ function addPsRow(row) {
 
 function removePsRow(idx) {
   document.getElementById(`ps-row-${idx}`)?.remove();
+}
+
+// 출하동(검사동) 칸의 글을 동 이름 목록으로 바꾼다. 실제로는 "3", "1,2동", "1동, 2동",
+// "1~3동"처럼 섞어 적으므로 쉼표·가운뎃점·빈칸으로 나누고 "1~3"/"1-3"은 범위로 펼친다.
+// "전동"/"전체"는 사육동수만큼(1동~N동)으로 본다. 가동·A동처럼 한 글자 이름도 받는다.
+// 아직 덜 적은 글("1~" 등)은 건너뛰어 빈 목록이 되면 호출한 쪽이 아무것도 바꾸지 않는다.
+function psParseShipHouses(text) {
+  const s = String(text || '').replace(/[()]/g, ' ').trim();
+  if (!s) return [];
+  if (/^(전\s*동|전체|모든\s*동)$/.test(s)) {
+    const n = Math.min(Number(document.getElementById('ps-house-count')?.value) || 0, 50);
+    return Array.from({ length: n }, (_, i) => `${i + 1}동`);
+  }
+  const out = [];
+  s.split(/[,，、·ㆍ\/\s]+|및/).forEach(tok => {
+    const t = tok.replace(/동/g, '').trim();
+    const range = t.match(/^(\d+)\s*[~∼\-–]\s*(\d+)$/);
+    if (range && Number(range[2]) > Number(range[1]) && Number(range[2]) - Number(range[1]) < 50) {
+      for (let i = Number(range[1]); i <= Number(range[2]); i++) out.push(`${i}동`);
+    } else if (/^\d+[A-Za-z]?$|^[A-Za-z가-힣]$/.test(t)) {
+      out.push(`${t.replace(/^0+(?=\d)/, '')}동`);
+    }
+  });
+  return [...new Set(out)];
+}
+
+// 출하동(검사동)을 적으면 동별 시료채취 내역의 사육사 칸을 같은 동으로 맞춘다.
+// - 사육사 칸을 손으로 고친 줄은 덮지 않고, 그 줄에 이미 있는 동은 다시 배정하지 않는다.
+// - 출하동이 줄보다 많으면 기본값 줄(사육수수·일령·채취수량 기본값)을 더 만든다.
+// - 출하동을 줄여 남는 줄은, 출하동 때문에 새로 생겼고 아무 칸도 손대지 않은 줄만 지운다.
+function onPsShipHousesInput() {
+  const tbody = document.getElementById('ps-rows-body');
+  if (!tbody) return;
+  const houses = psParseShipHouses(document.getElementById('ps-ship-houses').value);
+  if (!houses.length) return;
+  const houseInput = tr => document.getElementById(`ps-house-${tr.id.replace('ps-row-', '')}`);
+  // 직접 고친 칸이 "1동(아바)"처럼 품종을 덧붙였어도 앞의 동 이름으로 같은 동인지 본다.
+  const houseKey = v => {
+    const s = String(v || '').replace(/\s/g, '');
+    const m = s.match(/^0*(\d+[A-Za-z]?|[A-Za-z가-힣])동/);
+    return m ? `${m[1]}동` : s;
+  };
+  const rows = [...tbody.children];
+  const manualRows = rows.filter(tr => houseInput(tr)?.dataset.manualEdit === '1');
+  const taken = new Set(manualRows.map(tr => houseKey(houseInput(tr).value)));
+  const todo = houses.filter(h => !taken.has(h));
+  const autoRows = rows.filter(tr => !manualRows.includes(tr));
+  todo.forEach((h, i) => {
+    let tr = autoRows[i];
+    if (!tr) {
+      addPsRow();
+      tr = tbody.lastElementChild;
+      tr.dataset.fromShip = '1';
+    }
+    houseInput(tr).value = h;
+  });
+  autoRows.slice(todo.length).forEach(tr => {
+    if (tr.dataset.fromShip === '1' && tr.dataset.touched !== '1') tr.remove();
+  });
 }
 
 function collectPsRows() {

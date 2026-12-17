@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-15)
+# Graph Report - farm-pro  (2026-12-17)
 
 ## Corpus Check
-- 41 files · ~109,677 words
+- 42 files · ~117,478 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
+- Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 994 nodes · 1976 edges · 42 communities (37 shown, 5 thin omitted)
+- 996 nodes · 1980 edges · 42 communities (37 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3566b17b`
+- Built from commit: `2f21c4fa`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -44,14 +44,14 @@
 - server.js
 - schedule.js
 - googleDrive.js
-- vetParseLedger
+- vetEntryView
 - saveVetPhotos
 - pbPremium.js
 - index.ts
 - rxProducts.js
 - necropsyReport.js
 - reports.js
-- vetMonthStats
+- vetEntriesForYm
 - vetCurrentPages
 - drugStatements.js
 
@@ -88,7 +88,7 @@ Nodes (62): attachDrugDetails(), bindDsearch(), CHOSEONG, choseongMatchIndex(), 
 
 ### Community 2 - "preShipment.js"
 Cohesion: 0.07
-Nodes (49): addPsRow(), buildPreShipmentHtml(), buildPsExcelFile(), buildPsFeeSheet(), collectPsRows(), deleteSelectedPreShipments(), editSelectedPreShipment(), kakaoSendSelectedPreShipments() (+41 more)
+Nodes (51): addPsRow(), buildPreShipmentHtml(), buildPsExcelFile(), buildPsFeeSheet(), collectPsRows(), deleteSelectedPreShipments(), editSelectedPreShipment(), kakaoSendSelectedPreShipments() (+43 more)
 
 ### Community 3 - "movePermit.js"
 Cohesion: 0.09
@@ -190,7 +190,7 @@ Nodes (9): computeEvantTargets(), isCoccidiosisVaccine(), jumpToEvantSchedule(),
 Cohesion: 0.46
 Nodes (7): backupPhotosToGoogleDrive(), ensureGDriveTokenClient(), gDriveFindOrCreateFolder(), gDriveFolderCache, gDriveUploadFile(), getGDriveAccessToken(), googleDriveEnabled()
 
-### Community 28 - "vetParseLedger"
+### Community 28 - "vetEntryView"
 Cohesion: 0.17
 Nodes (15): loadVetImportSheet(), onVetEntryFile(), renderVetImportPreview(), toggleVetImportAll(), toggleVetImportRow(), vetFarmForEntry(), vetFarmsByOwner(), vetImpAddDays() (+7 more)
 
@@ -214,7 +214,7 @@ Nodes (3): deleteRxProduct(), renderRxProducts(), saveRxProduct()
 Cohesion: 0.13
 Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(), editSelectedNecropsy(), kakaoSendSelectedNecropsies(), NC_ISSUER, ncEsc(), ncExcelRange() (+24 more)
 
-### Community 39 - "vetMonthStats"
+### Community 39 - "vetEntriesForYm"
 Cohesion: 0.16
 Nodes (20): openVetDailyBulk(), printAllVetDaily(), printSelectedVetDaily(), printSelectedVetDiary(), printVetDaily(), printVetDiary(), printVetPatrol(), renderVetDiaryList() (+12 more)
 
@@ -241,7 +241,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07039187227866474 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06801346801346801 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09408033826638477 - nodes in this community are weakly interconnected._
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
