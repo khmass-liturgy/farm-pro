@@ -7,9 +7,9 @@
     "ast_empty": true
   },
   ".claude/settings.json": {
-    "mtime": 1797730904.2087905,
-    "seen": 1797731291.4142394,
-    "ast_hash": "5ef235cf97ad002dc79641cc12d69d3a",
+    "mtime": 1797731866.2270656,
+    "seen": 1797731867.7150712,
+    "ast_hash": "5997163598f924061fc366ed75bed5ce",
     "semantic_hash": ""
   },
   ".github/workflows/daily-age-notify.yml": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797731055.070892,
-    "seen": 1797731291.4142992,
-    "ast_hash": "79a5f156b8fb1998cdb19b4c12144819",
+    "mtime": 1797731866.2335632,
+    "seen": 1797731867.7159076,
+    "ast_hash": "d63ed4f32cc9165a7be1570c95a52a5a",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -319,9 +319,9 @@
     "semantic_hash": ""
   },
   "js/drugStatements.js": {
-    "mtime": 1797731213.597753,
-    "seen": 1797731291.4142623,
-    "ast_hash": "61e548101f84baab145c94be1312b17e",
+    "mtime": 1797731821.652663,
+    "seen": 1797731867.7153072,
+    "ast_hash": "dc035acf9cf7eef2220906b55f527e6a",
     "semantic_hash": ""
   },
   "img/ps-stamp.png": {

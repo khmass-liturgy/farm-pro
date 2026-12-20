@@ -24,7 +24,8 @@
       "mcp__claude-code-remote__get_environment",
       "mcp__claude-code-remote__read_documentation",
       "mcp__claude-code-remote__list_repos",
-      "mcp__Supabase__list_projects"
+      "mcp__Supabase__list_projects",
+      "mcp__Supabase__list_tables"
     ]
   },
   "hooks": {

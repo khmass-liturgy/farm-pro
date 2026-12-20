@@ -160,7 +160,7 @@ function dstParseOcrText(text) {
     }
   }
 
-  out.balance = dstParseBalance(lines);
+  out.balance = dstParseBalance(lines, out.total);
 
   const kinds = dstKinds();
   lines.forEach(l => {
@@ -180,10 +180,35 @@ function dstParseOcrText(text) {
 // 전잔액·이월잔액은 지난 잔액이라 뺀다. 여러 번 나오면 맨 아래 것을 최종 잔액으로 본다.
 // 값이 같은 줄에 없고 바로 아래 줄에 칸 순서대로 숫자가 있으면(표 머리글만 있는 줄) 같은 순서의 숫자를 쓴다.
 // 문자인식이 「액」을 「맥」으로, 「잔」을 「찬」으로 읽는 일이 있어 함께 받는다.
-const DST_BAL_KEY_RE = /(전\s*일\s*|전\s*|이\s*월\s*|前\s*)?[잔찬]\s*[액맥]|합\s*계|소\s*계|입\s*금|공\s*급\s*가\s*액|부\s*가\s*세|세\s*액/g;
+const DST_BAL_KEY_RE = /(전\s*일\s*|전\s*|저\s*|이\s*월\s*|前\s*)?[잔찬]\s*[액맥]|합\s*계|소\s*계|입\s*금|공\s*급\s*가\s*액|부\s*가\s*세|세\s*액/g;
 const DST_BAL_NUM_RE = /[-−△▲]?\s*\(?\s*\d{1,3}(?:[,.]\d{3})+\s*\)?|[-−△▲]?\s*\b\d+\b/g;
 function dstBalNum(t) { return dstNum(String(t).replace(/\s+/g, '').replace(/[.,](?=\d{3}(?:\D|$))/g, '')); }
-function dstParseBalance(lines) {
+// 대한가축약품 명세표는 「전잔액 / +현재액 / 입금액 / 미수잔액」 칸이 따로 있고, 문자인식은 「미수잔액」 글자만 읽고
+// 숫자는 놓치는 일이 많다. 그래서 잔액 숫자를 바로 못 찾으면 전잔액 + 합계 − 입금으로 계산한다.
+// 입금액을 못 읽었으면 계산한 값(입금 0으로 본 값)이 명세표 어딘가에 숫자로 찍혀 있을 때만 쓴다.
+const DST_MONEY_RE = /\d{1,3}(?:[,.]\d{3})+/g;
+function dstParseBalance(lines, total) {
+  const direct = dstParseBalanceDirect(lines);
+  if (direct != null) return direct;
+  if (total == null || isNaN(total)) return null;
+  let prev = null, pay = null;
+  const nums = new Set();
+  lines.forEach(l => {
+    (l.match(DST_MONEY_RE) || []).forEach(t => nums.add(dstBalNum(t)));
+    if (prev == null) {
+      const m = l.match(/(?:전|저)\s*[잔찬]\s*[액맥]\s*[_:：\-|]?\s*(\d{1,3}(?:[,.]\d{3})+)/);
+      if (m) prev = dstBalNum(m[1]);
+    }
+    if (pay == null) {
+      const m = l.match(/입\s*금\s*액?\s*[_:：|]?\s*(\d{1,3}(?:[,.]\d{3})+|\d+)(?![\d,.])/);
+      if (m) pay = dstBalNum(m[1]);
+    }
+  });
+  if (prev == null) return null;
+  const bal = prev + Number(total) - (pay || 0);
+  return pay != null || nums.has(bal) ? bal : null;
+}
+function dstParseBalanceDirect(lines) {
   let found = null;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
@@ -207,11 +232,8 @@ function dstBalanceOf(s) {
   if (s.balanceAmount != null) return s.balanceAmount;
   if (!s.ocrText) return null;
   if (dstBalanceCache.has(s)) return dstBalanceCache.get(s);
-  let v = null;
-  for (const part of String(s.ocrText).split(/─{3,}[^\n]*─{3,}/)) {
-    v = dstParseBalance(part.split(/\r?\n/).map(x => x.trim()).filter(Boolean));
-    if (v != null) break;
-  }
+  const lines = String(s.ocrText).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const v = dstParseBalance(lines, dstTotalOf(s));
   dstBalanceCache.set(s, v);
   return v;
 }
@@ -1078,6 +1100,10 @@ async function dstRunOcr() {
     if (best.rot !== st.rotation) { st.rotation = best.rot; st.autoRotated = true; dstRenderPhoto(); }
     const rotNote = st.autoRotated && st.rotation ? ` · 사진이 ${st.rotation === 180 ? '거꾸로' : '옆으로 누워'} 있어 자동으로 돌려 읽었습니다` : '';
     const parsed = best.parsed, texts = best.texts;
+    // 잔액은 모든 판의 글자를 모아 명세표 합계(여러 판을 합쳐 고른 값)로 다시 계산한다.
+    { const all = texts.join('\n').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      const b = dstParseBalance(all, parsed.total != null ? parsed.total : dstSumItems(parsed.items));
+      if (b != null) parsed.balance = b; }
     const text = texts.join('\n\n───── 다른 방식으로 다시 읽은 글자 ─────\n\n');
     st.ocrText = text;
     document.getElementById('dst-ocr-text').textContent = text;

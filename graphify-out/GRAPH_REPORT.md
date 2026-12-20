@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-20)
 
 ## Corpus Check
-- 41 files · ~111,085 words
+- 41 files · ~111,271 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
 
 ## Summary
-- 1004 nodes · 2004 edges · 42 communities (37 shown, 5 thin omitted)
+- 1005 nodes · 2010 edges · 42 communities (37 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f009b1b8`
+- Built from commit: `453d3156`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -56,8 +56,8 @@
 - drugStatements.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `renderDrugStatements()` - 19 edges
-2. `dstRunOcr()` - 18 edges
+1. `dstRunOcr()` - 20 edges
+2. `renderDrugStatements()` - 19 edges
 3. `vetEntriesForYm()` - 16 edges
 4. `openDrugStatementModal()` - 15 edges
 5. `renderPrograms()` - 15 edges
@@ -224,7 +224,7 @@ Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml
 
 ### Community 41 - "drugStatements.js"
 Cohesion: 0.05
-Nodes (107): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstAmt(), dstApplyParsed() (+99 more)
+Nodes (108): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstAmt(), dstApplyParsed() (+100 more)
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
