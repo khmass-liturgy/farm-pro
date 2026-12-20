@@ -163,8 +163,19 @@ function dstParseOcrText(text) {
   out.balance = dstParseBalance(lines, out.total);
 
   const kinds = dstKinds();
-  lines.forEach(l => {
-    const it = dstParseItemLine(l, kinds);
+  const used = new Set();
+  lines.forEach((l, i) => {
+    if (used.has(i)) return;
+    let it = dstParseItemLine(l, kinds);
+    // 이름 줄과 숫자 줄이 떨어져 읽혔으면(표 선 때문에 흔하다) 아래쪽의 숫자만 있는 줄과 이어 붙여 본다.
+    // 수량×단가=금액이 정확히 맞을 때만 붙인다(엉뚱한 숫자 줄과 붙지 않게).
+    if (!it && dstLooksLikeItemName(l) && !/\d[\d,.]{3,}\s+\d[\d,.]{3,}/.test(l)) {
+      for (let k = i + 1; k < Math.min(lines.length, i + 12); k++) {
+        if (used.has(k) || /[가-힣]{2,}/.test(lines[k])) continue;
+        const merged = dstParseItemLine(l + ' ' + lines[k], kinds);
+        if (merged && !merged.warn && merged.qty * merged.unitPrice === merged.amount) { it = merged; used.add(k); break; }
+      }
+    }
     if (it) out.items.push(it);
   });
   out.items.forEach(it => {
@@ -320,14 +331,38 @@ function dstNumTok(t) {
   return r;
 }
 
+// 문자인식이 내놓는 전각 글자(Ｌ·１)와 단위 기호(㎏·㎖·ℓ)를 보통 글자로 바꾼다.
+// (NFKC 정규화는 한글 자모 ㄴ까지 바꿔 버려서 필요한 글자만 직접 바꾼다.)
+function dstAsciiUnits(t) {
+  return String(t || '').replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/㎏/g, 'kg').replace(/㎖/g, 'ml').replace(/ℓ/g, 'L').replace(/㎎/g, 'mg').replace(/㎉/g, 'kcal').replace(/㎗/g, 'dl');
+}
+// 문자인식이 자주 헷갈리는 숫자(3↔8, 6↔8, 5↔6, 0↔8 …). 자릿수가 같고 헷갈리는 숫자만 두 자리 이내로 다르면 같은 값으로 본다.
+const DST_DIGIT_PAIRS = new Set(['38', '83', '68', '86', '56', '65', '08', '80', '06', '60', '09', '90', '17', '71', '49', '94', '35', '53', '89', '98']);
+function dstDigitsAlike(a, b) {
+  const x = String(a), y = String(b);
+  if (x === y || x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) {
+    if (x[i] === y[i]) continue;
+    if (!DST_DIGIT_PAIRS.has(x[i] + y[i]) || ++diff > 2) return false;
+  }
+  return true;
+}
+// 품목 이름만 있고 수량·단가·금액이 다른 줄로 떨어져 읽힌 줄인지(「1 비타포스칼-1-보조」처럼 번호나 「-」가 있는 줄)
+function dstLooksLikeItemName(l) {
+  if (/귀\s*하|농\s*장|주\s*소|사\s*업\s*장|상\s*호|등록|전\s*화|성\s*명|대표|거\s*래\s*일/.test(l)) return false;
+  return /^\W*\d{1,2}\s*[가-힣]{2,}/.test(l) || /[가-힣]{2,}[^\s]*-[^\s]*/.test(l);
+}
+
 function dstParseItemLine(line, kinds) {
-  let s = line.replace(/[|｜¦]/g, ' ').replace(/[“”"'`~_]/g, ' ').trim();
+  let s = dstAsciiUnits(line).replace(/[|｜¦]/g, ' ').replace(/[“”"'`~_]/g, ' ').trim();
   // 「반품」 표시는 이름에 섞이지 않게 떼어 내고 기억해 둔다(그 줄은 마이너스로 저장).
   let ret = false;
   s = s.replace(/[\[(<]?\s*반\s*품\s*[\])>]?/g, () => { ret = true; return ' '; }).trim();
   if (/잔\s*액|합\s*계|소\s*계|입\s*금|금\s*액|등록번호|계좌|인수자|Page|감사|품\s*목|규\s*격/.test(s)) return null;
   // 「24 . 25,000」처럼 점·밑줄 같은 부스러기가 숫자 사이에 끼면 숫자 셋이 이어지지 않으므로 먼저 버린다.
-  const toks = s.split(/\s+/).filter(t => /[0-9A-Za-z가-힣]/.test(t));
+  const toks = s.split(/\s+/).map(t => t.replace(/^[^0-9A-Za-z가-힣(\-−–△▲]+/, '')).filter(t => /[0-9A-Za-z가-힣]/.test(t));
   // 이름은 한글 두 글자 이상인 첫 토큰부터(앞에 붙은 「lo」 같은 영문 부스러기는 건너뛴다). 한글이 없으면 영문 이름.
   let start = toks.findIndex(t => (t.match(/[가-힣]/g) || []).length >= 2);
   if (start < 0) start = toks.findIndex(t => (t.match(/[A-Za-z]/g) || []).length >= 2);
@@ -343,7 +378,10 @@ function dstParseItemLine(line, kinds) {
   if (!win) return null;
   let qty = win.q.v, unit = win.u.v, amount = win.a.v, warn = '';
   if (qty * unit !== amount) {
-    if (qty > 0 && amount % qty === 0 && (amount / qty) % 10 === 0) { unit = amount / qty; warn = '단가를 금액÷수량으로 맞췄습니다'; }
+    // 금액 숫자 하나를 헷갈려 읽었으면(300,000 → 800,000) 수량×단가로 금액을 맞춘다. 수량을 금액÷단가로 바꾸면
+    // 수량이 엉뚱해진다(12 → 32).
+    if (dstDigitsAlike(qty * unit, amount)) { amount = qty * unit; warn = '금액을 수량×단가로 맞췄습니다(숫자를 헷갈려 읽음)'; }
+    else if (qty > 0 && amount % qty === 0 && (amount / qty) % 10 === 0) { unit = amount / qty; warn = '단가를 금액÷수량으로 맞췄습니다'; }
     else if (unit > 0 && amount % unit === 0 && amount / unit >= 1 && amount / unit <= 100000) { qty = amount / unit; warn = '수량을 금액÷단가로 맞췄습니다'; }
     else warn = '수량×단가가 금액과 다릅니다';
   }
@@ -379,7 +417,11 @@ function dstMatchKind(part, kinds) {
 }
 
 function dstSplitName(full, kinds) {
-  const s = String(full || '').replace(/\s+/g, ' ').trim().replace(/^[^가-힣A-Za-z0-9]+/, '');
+  const s = dstAsciiUnits(full).replace(/\s+/g, ' ').trim().replace(/^[^가-힣A-Za-z0-9]+/, '')
+    // 「베타맥스05L」「베타맥스0-51L」 → 「베타맥스-0.5L」 (소수점을 놓치거나 -로 읽음)
+    .replace(/([가-힣])0[-–.,]?([1-9])[1lI|]?L(?=$|[-–\s])/g, '$1-0.$2L')
+    // 「베타맥스1L」처럼 이름과 규격이 붙어 읽힌 것을 뗀다
+    .replace(/([가-힣])(\d+(?:\.\d+)?(?:L|ml|kg|g))(?=$|[-–\s])/g, '$1-$2');
   let parts = s.split(/\s*[-–—]\s*/).filter(Boolean);
   if (parts.length === 1 && /\s/.test(s)) parts = s.split(' ').filter(Boolean);
   let kind = '';
@@ -387,7 +429,8 @@ function dstSplitName(full, kinds) {
     const k = dstMatchKind(parts[parts.length - 1], kinds);
     if (k) { kind = k.kind; if (k.rest) parts[parts.length - 1] = k.rest; else parts.pop(); }
   }
-  const si = parts.findIndex((p, i) => i > 0 && /^\d/.test(p));
+  // 규격은 숫자로 시작하는 칸, 또는 숫자를 놓치고 단위만 남은 칸(「콜리틴액-L」)
+  const si = parts.findIndex((p, i) => i > 0 && (/^\d/.test(p) || /^(?:L|l|ml|mL|kg|g)$/.test(p)));
   const name = (si === -1 ? parts : parts.slice(0, si)).join('-');
   const spec = si === -1 ? '' : parts.slice(si).join('-');
   return { name, spec: dstNormSpec(spec), kind };
@@ -396,10 +439,17 @@ function dstSplitName(full, kinds) {
 function dstNormSpec(s) {
   let t = String(s || '').replace(/\s+/g, '');
   if (!t) return '';
-  t = t.replace(/(\d)[ㄴlI|\][]$/, '$1L')
+  t = dstAsciiUnits(t);
+  // 문자인식이 단위를 숫자·기호로 읽은 것을 되살린다(실제 명세표에서 나온 모양들).
+  t = t.replace(/^0[-–.,]?([1-9])[1lI|]?L$/, '0.$1L')                 // 0-5L·05L·0-51L → 0.5L
+    .replace(/^(\d+(?:\.\d+)?)[(<kK&][g9q6]$/, '$1kg')                // 10(6·10k9·1&9 → 10kg
+    .replace(/^(\d{1,2})[6(][9g]$/, '$1kg')                           // 1069 → 10kg
+    .replace(/^(\d{2,4})(?:0!|m[lI1!|]|rn[lI1!|])$/, (m, n) => (Number(n) >= 50 ? n + 'ml' : m)) // 5000!·500mI → 500ml
+    .replace(/(\d)[ㄴlI|\][!]$/, '$1L')
     .replace(/(\d)(?:ml|mL|ML|Ml)$/, '$1ml')
     .replace(/(\d)(?:kg|KG|Kg|kG)$/, '$1kg')
-    .replace(/(\d)G$/, '$1g');
+    .replace(/(\d)G$/, '$1g')
+    .replace(/^l$/, 'L');
   return t;
 }
 // 문자인식이 L을 1로 읽거나(1L → 11) 아예 빠뜨린(1L → 1) 규격을, 같은 명세표의 다른 줄·이전 명세표에서
@@ -408,13 +458,24 @@ function dstSpecKey(s) { return String(s || '').replace(/[LlIㄴ|]/g, '1'); }
 function dstFixSpecs(items) {
   const hist = dstHistoryItems();
   items.forEach(it => {
+    // 숫자를 놓치고 단위만 남았으면(「L」) 같은 이름의 이전 규격 중 그 단위로 끝나는 것을 쓴다.
+    if (/^(?:L|ml|mL|kg|g)$/.test(it.spec || '')) {
+      const unit = it.spec.toLowerCase();
+      const pool = [...hist.filter(h => h.name && dstSim(h.name, it.name) >= 0.8).map(h => h.spec),
+        ...load('rxProducts').filter(p => p.name === it.name).map(p => p.dose_amount)];
+      const hit = pool.find(k => k && /^\d/.test(k) && String(k).toLowerCase().endsWith(unit));
+      it.spec = hit || (unit === 'l' ? '1L' : it.spec);
+      return;
+    }
     if (!/^\d+(?:\.\d+)?$/.test(it.spec || '')) return;
     const sameName = hist.filter(h => h.name && dstSim(h.name, it.name) >= 0.8).map(h => h.spec);
     const rxSpec = load('rxProducts').filter(p => p.name === it.name).map(p => p.dose_amount);
     const pools = [sameName, rxSpec, items.map(o => o.spec), hist.map(h => h.spec)];
-    for (const pool of pools) {
-      const withUnit = pool.filter(k => k && /[A-Za-z]/.test(k));
-      const hit = withUnit.find(k => k.replace(/[^\d.]/g, '') === it.spec) || withUnit.find(k => dstSpecKey(k) === it.spec);
+    for (let pi = 0; pi < pools.length; pi++) {
+      const withUnit = pools[pi].filter(k => k && /[A-Za-z]/.test(k));
+      let hit = withUnit.find(k => k.replace(/[^\d.]/g, '') === it.spec) || withUnit.find(k => dstSpecKey(k) === it.spec);
+      // 같은 약품의 이전 규격이면 단위가 숫자 한두 개로 읽힌 것도 받는다(10kg → 100·1069, 500ml → 5000).
+      if (!hit && pi < 2) hit = withUnit.find(k => { const d = k.replace(/[^\d.]/g, ''); return d && it.spec !== d && it.spec.startsWith(d) && it.spec.length - d.length <= 2; });
       if (hit) { it.spec = hit; return; }
     }
   });

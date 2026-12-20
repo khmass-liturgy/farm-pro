@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-20)
 
 ## Corpus Check
-- 41 files · ~111,271 words
+- 41 files · ~111,772 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
 
 ## Summary
-- 1005 nodes · 2010 edges · 42 communities (37 shown, 5 thin omitted)
+- 1009 nodes · 2019 edges · 48 communities (43 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `453d3156`
+- Built from commit: `2ee8c9c0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -54,6 +54,12 @@
 - vetMonthStats
 - vetCurrentPages
 - drugStatements.js
+- saveDrugStatement
+- dstRunOcr
+- renderDrugStatements
+- dstParseOcrText
+- dstParseItemLine
+- dstParseBalance
 
 ## God Nodes (most connected - your core abstractions)
 1. `dstRunOcr()` - 20 edges
@@ -76,7 +82,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (42 total, 5 thin omitted)
+## Communities (48 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
@@ -223,12 +229,36 @@ Cohesion: 0.25
 Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml(), vetCurrentPages(), vetDiaryBlueItems(), vetPatrolHalves(), vetPatrolPages(), vetSavedDiff() (+1 more)
 
 ### Community 41 - "drugStatements.js"
-Cohesion: 0.05
-Nodes (108): closeDstEdit(), deleteDrugStatement(), DST_BASE_KINDS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstAmt(), dstApplyParsed() (+100 more)
+Cohesion: 0.11
+Nodes (28): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstBalanceCache, dstBinarize(), dstDetectRotation(), dstDrawRotated() (+20 more)
+
+### Community 42 - "saveDrugStatement"
+Cohesion: 0.17
+Nodes (20): closeDstEdit(), dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstItemRowHtml(), dstNeg(), dstNewPath(), dstNum() (+12 more)
+
+### Community 43 - "dstRunOcr"
+Cohesion: 0.14
+Nodes (20): dstApplyParsed(), dstEditFromView(), dstOnFarmChange(), dstOnReplacePhoto(), dstParsedComplete(), dstPickCandidate(), dstRemovePhoto(), dstRenderFarmInfo() (+12 more)
+
+### Community 44 - "renderDrugStatements"
+Cohesion: 0.29
+Nodes (18): deleteDrugStatement(), dstAmt(), dstBalanceOf(), dstEsc(), dstFarmOf(), dstFmtQty(), dstIsReturn(), dstItemLabel() (+10 more)
+
+### Community 45 - "dstParseOcrText"
+Cohesion: 0.18
+Nodes (17): dstCombineParsed(), dstCorrectName(), dstDubious(), dstFillDatalists(), dstFixSpecs(), dstHistoryItems(), dstItemQuality(), dstJamo() (+9 more)
+
+### Community 46 - "dstParseItemLine"
+Cohesion: 0.47
+Nodes (6): dstAsciiUnits(), dstDigitsAlike(), dstNormSpec(), dstNumTok(), dstParseItemLine(), dstSplitName()
+
+### Community 47 - "dstParseBalance"
+Cohesion: 1.00
+Nodes (3): dstBalNum(), dstParseBalance(), dstParseBalanceDirect()
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 217 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 218 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
