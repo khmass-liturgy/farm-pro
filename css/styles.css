@@ -852,6 +852,8 @@ table.dst-items td.dst-i-flag { width: 18px; text-align: center; }
 .dst-total-line { font-size: 13px; }
 .dst-total-line input { width: 100px; padding: 4px 6px; margin: 0 2px; font: inherit; text-align: right; border: 1px solid var(--border); border-radius: 4px; }
 .dst-warn { color: var(--red); }
+.dst-balance-sum { color: var(--accent, #0f766e); }
+#dst-balance { margin-top: 4px; }
 .dst-ret { color: var(--red); font-weight: 600; }
 .dst-ret-row td, table.dst-items tr.dst-ret-row input { color: var(--red); }
 .dst-ret-badge { display: inline-block; padding: 0 5px; margin-left: 2px; font-size: 10px; font-weight: 600; line-height: 16px; color: #fff; background: var(--red); border-radius: 8px; vertical-align: 1px; }

@@ -751,6 +751,9 @@ create table if not exists drug_statements (
   updated_at timestamptz not null default now()
 );
 
+-- 명세표에 적힌 최종 잔액(외상 잔액). 없으면 화면이 저장된 인식 글자(ocr_text)에서 읽어 보여 준다.
+alter table drug_statements add column if not exists balance_amount numeric;
+
 create index if not exists idx_drug_statements_farm_id on drug_statements(farm_id);
 create index if not exists idx_drug_statements_trade_date on drug_statements(trade_date);
 

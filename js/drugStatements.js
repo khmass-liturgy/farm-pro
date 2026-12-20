@@ -15,6 +15,7 @@ const DST_TESS_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1';
 const DST_BASE_KINDS = ['보조', '처방', '반품'];
 
 let dstQueue = [];          // 한 번에 여러 장 고르면 차례로 연다
+let dstBalanceColumnWarned = false;
 let dstState = null;        // 지금 편집 중인 명세표 { editingId, file, rotation, imagePath, parsed, runId, ... }
 let dstViewId = null;
 let dstWorker = null, dstWorkerPromise = null, dstTessPromise = null;
@@ -159,6 +160,8 @@ function dstParseOcrText(text) {
     }
   }
 
+  out.balance = dstParseBalance(lines);
+
   const kinds = dstKinds();
   lines.forEach(l => {
     const it = dstParseItemLine(l, kinds);
@@ -170,6 +173,47 @@ function dstParseOcrText(text) {
   });
   dstFixSpecs(out.items);
   return out;
+}
+
+// ─── 최종 잔액 ──────────────────────────────────────────────────────────────
+// 명세표 아래쪽의 「전잔액 / 합계 / 입금 / 잔액」에서 「잔액」(총잔액·현잔액·금일잔액도) 값을 찾는다.
+// 전잔액·이월잔액은 지난 잔액이라 뺀다. 여러 번 나오면 맨 아래 것을 최종 잔액으로 본다.
+// 값이 같은 줄에 없고 바로 아래 줄에 칸 순서대로 숫자가 있으면(표 머리글만 있는 줄) 같은 순서의 숫자를 쓴다.
+// 문자인식이 「액」을 「맥」으로, 「잔」을 「찬」으로 읽는 일이 있어 함께 받는다.
+const DST_BAL_KEY_RE = /(전\s*일\s*|전\s*|이\s*월\s*|前\s*)?[잔찬]\s*[액맥]|합\s*계|소\s*계|입\s*금|공\s*급\s*가\s*액|부\s*가\s*세|세\s*액/g;
+const DST_BAL_NUM_RE = /[-−△▲]?\s*\(?\s*\d{1,3}(?:[,.]\d{3})+\s*\)?|[-−△▲]?\s*\b\d+\b/g;
+function dstBalNum(t) { return dstNum(String(t).replace(/\s+/g, '').replace(/[.,](?=\d{3}(?:\D|$))/g, '')); }
+function dstParseBalance(lines) {
+  let found = null;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const keys = [...l.matchAll(DST_BAL_KEY_RE)];
+    keys.forEach((m, ki) => {
+      if (!/[잔찬]\s*[액맥]/.test(m[0]) || m[1]) return; // 잔액이 아니거나 전잔액·이월잔액
+      const after = l.slice(m.index + m[0].length, ki + 1 < keys.length ? keys[ki + 1].index : l.length);
+      const nm = after.match(DST_BAL_NUM_RE);
+      if (nm) { const v = dstBalNum(nm[0]); if (v != null) { found = v; return; } }
+      const next = lines[i + 1] || '';
+      const nums = (next.match(DST_BAL_NUM_RE) || []).map(dstBalNum).filter(v => v != null);
+      if (!/\d/.test(l.replace(m[0], '')) && nums.length === keys.length) found = nums[ki];
+    });
+  }
+  return found;
+}
+// 저장된 잔액이 없으면(잔액 기능 전에 저장한 명세표) 저장해 둔 인식 글자에서 읽는다 — 처음 읽은 판을 우선.
+const dstBalanceCache = new WeakMap();
+function dstBalanceOf(s) {
+  if (!s) return null;
+  if (s.balanceAmount != null) return s.balanceAmount;
+  if (!s.ocrText) return null;
+  if (dstBalanceCache.has(s)) return dstBalanceCache.get(s);
+  let v = null;
+  for (const part of String(s.ocrText).split(/─{3,}[^\n]*─{3,}/)) {
+    v = dstParseBalance(part.split(/\r?\n/).map(x => x.trim()).filter(Boolean));
+    if (v != null) break;
+  }
+  dstBalanceCache.set(s, v);
+  return v;
 }
 
 // 품목 금액 합계가 명세표 합계와 맞고, 숫자를 고쳐 맞춘 줄이 없고, 전화번호가 온전하면 더 읽지 않는다.
@@ -190,8 +234,9 @@ function dstDubious(it) {
 function dstCombineParsed(list) {
   const hangul = s => (String(s || '').match(/[가-힣]/g) || []).length;
   const goodPhone = p => /^010-\d{4}-\d{4}$|^01[16789]-\d{3,4}-\d{4}$/.test(p || '');
-  const out = { date: '', printedName: '', address: '', phone: '', total: null, items: [] };
+  const out = { date: '', printedName: '', address: '', phone: '', total: null, balance: null, items: [] };
   list.forEach(p => {
+    if (out.balance == null && p.balance != null) out.balance = p.balance;
     if (!out.date && p.date) out.date = p.date;
     if (hangul(p.printedName) > hangul(out.printedName)) out.printedName = p.printedName;
     if (!out.address && p.address) out.address = p.address;
@@ -508,6 +553,50 @@ function dstLooksSideways(src) {
   const a = dstLineProfile(src, 0, 500), b = dstLineProfile(src, 90, 500);
   return b.score > a.score * 1.2;
 }
+// 사진 방향 고르기: 작게 줄인 사진을 0·90·270·180°로 돌려 빠르게 읽어 보고, 명세표 낱말(거래·명세표·품목·
+// 수량·단가·금액·합계·귀하·잔액…)과 또렷한 한글이 가장 많이 나오는 방향을 고른다. 줄 모양(dstLooksSideways)은
+// 어느 방향부터 볼지 정하는 데만 쓴다 — 표 세로선이 많은 명세표는 줄 모양만으로는 방향을 자주 틀렸다.
+const DST_ORIENT_WORDS = /거\s*래|명\s*세|품\s*목|수\s*량|단\s*가|금\s*액|합\s*계|귀\s*하|잔\s*액|규\s*격|공\s*급|계\s*좌|등\s*록\s*번\s*호/g;
+function dstOrientWords(text) { return (String(text || '').match(DST_ORIENT_WORDS) || []).length; }
+function dstOrientScore(data) {
+  const hangul = (String(data.text || '').match(/[가-힣]/g) || []).length;
+  return dstOrientWords(data.text) * 40 + hangul * Math.max(0, (data.confidence || 0) - 30) / 70;
+}
+async function dstDetectRotation(blob, worker, alive) {
+  const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  let small;
+  try { small = dstDrawRotated(bmp, 0, 1600, 1200); } finally { bmp.close?.(); }
+  const order = dstLooksSideways(small) ? [90, 270, 0, 180] : [0, 90, 270, 180];
+  await worker.setParameters({ tessedit_pageseg_mode: '3' });
+  const tried = [];
+  for (const rot of order) {
+    if (!alive()) return null;
+    const { data } = await worker.recognize(dstBinarize(dstDrawRotated(small, rot, 1600)));
+    tried.push({ rot, score: dstOrientScore(data), words: dstOrientWords(data.text) });
+    // 명세표 낱말을 넉넉히 읽었으면 그 방향이 맞다 — 나머지 방향은 읽지 않는다.
+    if (tried[tried.length - 1].words >= 4) break;
+  }
+  tried.sort((a, b) => b.score - a.score);
+  // 문자인식은 시계방향으로 90° 누운 글자도 세로쓰기로 보고 읽어 버린다. 그래서 거꾸로 찍힌 사진은 270°로
+  // 돌려도 읽혀서, 사진이 옆으로 누운 채 저장된다. 고른 방향에서 글자 줄이 아직 세로로 서 있으면
+  // 90°를 더 돌린 쪽(덜 돌린 쪽)을 읽어 보고, 그쪽도 잘 읽히면 그 방향을 쓴다.
+  const top = tried[0];
+  if (top && top.words >= 2 && dstLooksSideways(dstDrawRotated(small, top.rot, 800))) {
+    for (const rot of [(top.rot + 270) % 360, (top.rot + 90) % 360]) {
+      if (!alive()) return null;
+      let t = tried.find(x => x.rot === rot);
+      if (!t) {
+        const { data } = await worker.recognize(dstBinarize(dstDrawRotated(small, rot, 1600)));
+        t = { rot, score: dstOrientScore(data), words: dstOrientWords(data.text) };
+        tried.push(t);
+      }
+      if (t.words >= Math.max(2, Math.ceil(top.words * 0.5)) && !dstLooksSideways(dstDrawRotated(small, rot, 800))) {
+        return [t, ...tried.filter(x => x !== t).sort((a, b) => b.score - a.score)];
+      }
+    }
+  }
+  return tried;
+}
 function dstRotateBy(src, deg) {
   const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
   const ctx = c.getContext('2d');
@@ -643,7 +732,14 @@ function renderDrugStatements() {
   if (sum) {
     const total = list.reduce((t, s) => t + (Number(dstTotalOf(s)) || 0), 0);
     const farms = new Set(list.map(s => s.farmId || s.farmName)).size;
-    sum.textContent = list.length ? `— ${list.length}건 · 농장 ${farms}곳 · 합계 ${dstWon(total)}` : '';
+    // 한 농장만 보이면(농장 검색) 가장 최근 명세표의 잔액을 그 농장의 최종 잔액으로 보여 준다.
+    let bal = '';
+    if (farms === 1) {
+      const last = list.find(s => dstBalanceOf(s) != null);
+      bal = last ? ` · <strong class="dst-balance-sum">최종 잔액 ${dstWon(dstBalanceOf(last))}</strong> <span style="font-size:11px">(${dstEsc(last.tradeDate || '')} 명세표)</span>`
+        : ' · 최종 잔액: 명세표에서 잔액을 읽지 못했습니다';
+    }
+    sum.innerHTML = list.length ? `— ${list.length}건 · 농장 ${farms}곳 · 합계 ${dstWon(total)}${bal}` : '';
   }
 
   renderDstDrugCard(list, dq);
@@ -674,6 +770,7 @@ function renderDrugStatements() {
       <td><strong>${dstEsc(f.name)}</strong><div style="font-size:11px;color:var(--text-secondary)">${dstEsc(f.owner)}${f.linked ? '' : ' <span class="badge badge-amber">미등록</span>'}</div></td>
       <td style="font-size:12px">${itemsHtml || '<span class="text-muted">품목 없음</span>'}</td>
       <td style="text-align:right;white-space:nowrap">${dstWon(dstTotalOf(s))}${mismatch ? ' <span title="품목 금액 합계와 다릅니다" class="dst-warn">⚠</span>' : ''}</td>
+      <td style="text-align:right;white-space:nowrap">${dstBalanceOf(s) != null ? dstWon(dstBalanceOf(s)) : '<span class="text-muted">-</span>'}</td>
       <td style="text-align:center">${s.imagePath ? '📷' : ''}</td>
     </tr>`;
   }).join('');
@@ -831,6 +928,7 @@ function openDrugStatementModal(id, file) {
   document.getElementById('dst-ocr-wrap').style.display = dstState.ocrText ? '' : 'none';
   dstFillDatalists();
   dstRenderItems(rec ? rec.items || [] : (file ? [] : [{}]), rec ? rec.totalAmount : null);
+  dstSetBalanceInput(rec ? dstBalanceOf(rec) : null);
   dstSetStatus('');
   dstRenderFarmInfo();
   dstUpdateQueueNote();
@@ -925,14 +1023,6 @@ async function dstRunOcr() {
     if (!alive()) return;
     if (!blob) { dstSetStatus('읽을 사진이 없습니다.', 'warn'); return; }
     let rotations = [st.rotation];
-    if (st.autoOrient) {
-      st.autoOrient = false;
-      const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-      const small = dstDrawRotated(bmp, 0, 800);
-      bmp.close?.();
-      if (dstLooksSideways(small)) rotations = [90, 270];
-    }
-    if (!alive()) return;
     dstProgressSink = m => {
       if (!alive()) return;
       const label = DST_STATUS_KO[m.status] || '준비 중';
@@ -943,6 +1033,21 @@ async function dstRunOcr() {
     dstProgressSink({ status: 'loading tesseract core' });
     const worker = await dstGetWorker();
     if (!alive()) return;
+    // 새 사진은 먼저 방향을 확인한다(가로로 누운 사진·거꾸로 찍힌 사진을 똑바로 세워 읽는다).
+    if (st.autoOrient) {
+      st.autoOrient = false;
+      const sink = dstProgressSink;
+      dstProgressSink = null;
+      dstSetStatus('<span class="dst-spin"></span> 사진 방향을 확인하는 중…', 'busy');
+      const tried = await dstDetectRotation(blob, worker, alive);
+      if (!alive()) return;
+      dstProgressSink = sink;
+      if (tried && tried.length) {
+        // 가장 잘 읽힌 방향부터 읽고, 품목을 못 찾으면 다음으로 잘 읽힌 방향으로 한 번 더 읽는다.
+        rotations = tried.slice(0, 2).map(t => t.rot);
+        if (rotations[0] !== st.rotation) { st.rotation = rotations[0]; st.autoRotated = true; dstRenderPhoto(); }
+      }
+    }
     // 페이지 분할 방식(PSM)에 따라 같은 사진도 줄을 놓치거나 숫자를 다르게 읽는다. 시험해 보니 3(자동)이 가장 잘 읽혀서
     // 먼저 그것으로 읽고, 품목 금액 합계가 명세표 합계와 맞지 않을 때만 6(한 덩어리)·4(한 열)로 다시 읽어 합친다.
     const passes = ['3', '6', '4'];
@@ -970,7 +1075,8 @@ async function dstRunOcr() {
       if (!best || parsed.items.length > best.parsed.items.length) best = { rot, parsed, texts };
       if (parsed.items.length) break;
     }
-    if (best.rot !== st.rotation) { st.rotation = best.rot; dstRenderPhoto(); }
+    if (best.rot !== st.rotation) { st.rotation = best.rot; st.autoRotated = true; dstRenderPhoto(); }
+    const rotNote = st.autoRotated && st.rotation ? ` · 사진이 ${st.rotation === 180 ? '거꾸로' : '옆으로 누워'} 있어 자동으로 돌려 읽었습니다` : '';
     const parsed = best.parsed, texts = best.texts;
     const text = texts.join('\n\n───── 다른 방식으로 다시 읽은 글자 ─────\n\n');
     st.ocrText = text;
@@ -989,7 +1095,7 @@ async function dstRunOcr() {
     if (!n) {
       dstSetStatus('품목 줄을 찾지 못했습니다. 사진이 옆으로 눕거나 거꾸로면 「왼쪽으로/오른쪽으로 돌려 읽기」를 누르고, 사진이 흐리면 명세표를 화면 가득 다시 찍어 「📷 사진 넣기/바꾸기」로 넣으세요. 그래도 안 되면 품목을 직접 입력하세요.', 'warn');
     } else {
-      dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}. 저장 전에 사진과 맞는지 확인하세요.`, warns ? 'warn' : 'ok');
+      dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${parsed.balance != null ? ` · 최종 잔액 ${dstWon(parsed.balance)}` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}${rotNote}. 저장 전에 사진과 맞는지 확인하세요.`, warns ? 'warn' : 'ok');
     }
   } catch (e) {
     // 사진 자체를 못 열면(HEIC 등 브라우저가 모르는 형식, 깨진 파일) 문자인식 오류가 아니라 형식 문제로 알려준다.
@@ -1006,6 +1112,7 @@ function dstRotateAndRead(deg = 90) {
   if (!dstState) return;
   dstState.rotation = (dstState.rotation + deg + 360) % 360;
   dstState.autoOrient = false;
+  dstState.autoRotated = false;
   dstRenderPhoto();
   dstRunOcr();
 }
@@ -1028,7 +1135,12 @@ function dstApplyParsed(parsed, text) {
     st.matchMode = 'none';
   }
   dstRenderItems(parsed.items, parsed.total);
+  dstSetBalanceInput(parsed.balance);
   dstRenderFarmInfo();
+}
+function dstSetBalanceInput(v) {
+  const el = document.getElementById('dst-balance');
+  if (el) el.value = v == null ? '' : Number(v).toLocaleString();
 }
 
 function dstOnFarmChange() {
@@ -1183,6 +1295,7 @@ function dstOnReplacePhoto(input) {
   dstState.file = f;
   dstState.rotation = 0;
   dstState.autoOrient = true;
+  dstState.autoRotated = false;
   dstRenderPhoto();
   dstRunOcr();
 }
@@ -1236,6 +1349,7 @@ async function saveDrugStatement() {
     printedFarmName: st.printedName || null,
     items,
     totalAmount,
+    balanceAmount: dstNum(document.getElementById('dst-balance')?.value),
     memo: document.getElementById('dst-memo').value.trim(),
     imagePath: st.imagePath && !st.removeImage ? st.imagePath : null,
     ocrText: st.ocrText || null,
@@ -1259,8 +1373,19 @@ async function saveDrugStatement() {
       }
     }
     let saved;
+    const write = () => (st.editingId ? updateRow('drugStatements', st.editingId, obj) : insertRow('drugStatements', obj));
     try {
-      saved = st.editingId ? await updateRow('drugStatements', st.editingId, obj) : await insertRow('drugStatements', obj);
+      try { saved = await write(); }
+      catch (e) {
+        // 잔액 칸(balance_amount)을 아직 DB에 안 만들었으면 잔액만 빼고 저장한다 — 잔액은 인식 글자에서 다시 읽어 보여 준다.
+        if (!/balance_amount/.test(String(e.message || e))) throw e;
+        delete obj.balanceAmount;
+        saved = await write();
+        if (!dstBalanceColumnWarned) {
+          dstBalanceColumnWarned = true;
+          alert('저장했습니다. 다만 「최종 잔액」을 저장할 칸이 데이터베이스에 아직 없어 잔액은 빼고 저장했습니다.\n\nSupabase SQL Editor에서 supabase/schema.sql을 다시 실행하면 잔액도 저장됩니다.\n(그 전까지 잔액은 사진에서 읽은 글자로 화면에 보여 줍니다.)');
+        }
+      }
     } catch (e) {
       if (uploaded) { try { await sb.storage.from(DST_BUCKET).remove([uploaded]); } catch (_) { /* 남아도 화면엔 영향 없음 */ } }
       throw e;
@@ -1312,7 +1437,8 @@ async function openDrugStatementView(id) {
         <div class="tbl-wrap"><table>
           <thead><tr><th>품목</th><th>규격</th><th>구분</th><th style="text-align:right">수량</th><th style="text-align:right">단가</th><th style="text-align:right">금액</th></tr></thead>
           <tbody>${items.map(it => `<tr${dstIsReturn(it) ? ' class="dst-ret-row"' : ''}><td>${dstEsc(it.name)}${dstRetBadge(it)}</td><td>${dstEsc(it.spec || '')}</td><td>${dstEsc(it.kind || '')}</td><td style="text-align:right">${dstFmtQty(it)}</td><td style="text-align:right">${dstWon(it.unitPrice)}</td><td style="text-align:right">${dstWon(dstAmt(it))}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">품목 없음</td></tr>'}</tbody>
-          <tfoot><tr><td colspan="5" style="text-align:right"><strong>합계</strong></td><td style="text-align:right"><strong>${dstWon(dstTotalOf(s))}</strong>${s.totalAmount != null && items.length && sum !== Number(s.totalAmount) ? `<div class="dst-warn" style="font-size:11px">품목 합 ${dstWon(sum)}</div>` : ''}</td></tr></tfoot>
+          <tfoot><tr><td colspan="5" style="text-align:right"><strong>합계</strong></td><td style="text-align:right"><strong>${dstWon(dstTotalOf(s))}</strong>${s.totalAmount != null && items.length && sum !== Number(s.totalAmount) ? `<div class="dst-warn" style="font-size:11px">품목 합 ${dstWon(sum)}</div>` : ''}</td></tr>
+          <tr><td colspan="5" style="text-align:right"><strong>최종 잔액</strong>${s.balanceAmount == null && dstBalanceOf(s) != null ? ' <span class="text-muted" style="font-size:11px">(인식 글자에서 읽음)</span>' : ''}</td><td style="text-align:right"><strong class="dst-balance-sum">${dstBalanceOf(s) != null ? dstWon(dstBalanceOf(s)) : '-'}</strong>${dstBalanceOf(s) == null ? '<div class="text-muted" style="font-size:11px">명세표에서 잔액을 읽지 못했습니다 — 「수정」에서 적을 수 있습니다</div>' : ''}</td></tr></tfoot>
         </table></div>
         ${s.memo ? `<div style="margin-top:8px">📝 ${dstEsc(s.memo)}</div>` : ''}
       </div>

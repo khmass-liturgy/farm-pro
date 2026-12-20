@@ -231,6 +231,7 @@ const TABLES = {
     },
   },
   // 데이터 › 약품 거래명세표 (js/drugStatements.js). items 원소: { name, spec, kind, qty, unitPrice, amount }
+  // balanceAmount: 명세표에 적힌 최종 잔액
   drugStatements: {
     table: 'drug_statements', orderBy: 'trade_date', ascending: false,
     toRow(o) {
@@ -241,6 +242,9 @@ const TABLES = {
         total_amount: numOrNull(o.totalAmount), memo: o.memo || null,
         image_path: o.imagePath || null, ocr_text: o.ocrText || null,
         created_by_email: o.createdByEmail || null,
+        // balance_amount 컬럼은 나중에 추가됐다. schema.sql을 아직 안 돌린 DB에서도 저장이 되도록
+        // 값을 넘긴 경우에만 보낸다(drugStatements.js가 컬럼 없음 오류면 빼고 다시 저장한다).
+        ...(o.balanceAmount !== undefined ? { balance_amount: numOrNull(o.balanceAmount) } : {}),
       };
     },
     fromRow(r) {
@@ -249,6 +253,7 @@ const TABLES = {
         owner: r.owner_snapshot, address: r.address_snapshot, phone: r.phone_snapshot,
         printedFarmName: r.printed_farm_name, items: r.items || [],
         totalAmount: r.total_amount == null ? null : Number(r.total_amount), memo: r.memo,
+        balanceAmount: r.balance_amount == null ? null : Number(r.balance_amount),
         imagePath: r.image_path, ocrText: r.ocr_text,
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
