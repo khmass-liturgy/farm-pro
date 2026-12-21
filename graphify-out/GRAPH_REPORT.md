@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-20)
+# Graph Report - farm-pro  (2026-12-21)
 
 ## Corpus Check
-- 41 files · ~111,772 words
+- 43 files · ~120,304 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .css 1, .ico 1)
+- Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1009 nodes · 2019 edges · 48 communities (43 shown, 5 thin omitted)
+- 1016 nodes · 2027 edges · 48 communities (43 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2ee8c9c0`
+- Built from commit: `8ac8b2a7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -44,14 +44,14 @@
 - server.js
 - schedule.js
 - googleDrive.js
-- vetParseLedger
+- vetEntryView
 - saveVetPhotos
 - pbPremium.js
-- index.ts
+- auto-ship-sms/index.ts
 - rxProducts.js
 - necropsyReport.js
 - reports.js
-- vetMonthStats
+- vetEntriesForYm
 - vetCurrentPages
 - drugStatements.js
 - saveDrugStatement
@@ -65,13 +65,13 @@
 1. `dstRunOcr()` - 20 edges
 2. `renderDrugStatements()` - 19 edges
 3. `vetEntriesForYm()` - 16 edges
-4. `openDrugStatementModal()` - 15 edges
-5. `renderPrograms()` - 15 edges
-6. `vetDefaultYm()` - 15 edges
+4. `renderPrograms()` - 15 edges
+5. `vetDefaultYm()` - 15 edges
+6. `openDrugStatementModal()` - 15 edges
 7. `saveDrugStatement()` - 14 edges
-8. `renderDstDrugCard()` - 12 edges
-9. `openDrugStatementView()` - 12 edges
-10. `kakaoSendFarms()` - 12 edges
+8. `kakaoSendFarms()` - 12 edges
+9. `kakaoSendPrintPages()` - 12 edges
+10. `vetOfficeInfo()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -196,7 +196,7 @@ Nodes (9): computeEvantTargets(), isCoccidiosisVaccine(), jumpToEvantSchedule(),
 Cohesion: 0.46
 Nodes (7): backupPhotosToGoogleDrive(), ensureGDriveTokenClient(), gDriveFindOrCreateFolder(), gDriveFolderCache, gDriveUploadFile(), getGDriveAccessToken(), googleDriveEnabled()
 
-### Community 28 - "vetParseLedger"
+### Community 28 - "vetEntryView"
 Cohesion: 0.17
 Nodes (15): loadVetImportSheet(), onVetEntryFile(), renderVetImportPreview(), toggleVetImportAll(), toggleVetImportRow(), vetFarmForEntry(), vetFarmsByOwner(), vetImpAddDays() (+7 more)
 
@@ -208,9 +208,9 @@ Nodes (11): moveVetPhoto(), onVetDailyBulkFiles(), onVetPhotoFiles(), openVetPho
 Cohesion: 0.38
 Nodes (5): PBPM_CATEGORIES, PBPM_ITEMS, pbpmCategoryOf(), pbpmEsc(), renderPbPremiumPage()
 
-### Community 32 - "index.ts"
-Cohesion: 0.40
-Nodes (3): ALLOWED_ORIGINS, corsHeaders(), json()
+### Community 32 - "auto-ship-sms/index.ts"
+Cohesion: 0.18
+Nodes (6): dayAge(), dayNum(), RULES, ALLOWED_ORIGINS, corsHeaders(), json()
 
 ### Community 34 - "rxProducts.js"
 Cohesion: 0.60
@@ -220,7 +220,7 @@ Nodes (3): deleteRxProduct(), renderRxProducts(), saveRxProduct()
 Cohesion: 0.13
 Nodes (32): buildNcExcelFile(), buildNecropsyHtml(), deleteSelectedNecropsies(), editSelectedNecropsy(), kakaoSendSelectedNecropsies(), NC_ISSUER, ncEsc(), ncExcelRange() (+24 more)
 
-### Community 39 - "vetMonthStats"
+### Community 39 - "vetEntriesForYm"
 Cohesion: 0.16
 Nodes (20): openVetDailyBulk(), printAllVetDaily(), printSelectedVetDaily(), printSelectedVetDiary(), printVetDaily(), printVetDiary(), printVetPatrol(), renderVetDiaryList() (+12 more)
 
@@ -258,7 +258,7 @@ Nodes (3): dstBalNum(), dstParseBalance(), dstParseBalanceDirect()
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 218 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 221 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

@@ -861,3 +861,50 @@ begin
     );
   end loop;
 end $$;
+
+-- ─── 출하 완료 자동 문자 (supabase/functions/auto-ship-sms) ─────────────────
+-- 충청농장 이번 회차 계군이 모두 35일령을 지나면 다음날 09:00(KST)에 대한가축약품으로
+-- "출하 완료" 문자를 한 번 보낸다. auto_sms_log는 같은 회차를 두 번 보내지 않기 위한 기록.
+-- 앱(로그인 사용자)은 읽기만 하고, 쓰기는 함수(service_role)만 한다.
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+
+create table if not exists public.auto_sms_log (
+  key text primary key,            -- 농장id:마지막 입추일
+  farm_id uuid,
+  farm_name text,
+  to_number text,
+  content text,
+  status text not null default 'sending', -- sending | sent | failed(다음날 다시 시도)
+  result jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.auto_sms_log enable row level security;
+drop policy if exists auto_sms_log_read on public.auto_sms_log;
+create policy auto_sms_log_read on public.auto_sms_log for select to authenticated using (true);
+
+-- pg_cron이 함수를 부를 때 쓰는 토큰. 값은 볼트에만 있고 함수는 아래 RPC로 대조만 한다.
+do $$ begin
+  if not exists (select 1 from vault.secrets where name = 'auto_ship_sms_token') then
+    perform vault.create_secret(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 'auto_ship_sms_token', 'auto-ship-sms 함수 호출용(pg_cron)');
+  end if;
+end $$;
+
+create or replace function public.auto_sms_token_ok(t text) returns boolean
+language sql security definer set search_path = '' as $$
+  select exists (select 1 from vault.decrypted_secrets where name = 'auto_ship_sms_token' and decrypted_secret = t);
+$$;
+revoke all on function public.auto_sms_token_ok(text) from public, anon, authenticated;
+grant execute on function public.auto_sms_token_ok(text) to service_role;
+
+-- 매일 UTC 00:00 = KST 09:00
+select cron.unschedule('auto-ship-sms') where exists (select 1 from cron.job where jobname = 'auto-ship-sms');
+select cron.schedule('auto-ship-sms', '0 0 * * *', $job$
+  select net.http_post(
+    url := 'https://rigoefdhnqazacdehgqg.supabase.co/functions/v1/auto-ship-sms',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'x-cron-token', (select decrypted_secret from vault.decrypted_secrets where name = 'auto_ship_sms_token')),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000);
+$job$);
