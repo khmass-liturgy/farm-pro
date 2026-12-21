@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-21)
 
 ## Corpus Check
-- 45 files · ~126,024 words
+- 45 files · ~126,118 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1063 nodes · 2117 edges · 50 communities (45 shown, 5 thin omitted)
+- 1064 nodes · 2119 edges · 50 communities (45 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `46a11fe9`
+- Built from commit: `7f164333`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -100,7 +100,7 @@ Nodes (51): addPsRow(), buildPreShipmentHtml(), buildPsExcelFile(), buildPsFeeSh
 
 ### Community 3 - "movePermit.js"
 Cohesion: 0.09
-Nodes (43): buildMovePermitFrameHtml(), buildMovePermitHtml(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit(), MP_BREED_BY_SPECIES (+35 more)
+Nodes (44): buildMovePermitFrameHtml(), buildMovePermitHtml(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit(), MP_BREED_BY_SPECIES (+36 more)
 
 ### Community 4 - "movePermitBulk.js"
 Cohesion: 0.09
@@ -283,7 +283,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06801346801346801 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09408033826638477 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09191919191919191 - nodes in this community are weakly interconnected._
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09390243902439024 - nodes in this community are weakly interconnected._
 - **Should `vetReport.js` be split into smaller, more focused modules?**

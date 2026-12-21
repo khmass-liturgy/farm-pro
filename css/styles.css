@@ -654,6 +654,7 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .mp-table td.date { white-space: nowrap; font-size: 7.8pt; text-align: center; }
 .mp-table td.lbl { font-weight: 700; text-align: center; background: #f2f2f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .mp-table td.ctr { text-align: center; }
+.mp-table td.mp-veh { word-break: break-all; overflow-wrap: anywhere; line-height: 1.25; } /* 운송차량번호: 두 줄로(js/movePermit.js mpVehicleHtml) */
 .mp-signs { font-size: 8.8pt; letter-spacing: -0.2pt; }
 .mp-rule { font-size: 8.6pt; }
 .mp-closing { font-size: 9.5pt; line-height: 1.6; padding: 0 8pt; }

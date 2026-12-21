@@ -496,6 +496,16 @@ function buildMovePermitHtml(mp) {
   </div>`;
 }
 
+// 운송차량번호 칸은 서식의 한 칸(1/11)이라 "서울87아6081"을 한 줄에 다 넣으면 잘린다.
+// 번호판처럼 두 줄(앞: 지역·숫자·한글 "서울87아" / 뒤: 네 자리 "6081")로 나눠 찍는다.
+// 모양이 다른 번호(예전 형식·직접 적은 메모)는 그대로 두되 칸 안에서 줄이 바뀌게 한다.
+function mpVehicleHtml(v) {
+  const raw = String(v || '').trim();
+  const m = raw.replace(/\s+/g, '').match(/^(.*[가-힣])(\d{4})$/);
+  const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return m ? `${esc(m[1])}<br>${esc(m[2])}` : esc(raw);
+}
+
 function buildMovePermitFrameHtml(mp, opts = {}) {
   const stamp = opts.stamp !== false;
   const isBreeder = mp.formType === 'breeder';
@@ -521,10 +531,10 @@ function buildMovePermitFrameHtml(mp, opts = {}) {
   const row8 = isBreeder
     ? `<td class="lbl" colspan="2">출 하<br>수수(개수)</td><td colspan="2" class="ctr">${n(mp.shipCount)}</td>
        <td class="lbl" colspan="3">MG 백신 사용여부<br>(MG 백신명/접종일자)</td><td class="ctr">${mp.mgVaccine || ''}</td>
-       <td class="lbl">운송차량<br>번　　호</td><td class="ctr">${mp.vehicleNo || ''}</td>`
+       <td class="lbl">운송차량<br>번　　호</td><td class="ctr mp-veh">${mpVehicleHtml(mp.vehicleNo)}</td>`
     : `<td class="lbl" colspan="2">출 하</td><td colspan="2" class="ctr">${mp.shipTo || ''}</td>
        <td class="lbl" colspan="3">반출일</td><td class="date">${mpFormatDateMD(mp.releaseDate)}</td>
-       <td class="lbl">운송차량<br>번호</td><td class="ctr">${mp.vehicleNo || ''}</td>`;
+       <td class="lbl">운송차량<br>번호</td><td class="ctr mp-veh">${mpVehicleHtml(mp.vehicleNo)}</td>`;
 
   const row9 = isBreeder
     ? `<td class="lbl" colspan="2">축 종</td><td class="ctr">${mp.species || ''}</td>
