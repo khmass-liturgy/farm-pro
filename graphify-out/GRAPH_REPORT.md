@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-21)
 
 ## Corpus Check
-- 44 files · ~121,392 words
+- 44 files · ~121,998 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1029 nodes · 2047 edges · 49 communities (44 shown, 5 thin omitted)
+- 1033 nodes · 2060 edges · 49 communities (44 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9eb9fd91`
+- Built from commit: `8e13a45e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -63,16 +63,16 @@
 - Supabase SQL 실행 규칙 (farm-pro)
 
 ## God Nodes (most connected - your core abstractions)
-1. `dstRunOcr()` - 20 edges
-2. `renderDrugStatements()` - 19 edges
+1. `renderDrugStatements()` - 20 edges
+2. `dstRunOcr()` - 20 edges
 3. `vetEntriesForYm()` - 16 edges
-4. `renderPrograms()` - 15 edges
-5. `vetDefaultYm()` - 15 edges
-6. `openDrugStatementModal()` - 15 edges
+4. `openDrugStatementModal()` - 15 edges
+5. `renderPrograms()` - 15 edges
+6. `vetDefaultYm()` - 15 edges
 7. `saveDrugStatement()` - 14 edges
-8. `kakaoSendFarms()` - 12 edges
-9. `kakaoSendPrintPages()` - 12 edges
-10. `vetOfficeInfo()` - 12 edges
+8. `renderDstDrugCard()` - 12 edges
+9. `openDrugStatementView()` - 12 edges
+10. `kakaoSendFarms()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -230,28 +230,28 @@ Cohesion: 0.25
 Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml(), vetCurrentPages(), vetDiaryBlueItems(), vetPatrolHalves(), vetPatrolPages(), vetSavedDiff() (+1 more)
 
 ### Community 41 - "drugStatements.js"
-Cohesion: 0.11
-Nodes (28): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstBalanceCache, dstBinarize(), dstDetectRotation(), dstDrawRotated() (+20 more)
+Cohesion: 0.10
+Nodes (30): closeDstEdit(), DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstBalanceCache, dstBalanceOpen, dstBinarize() (+22 more)
 
 ### Community 42 - "saveDrugStatement"
-Cohesion: 0.17
-Nodes (20): closeDstEdit(), dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstItemRowHtml(), dstNeg(), dstNewPath(), dstNum() (+12 more)
+Cohesion: 0.24
+Nodes (15): dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstItemRowHtml(), dstNeg(), dstNum(), dstOnQtyUnit(), dstRenderItems() (+7 more)
 
 ### Community 43 - "dstRunOcr"
 Cohesion: 0.14
-Nodes (20): dstApplyParsed(), dstEditFromView(), dstOnFarmChange(), dstOnReplacePhoto(), dstParsedComplete(), dstPickCandidate(), dstRemovePhoto(), dstRenderFarmInfo() (+12 more)
+Nodes (21): dstApplyParsed(), dstEditFromView(), dstOnFarmChange(), dstOnReplacePhoto(), dstParsedComplete(), dstPickCandidate(), dstRemovePhoto(), dstRenderFarmInfo() (+13 more)
 
 ### Community 44 - "renderDrugStatements"
-Cohesion: 0.29
-Nodes (18): deleteDrugStatement(), dstAmt(), dstBalanceOf(), dstEsc(), dstFarmOf(), dstFmtQty(), dstIsReturn(), dstItemLabel() (+10 more)
+Cohesion: 0.20
+Nodes (24): deleteDrugStatement(), dstAmt(), dstBalanceGroups(), dstBalanceOf(), dstEsc(), dstFarmOf(), dstFmtQty(), dstIsReturn() (+16 more)
 
 ### Community 45 - "dstParseOcrText"
-Cohesion: 0.18
-Nodes (17): dstCombineParsed(), dstCorrectName(), dstDubious(), dstFillDatalists(), dstFixSpecs(), dstHistoryItems(), dstItemQuality(), dstJamo() (+9 more)
+Cohesion: 0.20
+Nodes (16): dstCombineParsed(), dstCorrectName(), dstDubious(), dstFillDatalists(), dstFixSpecs(), dstHistoryItems(), dstItemQuality(), dstJamo() (+8 more)
 
 ### Community 46 - "dstParseItemLine"
-Cohesion: 0.47
-Nodes (6): dstAsciiUnits(), dstDigitsAlike(), dstNormSpec(), dstNumTok(), dstParseItemLine(), dstSplitName()
+Cohesion: 0.38
+Nodes (7): dstAsciiUnits(), dstDigitsAlike(), dstMatchKind(), dstNormSpec(), dstNumTok(), dstParseItemLine(), dstSplitName()
 
 ### Community 47 - "dstParseBalance"
 Cohesion: 1.00
@@ -263,7 +263,7 @@ Nodes (4): Supabase SQL 실행 규칙 (farm-pro), 같이 지킬 것, 묻지 않�
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 228 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 229 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

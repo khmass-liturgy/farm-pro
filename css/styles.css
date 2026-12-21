@@ -886,3 +886,9 @@ table.dst-items .dst-ret-btn.active, table.dst-items .dst-ret-btn.active:hover {
 .sms-auto-badge.sent { background:#e3f4ea; color:#1f7a45; }
 .sms-auto-badge.failed { background:#fde8e8; color:#b42318; }
 .sms-auto-badge.sending { background:#fff4d6; color:#8a5a00; }
+
+/* 거래명세표 — 농장별 미수잔액 */
+.dst-bal-up { color:#b42318; font-weight:600; }
+.dst-bal-down { color:#1f7a45; font-weight:600; }
+.dst-bal-caret { display:inline-block; width:12px; color:var(--text-secondary); }
+tr.dst-bal-hist td { background:var(--bg); font-size:12px; }

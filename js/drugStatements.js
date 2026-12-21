@@ -826,6 +826,7 @@ function renderDrugStatements() {
   }
 
   renderDstDrugCard(list, dq);
+  renderDstBalanceCard();
 
   const empty = document.getElementById('dst-empty');
   if (!list.length) {
@@ -857,6 +858,90 @@ function renderDrugStatements() {
       <td style="text-align:center">${s.imagePath ? '📷' : ''}</td>
     </tr>`;
   }).join('');
+}
+
+// ─── 농장별 미수잔액 ──────────────────────────────────────────────────────────
+// 명세표마다 적힌 최종(미수)잔액을 농장별로 묶어, 가장 최근 명세표의 잔액을 그 농장의 현재 잔액으로
+// 보여 주고 줄을 누르면 명세표가 쌓인 순서대로 잔액이 어떻게 바뀌었는지 펼친다.
+// 잔액은 "지금 남은 외상"이라 기간 선택과 약품 검색은 따르지 않고 농장 검색만 따른다
+// (최근 3개월만 보면 그보다 앞선 마지막 잔액이 빠져 0처럼 보이기 때문).
+const dstBalanceOpen = new Set();
+function dstToggleBalanceFarm(key) {
+  if (dstBalanceOpen.has(key)) dstBalanceOpen.delete(key); else dstBalanceOpen.add(key);
+  renderDstBalanceCard();
+}
+function dstBalanceGroups() {
+  const fq = (document.getElementById('dst-farm-q')?.value || '').trim();
+  const groups = new Map();
+  load('drugStatements').forEach(s => {
+    const f = dstFarmOf(s);
+    if (fq && !farmSearchMatch(`${f.name} ${f.owner} ${f.address} ${s.printedFarmName || ''} ${s.farmName || ''}`, fq)) return;
+    const key = s.farmId || `name:${f.name}`;
+    if (!groups.has(key)) groups.set(key, { key, farm: f, list: [] });
+    groups.get(key).list.push(s);
+  });
+  return [...groups.values()].map(g => {
+    // 오래된 것부터: 거래일 → 저장 순
+    g.list.sort((a, b) => (a.tradeDate || '').localeCompare(b.tradeDate || '') || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    const withBal = g.list.filter(s => dstBalanceOf(s) != null);
+    g.last = withBal[withBal.length - 1] || null;
+    g.prev = withBal[withBal.length - 2] || null;
+    g.balance = g.last ? Number(dstBalanceOf(g.last)) : null;
+    g.unknown = g.list.length - withBal.length;
+    g.lastTrade = g.list[g.list.length - 1]?.tradeDate || '';
+    return g;
+  }).sort((a, b) => (b.balance ?? -Infinity) - (a.balance ?? -Infinity) || a.farm.name.localeCompare(b.farm.name, 'ko'));
+}
+function renderDstBalanceCard() {
+  const card = document.getElementById('dst-balance-card');
+  if (!card) return;
+  const all = load('drugStatements');
+  if (!all.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  const groups = dstBalanceGroups();
+  const known = groups.filter(g => g.balance != null);
+  const total = known.reduce((t, g) => t + g.balance, 0);
+  const sum = document.getElementById('dst-balance-summary');
+  if (sum) sum.innerHTML = groups.length
+    ? `— 농장 ${known.length}곳 합계 <strong class="dst-balance-sum">${dstWon(total)}</strong>${groups.length > known.length ? ` · 잔액 미확인 ${groups.length - known.length}곳` : ''}`
+    : '';
+  const body = document.getElementById('dst-balance-body');
+  if (!groups.length) { body.innerHTML = '<div class="text-muted" style="padding:8px 0">검색한 농장의 명세표가 없습니다.</div>'; return; }
+  const diffHtml = d => d == null || d === 0 ? '<span class="text-muted">-</span>'
+    : `<span class="${d > 0 ? 'dst-bal-up' : 'dst-bal-down'}">${d > 0 ? '▲' : '▼'} ${dstWon(Math.abs(d))}</span>`;
+  const rows = groups.map(g => {
+    const open = dstBalanceOpen.has(g.key);
+    const d = g.prev ? g.balance - Number(dstBalanceOf(g.prev)) : null;
+    const keyArg = String(g.key).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    let html = `<tr class="row-click" onclick="dstToggleBalanceFarm('${keyArg}')">
+      <td><span class="dst-bal-caret">${open ? '▾' : '▸'}</span> <strong>${dstEsc(g.farm.name)}</strong><div style="font-size:11px;color:var(--text-secondary)">${dstEsc(g.farm.owner)}${g.farm.linked ? '' : ' <span class="badge badge-amber">미등록</span>'}</div></td>
+      <td style="text-align:right;white-space:nowrap">${g.balance != null ? `<strong>${dstWon(g.balance)}</strong>` : '<span class="text-muted">잔액 미확인</span>'}</td>
+      <td style="white-space:nowrap">${g.last ? dstEsc(g.last.tradeDate || '-') : '-'}</td>
+      <td style="text-align:right;white-space:nowrap">${diffHtml(d)}</td>
+      <td style="text-align:right">${g.list.length}건${g.unknown ? `<div class="text-muted" style="font-size:11px">잔액 없음 ${g.unknown}</div>` : ''}</td>
+    </tr>`;
+    if (open) {
+      let before = null;
+      const hist = g.list.map(s => {
+        const b = dstBalanceOf(s);
+        const dd = b != null && before != null ? Number(b) - before : null;
+        if (b != null) before = Number(b);
+        return `<tr class="row-click dst-bal-hist" onclick="openDrugStatementView('${s.id}')">
+          <td style="padding-left:28px">${dstEsc(s.tradeDate || '-')}</td>
+          <td style="text-align:right">${b != null ? dstWon(b) : '<span class="text-muted" title="명세표 「수정」에서 잔액을 적을 수 있습니다">-</span>'}</td>
+          <td class="text-muted" style="font-size:12px">거래 ${dstWon(dstTotalOf(s))}</td>
+          <td style="text-align:right">${diffHtml(dd)}</td>
+          <td style="text-align:center">${s.imagePath ? '📷' : ''}</td>
+        </tr>`;
+      }).reverse().join(''); // 최근 것이 위로
+      html += hist;
+    }
+    return html;
+  }).join('');
+  body.innerHTML = `<div class="tbl-wrap"><table>
+    <thead><tr><th>농장</th><th style="text-align:right">미수잔액</th><th>기준 명세표</th><th style="text-align:right">직전 대비</th><th style="text-align:right">명세표</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <div class="text-muted" style="font-size:11px;margin-top:6px">농장을 누르면 명세표별 잔액 이력이 펼쳐집니다(이력 줄을 누르면 명세표를 엽니다). 잔액은 각 농장의 가장 최근 명세표에 적힌 미수잔액이며, 기간 선택과 관계없이 전체 명세표로 계산합니다.${known.length < groups.length ? ' 「잔액 미확인」 농장은 명세표에서 잔액을 읽지 못한 경우로, 명세표를 열어 「수정」에서 잔액을 적으면 나옵니다.' : ''}</div>`;
 }
 
 // 약품으로 검색하면 그 약품이 어느 농장에 얼마나 나갔는지 묶어서 보여 준다.

@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261221a">
+<link rel="stylesheet" href="css/styles.css?v=20261221b">
 </head>
 <body>
 
@@ -899,6 +899,12 @@
         </select>
       </div>
       <div class="text-muted" id="dst-period-note" style="display:none;margin:-4px 0 12px;font-size:12px"></div>
+      <div class="card" id="dst-balance-card" style="display:none">
+        <div class="card-header">
+          <div class="card-title">🧾 농장별 미수잔액 <span class="text-muted" id="dst-balance-summary" style="font-weight:400;font-size:12px"></span></div>
+        </div>
+        <div id="dst-balance-body"></div>
+      </div>
       <div class="card" id="dst-drug-card" style="display:none">
         <div class="card-header"><div class="card-title">💊 약품별 출고 내역</div></div>
         <div id="dst-drug-body"></div>
@@ -2376,7 +2382,7 @@
 <script src="js/medicationLog.js?v=20261210a"></script>
 <script src="js/prescriptions.js?v=20261116a"></script>
 <script src="js/preShipment.js?v=20261217a"></script>
-<script src="js/drugStatements.js?v=20261220c"></script>
+<script src="js/drugStatements.js?v=20261221a"></script>
 <script src="js/movePermit.js?v=20261209d"></script>
 <script src="js/movePermitBulk.js?v=20261209b"></script>
 <script src="js/henShipment.js?v=20261106b"></script>

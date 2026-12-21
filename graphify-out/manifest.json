@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797816630.1858523,
-    "seen": 1797816667.8543777,
-    "ast_hash": "c5ec0b877bfaf2b864f3dc27b6937f74",
+    "mtime": 1797816944.238706,
+    "seen": 1797816974.095337,
+    "ast_hash": "b1a3ab072cff578e3c598ed4ffc0bc0e",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1797816352.599752,
-    "seen": 1797816411.610251,
-    "ast_hash": "dcceab2e6e0e288485eb6845569120a5",
+    "mtime": 1797816944.2393668,
+    "seen": 1797816974.0953565,
+    "ast_hash": "f395e5524062dacbd9ecc43b2f1d697f",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -319,9 +319,9 @@
     "semantic_hash": ""
   },
   "js/drugStatements.js": {
-    "mtime": 1797815867.8551733,
-    "seen": 1797816221.1860971,
-    "ast_hash": "2715d70b44053a30bc562cce3a1e3bfe",
+    "mtime": 1797816944.240953,
+    "seen": 1797816974.0947924,
+    "ast_hash": "b4b13b3128fca46421d0a79f48b5a2d9",
     "semantic_hash": ""
   },
   "img/ps-stamp.png": {
@@ -331,9 +331,9 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1797816352.603202,
-    "seen": 1797816411.6094294,
-    "ast_hash": "6a0ff91916d24c4d3d9f1a763f64363e",
+    "mtime": 1797816944.2432373,
+    "seen": 1797816974.0945969,
+    "ast_hash": "aca0d2c6e1bea3b100221bc6013f85e6",
     "semantic_hash": ""
   },
   "supabase/functions/auto-ship-sms/index.ts": {
