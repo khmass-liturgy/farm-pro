@@ -51,7 +51,73 @@ function openSmsModal() {
   renderSmsFarmList();
   populateSmsProgramSelect();
   updateSmsByteCount();
+  renderSmsAutoLog();
   openModal('modal-sms');
+}
+
+// ─── 자동 발송 내역 (출하 완료 문자, supabase/functions/auto-ship-sms) ──────────
+// 아래 규칙은 그 함수의 RULES·판정과 같아야 한다(여기서는 "다음 발송 예정일"을 보여주는 데만 쓴다).
+const SMS_AUTO_RULES = [
+  { farmName: '충청농장', recipientFarmName: '대한가축약품', shipAge: 35 },
+];
+const SMS_AUTO_CYCLE_GAP_DAYS = 14;
+const smsAutoEsc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const SMS_AUTO_STATUS = { sent: '발송 완료', failed: '실패 · 다음날 재시도', sending: '발송 중' };
+
+function smsAutoAddDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// 규칙마다 "이번 회차 마지막 입추일 → 출하 다음날 09시 발송 예정"을 한 줄로 만든다.
+function smsAutoRuleLine(rule, sentKeys) {
+  const farm = load('farms').find(f => f.name === rule.farmName);
+  const head = `<strong>${smsAutoEsc(rule.farmName)}</strong> → ${smsAutoEsc(rule.recipientFarmName)}`;
+  if (!farm) return `${head} · 농장 목록에 '${smsAutoEsc(rule.farmName)}'이 없어 보내지 않습니다.`;
+  const recipient = load('farms').find(f => f.name === rule.recipientFarmName);
+  const noPhone = recipient?.phone ? '' : ` · <span style="color:var(--red)">${smsAutoEsc(rule.recipientFarmName)} 연락처가 없어 보내지 못합니다(농장 등록/관리에서 입력)</span>`;
+  const dates = [...new Set(load('batches').filter(b => b.farmId === farm.id && b.placementDate).map(b => b.placementDate))].sort();
+  if (!dates.length) return `${head} · 입추 기록이 없습니다(입추 관리에 등록하면 출하 다음날 자동 발송).${noPhone}`;
+  const last = dates[dates.length - 1];
+  const cycle = dates.filter(d => (new Date(last) - new Date(d)) / 86400000 <= SMS_AUTO_CYCLE_GAP_DAYS);
+  const sendDate = smsAutoAddDays(last, rule.shipAge); // 입추일=1일령 → +35일 = 36일령(출하 다음날)
+  const cycleText = `이번 회차 입추 ${cycle.map(d => d.slice(5).replace('-', '/')).join('·')}`;
+  if (sentKeys.has(`${farm.id}:${last}`)) return `${head} · ${cycleText} · 이번 회차는 발송했습니다.${noPhone}`;
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const when = sendDate >= todayStr ? `${sendDate.slice(5).replace('-', '/')} 오전 9시 발송 예정` : '발송 시기가 지났습니다(다음 입추부터 다시 보냄)';
+  return `${head} · ${cycleText} · ${when}${noPhone}`;
+}
+
+async function renderSmsAutoLog() {
+  const box = document.getElementById('sms-auto-log');
+  if (!box) return;
+  let rows = [];
+  let loadError = '';
+  try {
+    const { data, error } = await sb.from('auto_sms_log').select('key,farm_name,to_number,content,status,created_at,updated_at').order('created_at', { ascending: false }).limit(20);
+    if (error) throw error;
+    rows = data || [];
+  } catch (e) {
+    loadError = e.message || String(e);
+  }
+  const sentKeys = new Set(rows.filter(r => r.status !== 'failed').map(r => r.key));
+  const ruleHtml = SMS_AUTO_RULES.map(r => `<div>${smsAutoRuleLine(r, sentKeys)}</div>`).join('');
+  const fmt = t => {
+    const d = new Date(t);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  const listHtml = loadError
+    ? `<div class="text-muted" style="color:var(--red)">내역을 불러오지 못했습니다: ${smsAutoEsc(loadError)}</div>`
+    : rows.length
+      ? rows.map(r => `<div class="sms-auto-row">
+          <span class="when">${fmt(r.updated_at || r.created_at)}</span>
+          <span class="sms-auto-badge ${smsAutoEsc(r.status)}">${SMS_AUTO_STATUS[r.status] || smsAutoEsc(r.status)}</span>
+          <span class="msg">${smsAutoEsc(r.content || '')} <span class="text-muted">→ ${smsAutoEsc(r.to_number || '')}</span></span>
+        </div>`).join('')
+      : '<div class="sms-auto-row text-muted">아직 자동으로 보낸 문자가 없습니다. 위 예정일에 처음 발송되면 여기에 나타납니다.</div>';
+  box.innerHTML = `<div class="sms-auto-rule">${ruleHtml}</div>${listHtml}`;
 }
 
 // 최근 등록한 프로그램이 위로 오게 정렬한다(방금 만든 프로그램을 보내는 경우가 많다).

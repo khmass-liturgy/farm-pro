@@ -181,10 +181,10 @@
     "semantic_hash": "1ca17f03965a4d5b73cfe534613b8244"
   },
   "js/sms.js": {
-    "mtime": 1796113867.8074515,
-    "seen": 1797816221.1861315,
-    "ast_hash": "b6f11f6845d06cf8392aa439ec6e52fa",
-    "semantic_hash": "b6f11f6845d06cf8392aa439ec6e52fa"
+    "mtime": 1797816393.9560318,
+    "seen": 1797816411.6100779,
+    "ast_hash": "9242435f2824b780a139e9986affcde6",
+    "semantic_hash": ""
   },
   "js/supabaseClient.js": {
     "mtime": 1797815867.8551733,
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797815867.8549044,
-    "seen": 1797816221.1861486,
-    "ast_hash": "377220d8743d6bd3681d2051368a6d21",
+    "mtime": 1797816352.5991068,
+    "seen": 1797816411.6102333,
+    "ast_hash": "31a883aa4c70a59d1881a07552d784c4",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1797815867.8551733,
-    "seen": 1797816221.1861525,
-    "ast_hash": "4b17d780b286cf8874575acd4bc106bb",
+    "mtime": 1797816352.599752,
+    "seen": 1797816411.610251,
+    "ast_hash": "dcceab2e6e0e288485eb6845569120a5",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -331,9 +331,9 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1797815867.8458924,
-    "seen": 1797816221.1860776,
-    "ast_hash": "4030b240f1112f3887e127e10032a3d4",
+    "mtime": 1797816352.603202,
+    "seen": 1797816411.6094294,
+    "ast_hash": "6a0ff91916d24c4d3d9f1a763f64363e",
     "semantic_hash": ""
   },
   "supabase/functions/auto-ship-sms/index.ts": {

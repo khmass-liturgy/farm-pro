@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261220a">
+<link rel="stylesheet" href="css/styles.css?v=20261221a">
 </head>
 <body>
 
@@ -1108,6 +1108,11 @@
       <label>내용 *</label>
       <textarea id="sms-content" rows="6" placeholder="문자 내용을 입력하세요" oninput="updateSmsByteCount()"></textarea>
       <div class="text-muted mt-8" id="sms-byte-count">0 byte (SMS 예상, 최대 90byte)</div>
+    </div>
+    <hr class="divider">
+    <div class="form-group">
+      <label>자동 발송 내역 <span class="text-muted">(출하 완료 문자 — 매일 오전 9시 자동 확인)</span></label>
+      <div id="sms-auto-log" class="sms-auto-log"><div class="text-muted">불러오는 중...</div></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-sms')">취소</button>
@@ -2360,7 +2365,7 @@
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261028b"></script>
 <script src="js/farms.js?v=20261209b"></script>
-<script src="js/sms.js?v=20261015a"></script>
+<script src="js/sms.js?v=20261221a"></script>
 <script src="js/kakao.js?v=20261211c"></script>
 <script src="js/pbPremium.js?v=20261110a"></script>
 <script src="js/masterdata.js?v=20261015a"></script>

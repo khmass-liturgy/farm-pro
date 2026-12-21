@@ -875,3 +875,14 @@ table.dst-items .dst-ret-btn.active, table.dst-items .dst-ret-btn.active:hover {
   .dst-photo-box { max-height: 300px; }
   .dst-view-photo { order: -1; }
 }
+
+/* 문자 발송 — 자동 발송 내역 */
+.sms-auto-log { border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; font-size:12px; max-height:220px; overflow-y:auto; }
+.sms-auto-rule { color:var(--text-secondary); line-height:1.7; margin-bottom:6px; }
+.sms-auto-row { display:flex; gap:8px; align-items:baseline; padding:5px 0; border-top:1px solid var(--border); flex-wrap:wrap; }
+.sms-auto-row .when { color:var(--text-secondary); white-space:nowrap; }
+.sms-auto-row .msg { flex:1; min-width:0; word-break:break-all; }
+.sms-auto-badge { font-size:11px; font-weight:700; padding:1px 7px; border-radius:10px; white-space:nowrap; }
+.sms-auto-badge.sent { background:#e3f4ea; color:#1f7a45; }
+.sms-auto-badge.failed { background:#fde8e8; color:#b42318; }
+.sms-auto-badge.sending { background:#fff4d6; color:#8a5a00; }

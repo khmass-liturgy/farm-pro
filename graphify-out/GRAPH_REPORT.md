@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-21)
 
 ## Corpus Check
-- 43 files · ~120,304 words
+- 43 files · ~120,826 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1016 nodes · 2027 edges · 48 communities (43 shown, 5 thin omitted)
+- 1022 nodes · 2038 edges · 48 communities (43 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8ac8b2a7`
+- Built from commit: `a3c374b5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -169,8 +169,8 @@ Cohesion: 0.21
 Nodes (15): computeBreedStandardSummary(), computeEnvStandards(), computeFarmDayAges(), dashWeatherState, envLoadLabel(), FARM_DAY_AGE_SECTIONS, fetchDashboardWeather(), fetchPoultryPrices() (+7 more)
 
 ### Community 21 - "sms.js"
-Cohesion: 0.28
-Nodes (14): buildProgramSmsText(), extractFunctionErrorMessage(), fillSmsFromProgram(), invalidSmsNumbers(), openSmsModal(), parseSmsManualNumbers(), populateSmsProgramSelect(), renderSmsFarmList() (+6 more)
+Cohesion: 0.19
+Nodes (20): buildProgramSmsText(), extractFunctionErrorMessage(), fillSmsFromProgram(), invalidSmsNumbers(), openSmsModal(), parseSmsManualNumbers(), populateSmsProgramSelect(), renderSmsAutoLog() (+12 more)
 
 ### Community 22 - "vetEntriesForYm"
 Cohesion: 0.31
@@ -258,7 +258,7 @@ Nodes (3): dstBalNum(), dstParseBalance(), dstParseBalanceDirect()
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 221 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 223 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
