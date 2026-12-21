@@ -288,7 +288,7 @@ const TABLES = {
         farmId: r.farm_id, farmName: r.farm_name_snapshot,
         owner: r.owner_snapshot, address: r.address_snapshot, phone: r.phone_snapshot,
         ownerBirth: r.owner_birth_snapshot, headCount: r.head_count,
-        clinicalSigns: r.clinical_signs || [], deadCount: r.dead_count,
+        clinicalSigns: Array.isArray(r.clinical_signs) ? r.clinical_signs : [], deadCount: r.dead_count, // 배열이 아닌 값({} 등)이 들어 있어도 인쇄·PDF가 멈추지 않게
         layingRate: r.laying_rate == null ? null : Number(r.laying_rate),
         clinicalResult: r.clinical_result,
         samplingDate: r.sampling_date, testResult: r.test_result,

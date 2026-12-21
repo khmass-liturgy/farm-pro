@@ -187,9 +187,9 @@
     "semantic_hash": ""
   },
   "js/supabaseClient.js": {
-    "mtime": 1797815867.8551733,
-    "seen": 1797816221.186133,
-    "ast_hash": "869eb5fb639467863b61555a9b4eaaad",
+    "mtime": 1797836604.6378388,
+    "seen": 1797836628.2890487,
+    "ast_hash": "782502f544dffff86145fa8771fa0261",
     "semantic_hash": ""
   },
   "js/vetReport.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797827530.511655,
-    "seen": 1797827565.5462801,
-    "ast_hash": "876b527795199a358d3e495864f123e2",
+    "mtime": 1797836604.7442105,
+    "seen": 1797836628.2892146,
+    "ast_hash": "1d0cc12103d3d8041ca5dce510a844e7",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1797824567.525617,
-    "seen": 1797824832.6398652,
-    "ast_hash": "a09603e1a71b4749292cd1eefdf1b5bc",
+    "mtime": 1797836604.745386,
+    "seen": 1797836628.2892327,
+    "ast_hash": "9060688a4f7b9ade147b35e3ada83670",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
