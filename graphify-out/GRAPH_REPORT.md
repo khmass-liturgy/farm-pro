@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-21)
 
 ## Corpus Check
-- 43 files · ~120,826 words
+- 44 files · ~121,392 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1022 nodes · 2038 edges · 48 communities (43 shown, 5 thin omitted)
+- 1029 nodes · 2047 edges · 49 communities (44 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a3c374b5`
+- Built from commit: `9eb9fd91`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -60,6 +60,7 @@
 - dstParseOcrText
 - dstParseItemLine
 - dstParseBalance
+- Supabase SQL 실행 규칙 (farm-pro)
 
 ## God Nodes (most connected - your core abstractions)
 1. `dstRunOcr()` - 20 edges
@@ -82,7 +83,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (48 total, 5 thin omitted)
+## Communities (49 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
@@ -125,8 +126,8 @@ Cohesion: 0.13
 Nodes (28): caBatchLabel(), caDraft, CLINICAL_ITEMS, CLINICAL_MAX, dayAgeOn(), deleteClinicalAssessment(), GRADE_BANDS, gradeBadgeClass() (+20 more)
 
 ### Community 10 - "kakao.js"
-Cohesion: 0.11
-Nodes (41): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram(), kakaoCanShareFiles() (+33 more)
+Cohesion: 0.10
+Nodes (42): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), Supabase SQL, 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram() (+34 more)
 
 ### Community 11 - "app.js"
 Cohesion: 0.10
@@ -138,7 +139,7 @@ Nodes (21): deleteRodentAssessment(), openRodentModal(), populateRodentFarmFilte
 
 ### Community 13 - "batches.js"
 Cohesion: 0.18
-Nodes (16): buildBatchEnvHtml(), computeBatchDisplayStatus(), computeDayAge(), deleteBatch(), deleteSelectedBatch(), editSelectedBatch(), onBatchFarmChange(), onBatchSpeciesChange() (+8 more)
+Nodes (17): buildBatchEnvHtml(), computeBatchDisplayStatus(), computeDayAge(), deleteBatch(), deleteSelectedBatch(), editSelectedBatch(), isBroilerPastShipAge(), onBatchFarmChange() (+9 more)
 
 ### Community 14 - "breedStandards.js"
 Cohesion: 0.10
@@ -256,9 +257,13 @@ Nodes (6): dstAsciiUnits(), dstDigitsAlike(), dstNormSpec(), dstNumTok(), dstPar
 Cohesion: 1.00
 Nodes (3): dstBalNum(), dstParseBalance(), dstParseBalanceDirect()
 
+### Community 48 - "Supabase SQL 실행 규칙 (farm-pro)"
+Cohesion: 0.40
+Nodes (4): Supabase SQL 실행 규칙 (farm-pro), 같이 지킬 것, 묻지 않고 바로 실행 (치명적이지 않음), 반드시 먼저 사용자 확인 (치명적)
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 223 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 228 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

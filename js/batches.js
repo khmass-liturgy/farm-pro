@@ -7,17 +7,23 @@ function computeDayAge(placementDate) {
   return Math.floor((today - start) / 86400000) + 1;
 }
 
-// 육계는 보통 35일령 전후로 출하되는데, 출하 이후에도 사용자가 상태를 수동으로
-// '완료'로 바꾸지 않으면 배치는 계속 status==='active'로 남아 목록에 "사육중"으로
-// 표시된다. 이건 화면상 오해의 소지가 있어 "출하완료"로 다르게 보여주되, 실제
-// status 컬럼은 절대 바꾸지 않는다 — 대시보드의 활성 배치 카운트, 투약 예정 알림,
-// 사양표준/온습도 카드 등 여러 로직이 status==='active'를 그대로 필터링에 쓰고
-// 있어서, 이 배치들을 계속 active로 취급해야 그 기능들이 정상 동작한다.
-// 따라서 이 함수는 "표시 전용" 파생값만 계산하며, 화면에 상태를 보여줄 때는
-// 항상 이 함수를 거쳐야 한다(로직 중복 방지).
+// 육계는 35일령 전후로 출하되므로 35일령을 넘긴(36일령부터) 육계 계군은 사육완료로 본다.
+// 예전에는 화면에만 "출하완료"로 보이고 status는 'active'로 남겨 두었는데, 그러면
+// status==='active'를 그대로 쓰는 대시보드(농장별 일령·사육중 입추 수)·농장 목록 등에는
+// 몇 달 전 계군이 계속 "사육중"으로 나왔다(예: 충청농장 9/11 계군 102일령).
+// 이제 status 자체를 'completed'로 바꾼다:
+//  - 서버: 매일 KST 00:05 pg_cron이 auto_complete_broiler_batches()를 돌려 바꾸고
+//    batch_auto_complete_log에 기록한다(supabase/schema.sql).
+//  - 앱: 저장할 때 이미 35일령을 넘긴 육계 계군(지난 입추를 뒤늦게 입력한 경우)은 바로 사육완료로 저장한다.
+// 아래 '출하완료'는 자정이 지나 36일령이 됐는데 아직 00:05 작업 전인 몇 분 사이에만 보인다.
+const BROILER_SHIP_AGE = 35;
+function isBroilerPastShipAge(species, placementDate) {
+  return species === '육계' && !!placementDate && computeDayAge(placementDate) > BROILER_SHIP_AGE;
+}
+
 function computeBatchDisplayStatus(b) {
-  if (b.status === 'completed') return { label: '완료', badgeClass: 'badge-teal' };
-  if (b.species === '육계' && computeDayAge(b.placementDate) > 35) {
+  if (b.status === 'completed') return { label: '사육완료', badgeClass: 'badge-teal' };
+  if (isBroilerPastShipAge(b.species, b.placementDate)) {
     return { label: '출하완료', badgeClass: 'badge-purple' };
   }
   return { label: '사육중', badgeClass: 'badge-green' };
@@ -168,6 +174,11 @@ async function saveBatch() {
     notes: document.getElementById('b-notes').value.trim(),
     status: editingId.batch ? (document.getElementById('b-status').value || 'active') : 'active',
   };
+  // 35일령을 넘긴 육계는 사육중으로 둘 수 없다(서버 작업이 밤에 어차피 사육완료로 바꾼다) — 저장할 때 바로 맞춘다.
+  if (data.status === 'active' && isBroilerPastShipAge(data.species, placementDate)) {
+    data.status = 'completed';
+    alert(`육계 ${computeDayAge(placementDate)}일령 — 35일령을 넘겨 사육완료로 저장합니다.`);
+  }
   try {
     if (editingId.batch) await updateRow('batches', editingId.batch, data);
     else await insertRow('batches', data);

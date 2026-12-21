@@ -58,6 +58,10 @@
 
 위 항목은 daehan 프로젝트와 달리 이 저장소에서는 "확인 없이 자동 진행" 대상이 아니다. 애매하면 안전한 쪽(확인 요청)으로 기운다.
 
+## Supabase SQL
+
+SQL을 실행·적용하기 전에 `.claude/skills/supabase-sql/SKILL.md`를 따른다 — 치명적이지 않은 SQL(조회·추가·범위가 분명한 수정)은 묻지 않고 실행하고, 삭제·drop·RLS 축소 같은 치명적인 것만 먼저 확인받는다.
+
 ## graphify (토큰 절약용 코드 지식 그래프)
 
 `graphify-out/graph.json`은 공개 도구 graphify(github.com/safishamsi/graphify)로 만든 코드 구조 그래프다.

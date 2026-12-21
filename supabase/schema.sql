@@ -908,3 +908,41 @@ select cron.schedule('auto-ship-sms', '0 0 * * *', $job$
     body := '{}'::jsonb,
     timeout_milliseconds := 30000);
 $job$);
+
+-- ─── 육계 35일령 넘으면 사육완료 (js/batches.js computeBatchDisplayStatus 참고) ─────
+-- 매일 KST 00:05에 35일령을 넘긴(36일령~) 육계 사육중 계군을 status='completed'로 바꾸고 기록한다.
+-- 되돌리기: update batches set status='active' where id in (select batch_id from batch_auto_complete_log where ...);
+create table if not exists public.batch_auto_complete_log (
+  id bigint generated always as identity primary key,
+  batch_id uuid not null,
+  farm_id uuid,
+  placement_date date,
+  age_days int,
+  prev_status text,
+  changed_at timestamptz not null default now()
+);
+alter table public.batch_auto_complete_log enable row level security;
+drop policy if exists batch_auto_complete_log_read on public.batch_auto_complete_log;
+create policy batch_auto_complete_log_read on public.batch_auto_complete_log for select to authenticated using (true);
+
+create or replace function public.auto_complete_broiler_batches() returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  today date := (now() at time zone 'Asia/Seoul')::date;
+  n int;
+begin
+  with changed as (
+    update public.batches b set status = 'completed'
+    where b.species = '육계' and b.status = 'active' and b.placement_date is not null
+      and today - b.placement_date + 1 > 35
+    returning b.id, b.farm_id, b.placement_date
+  )
+  insert into public.batch_auto_complete_log (batch_id, farm_id, placement_date, age_days, prev_status)
+  select id, farm_id, placement_date, today - placement_date + 1, 'active' from changed;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.auto_complete_broiler_batches() from public, anon, authenticated;
+
+select cron.unschedule('auto-complete-broiler-batches') where exists (select 1 from cron.job where jobname = 'auto-complete-broiler-batches');
+select cron.schedule('auto-complete-broiler-batches', '5 15 * * *', 'select public.auto_complete_broiler_batches()');

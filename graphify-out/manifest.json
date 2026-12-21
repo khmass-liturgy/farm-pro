@@ -7,9 +7,9 @@
     "ast_empty": true
   },
   ".claude/settings.json": {
-    "mtime": 1797815867.8431733,
-    "seen": 1797816221.1860714,
-    "ast_hash": "5997163598f924061fc366ed75bed5ce",
+    "mtime": 1797816653.9972556,
+    "seen": 1797816667.8532043,
+    "ast_hash": "0ad561a7261066755dfb3b7a7cc94f5b",
     "semantic_hash": ""
   },
   ".github/workflows/daily-age-notify.yml": {
@@ -37,10 +37,10 @@
     "semantic_hash": ""
   },
   "js/batches.js": {
-    "mtime": 1796113867.8074515,
-    "seen": 1797816221.186086,
-    "ast_hash": "3b701cfc5f8cb6cf768113683aaf04dc",
-    "semantic_hash": "3b701cfc5f8cb6cf768113683aaf04dc"
+    "mtime": 1797816610.4172049,
+    "seen": 1797816667.8533795,
+    "ast_hash": "0805ea206a2be0d6cddc412592a53fa9",
+    "semantic_hash": ""
   },
   "js/breedStandards.js": {
     "mtime": 1796113867.8074515,
@@ -217,9 +217,9 @@
     "semantic_hash": "f177fadbf1a9f006580f005a254582e9"
   },
   "CLAUDE.md": {
-    "mtime": 1796885914.3443236,
-    "seen": 1797816221.1861444,
-    "ast_hash": "9763f73d4d567562090fd63790a7d4ff",
+    "mtime": 1797816654.0149827,
+    "seen": 1797816667.8543475,
+    "ast_hash": "c41fbb007d29fc91449fc6f3ad6a78ee",
     "semantic_hash": ""
   },
   "farm-map.html": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797816352.5991068,
-    "seen": 1797816411.6102333,
-    "ast_hash": "31a883aa4c70a59d1881a07552d784c4",
+    "mtime": 1797816630.1858523,
+    "seen": 1797816667.8543777,
+    "ast_hash": "c5ec0b877bfaf2b864f3dc27b6937f74",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -340,6 +340,12 @@
     "mtime": 1797816098.9542785,
     "seen": 1797816221.1861408,
     "ast_hash": "f993a57ea47614cdd23024d999e30c2c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/supabase-sql/SKILL.md": {
+    "mtime": 1797816653.973543,
+    "seen": 1797816667.8543444,
+    "ast_hash": "b57e8cea356596ed2a0438d108a23d31",
     "semantic_hash": ""
   }
 }
