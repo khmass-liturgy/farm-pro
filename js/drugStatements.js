@@ -215,9 +215,30 @@ function dstParseBalance(lines, total) {
       if (m) pay = dstBalNum(m[1]);
     }
   });
-  if (prev == null) return null;
+  if (prev == null) return dstParseBalanceByLayout(lines, total);
   const bal = prev + Number(total) - (pay || 0);
-  return pay != null || nums.has(bal) ? bal : null;
+  return pay != null || nums.has(bal) ? bal : dstParseBalanceByLayout(lines, total);
+}
+// 칸 이름(전잔액·미수잔액)을 하나도 못 읽은 경우. 대한가축약품 명세표는 거래일 줄 오른쪽에 전잔액,
+// 그 아래 상호 줄 오른쪽에 「전잔액+이번 합계」가 찍힌다(예: 「2026-11-26(목) 1.040.000」 →
+// 「삼도농장 1.480.000」, 반품이면 「-665.000」 → 「-725.000」). 거래일 뒤 숫자를 전잔액으로 보고,
+// 전잔액+합계와 똑같은 숫자가 명세표에 실제로 찍혀 있을 때만 그 값을 잔액으로 쓴다(우연히 맞을 일이 거의 없다).
+// 입금이 있는 날은 이 값이 미수잔액과 다르므로, 입금 칸을 읽은 위의 계산이 먼저다.
+function dstParseBalanceByLayout(lines, total) {
+  if (total == null || isNaN(total)) return null;
+  const signed = new Set();
+  lines.forEach(l => (l.match(/[-−–]?\s*\d{1,3}(?:[,.]\d{3})+(?![\d,.])/g) || []).forEach(t => signed.add(dstBalNum(t))));
+  for (const l of lines) {
+    const m = l.match(/20\d{2}-\d{1,2}-\d{1,2}\s*\([^)]*\)\s+([-−–]?\s*\d{1,3}(?:[,.]\d{3})+|0)(?![\d,.])/);
+    if (!m) continue;
+    const prev = dstBalNum(m[1]);
+    if (prev == null) continue;
+    // 반품 명세표를 반품 처리 전에 저장해 합계가 +로 남은 경우(예: 아람농장 −60,000원)도 맞춰 본다.
+    for (const t of Number(total) > 0 ? [Number(total), -Number(total)] : [Number(total)]) {
+      if (signed.has(prev + t)) return prev + t;
+    }
+  }
+  return null;
 }
 function dstParseBalanceDirect(lines) {
   let found = null;

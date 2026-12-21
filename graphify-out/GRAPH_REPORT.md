@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-21)
 
 ## Corpus Check
-- 44 files · ~121,998 words
+- 44 files · ~122,155 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1033 nodes · 2060 edges · 49 communities (44 shown, 5 thin omitted)
+- 1034 nodes · 2063 edges · 49 communities (44 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8e13a45e`
+- Built from commit: `3bd75331`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -58,7 +58,7 @@
 - dstRunOcr
 - renderDrugStatements
 - dstParseOcrText
-- dstParseItemLine
+- saveDrugStatement
 - dstParseBalance
 - Supabase SQL 실행 규칙 (farm-pro)
 
@@ -230,32 +230,32 @@ Cohesion: 0.25
 Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml(), vetCurrentPages(), vetDiaryBlueItems(), vetPatrolHalves(), vetPatrolPages(), vetSavedDiff() (+1 more)
 
 ### Community 41 - "drugStatements.js"
-Cohesion: 0.10
-Nodes (30): closeDstEdit(), DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstBalanceCache, dstBalanceOpen, dstBinarize() (+22 more)
+Cohesion: 0.11
+Nodes (28): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstAsciiUnits(), dstBalanceCache, dstBalanceOpen, dstBinarize() (+20 more)
 
 ### Community 42 - "saveDrugStatement"
 Cohesion: 0.24
 Nodes (15): dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstItemRowHtml(), dstNeg(), dstNum(), dstOnQtyUnit(), dstRenderItems() (+7 more)
 
 ### Community 43 - "dstRunOcr"
-Cohesion: 0.14
-Nodes (21): dstApplyParsed(), dstEditFromView(), dstOnFarmChange(), dstOnReplacePhoto(), dstParsedComplete(), dstPickCandidate(), dstRemovePhoto(), dstRenderFarmInfo() (+13 more)
+Cohesion: 0.15
+Nodes (19): dstApplyParsed(), dstEditFromView(), dstOnFarmChange(), dstOnReplacePhoto(), dstParsedComplete(), dstPickCandidate(), dstRemovePhoto(), dstRenderFarmInfo() (+11 more)
 
 ### Community 44 - "renderDrugStatements"
-Cohesion: 0.20
-Nodes (24): deleteDrugStatement(), dstAmt(), dstBalanceGroups(), dstBalanceOf(), dstEsc(), dstFarmOf(), dstFmtQty(), dstIsReturn() (+16 more)
+Cohesion: 0.22
+Nodes (23): deleteDrugStatement(), dstAmt(), dstBalanceGroups(), dstBalanceOf(), dstEsc(), dstFarmOf(), dstFmtQty(), dstIsReturn() (+15 more)
 
 ### Community 45 - "dstParseOcrText"
 Cohesion: 0.20
 Nodes (16): dstCombineParsed(), dstCorrectName(), dstDubious(), dstFillDatalists(), dstFixSpecs(), dstHistoryItems(), dstItemQuality(), dstJamo() (+8 more)
 
-### Community 46 - "dstParseItemLine"
-Cohesion: 0.38
-Nodes (7): dstAsciiUnits(), dstDigitsAlike(), dstMatchKind(), dstNormSpec(), dstNumTok(), dstParseItemLine(), dstSplitName()
+### Community 46 - "saveDrugStatement"
+Cohesion: 0.20
+Nodes (12): closeDstEdit(), dstImageFiles(), dstInitDropPaste(), dstNewPath(), dstOnFilesPicked(), dstOpenNext(), dstSetBusy(), dstSkip() (+4 more)
 
 ### Community 47 - "dstParseBalance"
-Cohesion: 1.00
-Nodes (3): dstBalNum(), dstParseBalance(), dstParseBalanceDirect()
+Cohesion: 0.83
+Nodes (4): dstBalNum(), dstParseBalance(), dstParseBalanceByLayout(), dstParseBalanceDirect()
 
 ### Community 48 - "Supabase SQL 실행 규칙 (farm-pro)"
 Cohesion: 0.40
@@ -269,6 +269,8 @@ Nodes (4): Supabase SQL 실행 규칙 (farm-pro), 같이 지킬 것, 묻지 않�
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
+- **Why does `renderDrugStatements()` connect `renderDrugStatements` to `drugStatements.js`, `saveDrugStatement`?**
+  _High betweenness centrality (0.000) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
@@ -281,5 +283,3 @@ _Questions this graph is uniquely positioned to answer:_
   _Cohesion score 0.09408033826638477 - nodes in this community are weakly interconnected._
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09487179487179487 - nodes in this community are weakly interconnected._
-- **Should `vetReport.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06906906906906907 - nodes in this community are weakly interconnected._
