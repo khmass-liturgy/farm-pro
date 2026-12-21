@@ -185,9 +185,9 @@ function mpPhotoCorrect(rows, known) {
     const drop = label => { r.unsure = r.unsure.filter(x => x !== label); };
     // 명단의 이름은 사진에서 이름을 못 읽었거나(확인 필요), 한 글자 빠지게 읽었을 때만 쓴다.
     // 사진에서 또렷이 읽은 이름이 명단과 다르면(박동옥 ↔ 박동욱) 사진 쪽을 두고 노란 칸으로 비교하게 한다.
-    const setName = n => {
+    const setName = (n, sure = false) => {
       if (!n || n === r.name) { if (n) drop('성명'); return; }
-      if (!r.name || r.unsure.includes('성명') || (isPrefix(n, r.name) && n.length > r.name.length)) {
+      if (sure || !r.name || r.unsure.includes('성명') || (isPrefix(n, r.name) && n.length > r.name.length)) {
         r.name = n; r.fixed.push('성명'); drop('성명');
       } else {
         r.hint = `운송인 명단에는 "${n}"`;
@@ -201,7 +201,10 @@ function mpPhotoCorrect(rows, known) {
     if (byPhone.length) {
       const k = byPhone.find(x => nameClose(x.name, r.name)) || (byPhone.every(x => x.name === byPhone[0].name) ? byPhone[0] : null);
       if (k) {
-        setName(k.name);
+        // 전화번호와 차량번호가 둘 다 명단의 같은 사람과 맞고 이름도 한두 자모만 다르면(박동목 ↔ 박동옥) 명단의 이름을 믿는다.
+        const kd = kv.filter(x => x.name === k.name).map(x => x.dg);
+        const vehOk = dg && kd.some(d => mpDigitDist(d, dg) <= 1);
+        setName(k.name, vehOk && mpJamoDist(k.name, r.name || '') <= 2);
         drop('전화');
         const veh = kv.filter(x => x.name === k.name && (!dg || mpDigitDist(x.dg, dg) <= 2));
         if (veh.length && new Set(veh.map(x => x.vk)).size === 1) setVeh(veh[0].vk);
