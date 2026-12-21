@@ -175,19 +175,92 @@ function refreshMpCarrierLists() {
   document.getElementById('mp-carrier-list').innerHTML = names.map(n => `<option value="${mpEscapeHtml(n)}">`).join('');
 }
 
-// 성명을 입력/선택할 때: 차량이 하나면 바로 채우고, 여러 대면 차량번호 칸 목록에 모두 올린다.
-// 이미 사용자가 적은 값은 덮어쓰지 않는다(수정 중인 승인서를 열었을 때 보호).
-function onMpCarrierInput(commit) {
-  const hits = mpCarriersByName(document.getElementById('mp-carrier-name').value);
-  document.getElementById('mp-vehicle-list').innerHTML =
-    hits.filter(c => c.vehicleNo).map(c => `<option value="${mpEscapeHtml(c.vehicleNo)}">`).join('');
-  const hint = document.getElementById('mp-carrier-hint');
-  if (!hits.length) return;
+// 성명을 입력/선택할 때 저장된 명단에서 차량번호·전화번호를 채운다.
+// - 성명이 바뀌면 자동으로 채웠던 차량번호·전화는 새 사람 것으로 바로 바꾼다(직접 적은 값은 그대로 둔다).
+// - 한 사람에게 차량이 여러 대면 자동으로 고르지 않고 「차량 선택」 단추를 띄워 고르게 한다(최근 사용 표시).
+// - 승인서를 편집하려고 열 때는 저장된 값을 건드리지 않는다(mpCarrierInit).
+let mpCarrierState = { key: '', name: '', autoVeh: null, autoPhone: null };
+
+function mpCarrierVehicles(name) {
+  const hits = mpCarriersByName(name).filter(c => c.vehicleNo);
+  const seen = new Map();
+  hits.forEach(c => { const k = mpCarrierKey(c.vehicleNo); if (!seen.has(k)) seen.set(k, c); });
+  // 지난 승인서에서 이 사람이 가장 최근에 쓴 차량
+  const key = mpCarrierKey(name);
+  const last = load('movePermits').filter(m => mpCarrierKey(m.carrierName) === key && m.vehicleNo)
+    .sort((x, y) => (y.issueDate || '').localeCompare(x.issueDate || ''))[0];
+  return { list: [...seen.values()], recent: last ? mpCarrierKey(last.vehicleNo) : '' };
+}
+
+function renderMpVehicleChoices() {
+  const box = document.getElementById('mp-vehicle-choices');
+  const name = document.getElementById('mp-carrier-name').value;
+  const { list, recent } = mpCarrierVehicles(name);
+  document.getElementById('mp-vehicle-list').innerHTML = list.map(c => `<option value="${mpEscapeHtml(c.vehicleNo)}">`).join('');
+  if (list.length < 2) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const cur = mpCarrierKey(document.getElementById('mp-vehicle-no').value);
+  const picked = list.some(c => mpCarrierKey(c.vehicleNo) === cur);
+  box.style.display = '';
+  box.innerHTML = `<span class="mp-veh-choices-label">${picked ? '차량 선택' : '⚠ 차량을 골라주세요'} — ${mpEscapeHtml(name.trim())} 님 차량 ${list.length}대:</span>` +
+    list.map((c, i) => {
+      const k = mpCarrierKey(c.vehicleNo);
+      return `<button type="button" class="mp-veh-chip${k === cur ? ' on' : ''}" onmousedown="event.preventDefault()" onclick="mpPickVehicle(${i})">${mpEscapeHtml(c.vehicleNo)}${k === recent ? ' <small>최근</small>' : ''}${c.phone ? ` <small>${mpEscapeHtml(c.phone)}</small>` : ''}</button>`;
+    }).join('');
+}
+
+function mpPickVehicle(i) {
+  const c = mpCarrierVehicles(document.getElementById('mp-carrier-name').value).list[i];
+  if (!c) return;
   const veh = document.getElementById('mp-vehicle-no'), ph = document.getElementById('mp-carrier-phone');
-  const withVeh = hits.filter(c => c.vehicleNo);
-  if (!veh.value && withVeh.length === 1) veh.value = withVeh[0].vehicleNo;
-  if (!ph.value) { const p = hits.find(c => c.phone); if (p) ph.value = p.phone; }
-  if (commit && withVeh.length > 1 && !veh.value) veh.focus();
+  veh.value = c.vehicleNo; mpCarrierState.autoVeh = c.vehicleNo;
+  if (c.phone && (!ph.value || ph.value === mpCarrierState.autoPhone)) { ph.value = c.phone; mpCarrierState.autoPhone = c.phone; }
+  renderMpVehicleChoices();
+}
+
+// 승인서 입력창을 열 때: 지금 칸의 값(저장된 값)을 기준으로 삼고 바꾸지 않는다.
+function mpCarrierInit() {
+  const name = document.getElementById('mp-carrier-name').value;
+  mpCarrierState = { key: mpCarrierKey(name), name, autoVeh: null, autoPhone: null };
+  renderMpVehicleChoices();
+}
+
+// 차량번호·전화를 직접 고치면 그 값은 사용자가 정한 값이 된다(성명을 바꿔도 덮어쓰지 않음).
+function onMpVehicleInput() {
+  if (document.getElementById('mp-vehicle-no').value !== mpCarrierState.autoVeh) mpCarrierState.autoVeh = null;
+  renderMpVehicleChoices();
+}
+function onMpCarrierPhoneInput() {
+  if (document.getElementById('mp-carrier-phone').value !== mpCarrierState.autoPhone) mpCarrierState.autoPhone = null;
+}
+
+function onMpCarrierInput() {
+  const name = document.getElementById('mp-carrier-name').value;
+  const key = mpCarrierKey(name);
+  if (key === mpCarrierState.key) return; // 같은 사람(포커스만 빠짐 등) — 다시 그리면 「차량 선택」 클릭이 씹힌다
+  const prevName = mpCarrierState.name;
+  mpCarrierState.key = key; mpCarrierState.name = name;
+  const veh = document.getElementById('mp-vehicle-no'), ph = document.getElementById('mp-carrier-phone');
+  // 비어 있거나, 자동으로 채웠거나, 바뀌기 전 운송인의 차량·전화였던 칸만 바꾼다(직접 입력한 값은 유지).
+  const prevRecs = prevName ? mpCarriersByName(prevName) : [];
+  const vehFree = !veh.value || veh.value === mpCarrierState.autoVeh ||
+    prevRecs.some(c => c.vehicleNo && mpCarrierKey(c.vehicleNo) === mpCarrierKey(veh.value));
+  const phFree = !ph.value || ph.value === mpCarrierState.autoPhone ||
+    prevRecs.some(c => c.phone && mpCarrierKey(c.phone) === mpCarrierKey(ph.value));
+  const hits = mpCarriersByName(name);
+  const { list } = mpCarrierVehicles(name);
+  const mine = list.some(c => mpCarrierKey(c.vehicleNo) === mpCarrierKey(veh.value));
+  let pickedRec = null;
+  if (vehFree && !mine) {
+    if (list.length === 1) { veh.value = list[0].vehicleNo; mpCarrierState.autoVeh = veh.value; pickedRec = list[0]; }
+    else { veh.value = ''; mpCarrierState.autoVeh = ''; } // 여러 대(또는 명단에 없는 사람)면 비우고 아래 「차량 선택」에서 고르게
+  } else if (mine) {
+    pickedRec = list.find(c => mpCarrierKey(c.vehicleNo) === mpCarrierKey(veh.value));
+  }
+  if (phFree) {
+    const p = (pickedRec && pickedRec.phone) ? pickedRec.phone : (hits.find(c => c.phone)?.phone || '');
+    ph.value = p; mpCarrierState.autoPhone = p;
+  }
+  renderMpVehicleChoices();
 }
 
 // 발급 저장 시 호출: 명단에 없으면 추가, 같은 (성명, 차량)인데 전화가 다르면 갱신.
@@ -240,6 +313,7 @@ async function onMpCarrierFile(e) {
     }
     await refreshOne('carriers');
     refreshMpCarrierLists();
+    mpCarrierState.key = ''; mpCarrierState.name = ''; // 방금 불러온 명단으로 다시 채우게
     onMpCarrierInput();
     alert(`운송인 ${add.length}건을 추가했습니다.`);
   } catch (err) { alert('운송인 명단 불러오기 실패: ' + err.message); }
@@ -409,7 +483,7 @@ function openMovePermitModal(id, source) {
   onMpFormTypeChange();
   onMpFarmChange(false);
   refreshMpCarrierLists();
-  onMpCarrierInput();
+  mpCarrierInit();
   openModal('modal-move-permit');
   if (isDup) document.getElementById('mp-carrier-name').focus();
 }
@@ -426,6 +500,10 @@ async function saveMovePermit() {
   const issueDate = document.getElementById('mp-issue-date').value;
   if (!farmId || !issueDate) { alert('농장과 발급일은 필수입니다.'); return; }
   const farm = load('farms').find(f => f.id === farmId);
+  { const nm = document.getElementById('mp-carrier-name').value;
+    const n = mpCarrierVehicles(nm).list.length;
+    if (n > 1 && !document.getElementById('mp-vehicle-no').value.trim() &&
+        !confirm(`${nm.trim()} 님은 차량이 ${n}대 등록되어 있는데 운송차량 번호가 비어 있습니다.\n차량 없이 저장할까요? (취소하면 차량을 고를 수 있습니다)`)) return; }
   const val = id => document.getElementById(id).value.trim();
   const numVal = id => { const v = document.getElementById(id).value; return v === '' ? null : Number(v); };
   const data = {

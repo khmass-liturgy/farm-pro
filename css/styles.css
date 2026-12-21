@@ -851,6 +851,12 @@ body { display: block !important; height: auto !important; overflow: visible !im
   .mpbulk-photo-box { flex-direction: column; }
   .mpbulk-photo-thumb { width: 100%; max-height: 180px; }
 }
+/* 이동승인서 입력: 한 운송인의 차량이 여러 대일 때 고르는 단추 (js/movePermit.js renderMpVehicleChoices) */
+.mp-veh-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 12px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--amber-bg); font-size: 12px; }
+.mp-veh-choices-label { color: var(--amber); font-weight: 600; }
+.mp-veh-chip { font: inherit; font-size: 12.5px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; }
+.mp-veh-chip small { color: var(--text-secondary); font-size: 10.5px; }
+.mp-veh-chip.on { border-color: var(--accent); background: var(--accent-light); font-weight: 700; }
 .dst-farm-info { font-size: 12px; line-height: 1.8; background: var(--accent-light); border-radius: var(--radius-sm); padding: 8px 10px; margin: -4px 0 12px; }
 .dst-farm-info .badge { font-size: 11px; }
 .dst-chip { display: inline-block; font: inherit; font-size: 12px; padding: 1px 8px; margin: 2px 4px 0 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; }

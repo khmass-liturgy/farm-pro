@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261221d">
+<link rel="stylesheet" href="css/styles.css?v=20261221e">
 </head>
 <body>
 
@@ -1973,11 +1973,12 @@
       <div class="form-group mp-general-only"><label>일령</label><input id="mp-age-label" placeholder="예) 95주령"></div>
     </div>
     <div class="form-row-3">
-      <div class="form-group"><label>운송차량 번호</label><input id="mp-vehicle-no" list="mp-vehicle-list" placeholder="예) 95거 5897"></div>
-      <div class="form-group"><label>운송인 성명 <span class="text-muted mp-breeder-only" style="display:none">(구매자)</span></label><input id="mp-carrier-name" list="mp-carrier-list" autocomplete="off" oninput="onMpCarrierInput()" onchange="onMpCarrierInput(true)"></div>
-      <div class="form-group"><label>운송인 전화번호</label><input id="mp-carrier-phone"></div>
+      <div class="form-group"><label>운송차량 번호</label><input id="mp-vehicle-no" list="mp-vehicle-list" placeholder="예) 95거 5897" oninput="onMpVehicleInput()"></div>
+      <div class="form-group"><label>운송인 성명 <span class="text-muted mp-breeder-only" style="display:none">(구매자)</span></label><input id="mp-carrier-name" list="mp-carrier-list" autocomplete="off" oninput="onMpCarrierInput()" onchange="onMpCarrierInput()"></div>
+      <div class="form-group"><label>운송인 전화번호</label><input id="mp-carrier-phone" oninput="onMpCarrierPhoneInput()"></div>
       <datalist id="mp-carrier-list"></datalist><datalist id="mp-vehicle-list"></datalist>
     </div>
+    <div id="mp-vehicle-choices" class="mp-veh-choices" style="display:none"></div>
     <div id="mp-carrier-hint" class="text-muted" style="font-size:12px;margin:-6px 0 10px">운송인 성명을 입력하면 저장된 명단에서 차량번호·전화번호를 불러옵니다. 없는 사람이나 바뀐 차량은 발급 저장 시 명단에 자동으로 추가·갱신됩니다.
       <a href="#" onclick="document.getElementById('mp-carrier-file').click(); return false;">운송인 명단 엑셀 불러오기</a>
       <input type="file" id="mp-carrier-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onMpCarrierFile(event)"></div>
@@ -2395,7 +2396,7 @@
 <script src="js/prescriptions.js?v=20261116a"></script>
 <script src="js/preShipment.js?v=20261217a"></script>
 <script src="js/drugStatements.js?v=20261221b"></script>
-<script src="js/movePermit.js?v=20261221c"></script>
+<script src="js/movePermit.js?v=20261221e"></script>
 <script src="js/movePermitBulk.js?v=20261221a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
