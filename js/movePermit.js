@@ -49,9 +49,8 @@ function toggleMpSelect(id, checked) {
   renderMovePermits();
 }
 
-// 검색어·농장 필터에 맞는 건(기간 필터 적용 전). 최근 발급일이 위로 오게 한다.
-// 저장소는 등록 순(오래된 것 먼저)이라 먼저 뒤집은 뒤 안정 정렬하면 같은 날짜 안에서도
-// 나중에 등록한 것이 위로 온다.
+// 검색어·농장 필터에 맞는 건(기간 필터 적용 전). 최근 발급일이 위로, 같은 날은 발급번호가 큰 것(8호→1호)이 위로.
+// 발급번호가 같거나 없으면 나중에 등록한 것이 위로 온다(저장소는 등록 순이라 먼저 뒤집은 뒤 안정 정렬).
 function mpMatchedList() {
   const q = (document.getElementById('mp-search')?.value || '').toLowerCase();
   const ff = document.getElementById('mp-filter-farm')?.value || '';
@@ -59,7 +58,8 @@ function mpMatchedList() {
     (!q || (m.farmName || '').toLowerCase().includes(q) || (m.carrierName || '').toLowerCase().includes(q) ||
       (m.vehicleNo || '').toLowerCase().includes(q) || (m.shipTo || '').toLowerCase().includes(q)) &&
     (!ff || m.farmId === ff)
-  ).reverse().sort((a, b) => (b.issueDate || '').localeCompare(a.issueDate || ''));
+  ).reverse().sort((a, b) => (b.issueDate || '').localeCompare(a.issueDate || '') ||
+    (b.docNoPrefix || '').localeCompare(a.docNoPrefix || '') || (b.docNoSerial ?? -1) - (a.docNoSerial ?? -1));
 }
 // 지금 화면에 보이는 건. 처음 열면 최근 1개월(발급일 기준)만 — 발급일이 없는 건은 감추지 않는다.
 function mpVisibleList() {
@@ -600,7 +600,7 @@ function printMovePermit(id) {
 }
 
 function printSelectedMovePermits() {
-  const list = load('movePermits').filter(m => mpSelectedIds.has(m.id));
+  const list = mpSelectedPermits(); // PDF와 같이 발급번호 순(1호→)으로 인쇄
   if (!list.length) { alert('인쇄할 항목을 먼저 체크해주세요.'); return; }
   document.getElementById('print-area').innerHTML = list.map(buildMovePermitHtml).join('');
   setTimeout(() => window.print(), 200);
