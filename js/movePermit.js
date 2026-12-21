@@ -191,20 +191,24 @@ function onMpCarrierInput(commit) {
 }
 
 // 발급 저장 시 호출: 명단에 없으면 추가, 같은 (성명, 차량)인데 전화가 다르면 갱신.
-async function rememberMpCarrier(name, vehicleNo, phone) {
+// note: 비고(축산차량등록번호 등) — 새로 추가할 때, 또는 기존 줄의 비고가 비어 있을 때만 채운다.
+async function rememberMpCarrier(name, vehicleNo, phone, note) {
   if (!name) return;
   const hits = mpCarriersByName(name);
   const same = hits.find(c => mpCarrierKey(c.vehicleNo) === mpCarrierKey(vehicleNo));
   try {
     if (same) {
-      if (phone && phone !== same.phone) await updateRow('carriers', same.id, { ...same, phone });
+      const fillNote = note && !same.note;
+      if ((phone && phone !== same.phone) || fillNote) {
+        await updateRow('carriers', same.id, { ...same, phone: phone || same.phone, note: fillNote ? note : same.note });
+      }
     } else if (vehicleNo) {
       // 차량 없이 등록돼 있던 사람이면 그 줄을 채워 주고, 아니면 새 차량으로 추가
       const blank = hits.find(c => !c.vehicleNo);
-      if (blank) await updateRow('carriers', blank.id, { ...blank, vehicleNo, phone: phone || blank.phone });
-      else await insertRow('carriers', { name, vehicleNo, phone });
+      if (blank) await updateRow('carriers', blank.id, { ...blank, vehicleNo, phone: phone || blank.phone, note: blank.note || note || null });
+      else await insertRow('carriers', { name, vehicleNo, phone, note: note || null });
     } else if (!hits.length) {
-      await insertRow('carriers', { name, vehicleNo: '', phone });
+      await insertRow('carriers', { name, vehicleNo: '', phone, note: note || null });
     }
   } catch (e) { console.warn('[farm-pro] 운송인 명단 저장 실패(발급은 완료됨):', e); }
 }

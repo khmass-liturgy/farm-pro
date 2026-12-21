@@ -200,6 +200,8 @@ async function onMpBulkFile(e) {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  // 사진(출하차량 리스트 캡처 등)이면 글자를 읽어 같은 미리보기로 넘긴다 — js/movePermitPhoto.js
+  if (mpPhotoIsImage(file)) { onMpBulkPhoto(file); return; }
   try {
     mpBulkWb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
   } catch (err) { alert('엑셀 파일을 읽지 못했습니다: ' + err.message); return; }
@@ -208,6 +210,9 @@ async function onMpBulkFile(e) {
     alert('명단을 찾지 못했습니다.\n머리글 행에 "운송인성명"과 "운송차량번호" 열이 있는 시트가 필요합니다. "양식 다운로드"로 받은 엑셀 양식을 사용해주세요.');
     return;
   }
+  if (mpBulkPhoto?.url) URL.revokeObjectURL(mpBulkPhoto.url);
+  mpBulkPhoto = null;
+  mpBulkSetMode(false);
   populateFarmSelect('mpbulk-farm', '');
   // 농장주 열이 없는 명단(운송인·차량만 적은 기준 양식)이면 입력대장 농장정보를 기본으로 쓴다.
   const firstHead = mpFindHeader(mpSheetRows(mpBulkWb, usable[usable.length - 1]));
@@ -242,13 +247,21 @@ function loadMpBulkSheet() {
   const farm = load('farms').find(f => f.id === document.getElementById('mpbulk-farm').value) || null;
   const useVet = document.getElementById('mpbulk-use-vet').checked;
   document.getElementById('mpbulk-farm').disabled = useVet;
+  if (mpBulkPhoto) {
+    mpBulkRows = mpBulkPhoto.busy ? [] : mpPhotoBulkRows(farm, useVet);
+    renderMpBulkPreview();
+    if (!mpBulkPhoto.busy && mpBulkPhoto.rows.length) mpPhotoSummary(farm);
+    return;
+  }
   mpBulkRows = mpParseRoster(mpSheetRows(mpBulkWb, name), farm, useVet) || [];
   renderMpBulkPreview();
 }
 
-function toggleMpBulkRow(i, checked) { mpBulkRows[i].include = checked; renderMpBulkPreview(); }
+// 사진 모드에서는 칸을 고칠 때마다 표를 다시 만들기 때문에 체크 상태를 사진 줄에도 적어 둔다.
+function mpBulkKeepInclude(r) { if (mpBulkPhoto && r.photoIndex != null && mpBulkPhoto.rows[r.photoIndex]) mpBulkPhoto.rows[r.photoIndex].include = r.include; }
+function toggleMpBulkRow(i, checked) { mpBulkRows[i].include = checked; mpBulkKeepInclude(mpBulkRows[i]); renderMpBulkPreview(); }
 function toggleMpBulkAll(checked) {
-  mpBulkRows.forEach(r => { if (!r.invalid) r.include = checked; });
+  mpBulkRows.forEach(r => { if (!r.invalid) { r.include = checked; mpBulkKeepInclude(r); } });
   renderMpBulkPreview();
 }
 
@@ -262,20 +275,31 @@ function renderMpBulkPreview() {
   btn.textContent = n ? `${n}건 일괄 발급` : '일괄 발급';
   document.getElementById('mpbulk-check-all').checked = mpBulkRows.length > 0 && mpBulkRows.filter(r => !r.invalid).every(r => r.include);
   const nos = mpBulkDocNos();
+  const photo = mpBulkPhoto;
+  if (photo?.busy) {
+    document.getElementById('mpbulk-tbody').innerHTML = '<tr><td colspan="11" class="text-muted" style="text-align:center;padding:24px">사진을 읽는 중입니다…</td></tr>';
+    return;
+  }
   document.getElementById('mpbulk-tbody').innerHTML = mpBulkRows.map((r, i) => {
     const d = r.draft;
+    const p = photo && r.photoIndex != null ? photo.rows[r.photoIndex] : null;
+    const edit = (field, val, label, ph) => `<input class="mpbulk-edit${p.unsure.includes(label) || (field === 'vehicleNo' && /\?/.test(val)) ? ' unsure' : ''}" value="${mpEscapeHtml(val)}" placeholder="${ph}" onchange="mpPhotoEdit(${r.photoIndex}, '${field}', this.value)">`;
+    const carrierCell = p
+      ? edit('name', p.name, '성명', '성명') + edit('vehicleNo', p.vehicleNo, '차량번호', '차량번호') + edit('phone', p.phone, '전화', '전화')
+        + (p.regNo ? `<div style="font-size:11px;color:var(--text-secondary)">축산차량 ${mpEscapeHtml(p.regNo)}${p.note ? ' · ' + mpEscapeHtml(p.note) : ''}</div>` : '')
+      : `${d.carrierName || '-'}<div style="font-size:11px;color:var(--text-secondary)">${d.vehicleNo || ''}</div>`;
     return `<tr${r.invalid ? ' style="opacity:.5"' : ''}>
       <td style="text-align:center"><input type="checkbox" ${r.include ? 'checked' : ''} ${r.invalid ? 'disabled' : ''} onchange="toggleMpBulkRow(${i}, this.checked)"></td>
-      <td>${r.sheetRow}</td>
+      <td>${p ? r.photoIndex + 1 : r.sheetRow}</td>
       <td>${nos[i] ? `${nos[i].prefix}-${nos[i].serial}` : '-'}</td>
       <td>${d.issueDate || '-'}</td>
       <td><strong>${d.farmName || '-'}</strong><div style="font-size:11px;color:var(--text-secondary)">${d.owner || ''}</div></td>
-      <td>${d.carrierName || '-'}<div style="font-size:11px;color:var(--text-secondary)">${d.vehicleNo || ''}</div></td>
+      <td>${carrierCell}</td>
       <td>${d.headCount != null ? Number(d.headCount).toLocaleString() : '-'}</td>
       <td>${d.species || '-'}${d.ageLabel ? `<div style="font-size:11px;color:var(--text-secondary)">${d.ageLabel}</div>` : ''}</td>
       <td>${d.shipTo || '-'}</td>
       <td>${d.formType === 'breeder' ? '종계장' : '일반'}</td>
-      <td style="font-size:11px;color:${r.invalid ? 'var(--red)' : 'var(--text-secondary)'}">${r.issues.join(' · ') || '정상'}</td>
+      <td style="font-size:11px;white-space:normal;min-width:150px;color:${r.invalid ? 'var(--red)' : 'var(--text-secondary)'}">${r.issues.join(' · ') || '정상'}</td>
     </tr>`;
   }).join('');
 }
@@ -285,7 +309,9 @@ async function issueMpBulk() {
   if (!rows.length) return;
   const nos = mpBulkDocNos();
   const first = nos[mpBulkRows.indexOf(rows[0])], last = nos[mpBulkRows.indexOf(rows[rows.length - 1])];
-  if (!confirm(`이동승인서 ${rows.length}건을 발급합니다.\n발급번호: ${first.prefix}-${first.serial} ~ ${last.prefix}-${last.serial}\n\n계속하시겠습니까?`)) return;
+  const unsure = mpBulkPhoto ? rows.filter(r => mpBulkPhoto.rows[r.photoIndex]?.unsure.length).length : 0;
+  const unsureNote = unsure ? `\n\n⚠ 사진에서 확실히 읽지 못한 노란 칸이 있는 차량이 ${unsure}대 있습니다. 사진과 비교해 확인하셨나요?` : '';
+  if (!confirm(`이동승인서 ${rows.length}건을 발급합니다.\n발급번호: ${first.prefix}-${first.serial} ~ ${last.prefix}-${last.serial}${unsureNote}\n\n계속하시겠습니까?`)) return;
 
   const btn = document.getElementById('mpbulk-issue-btn');
   const email = await currentUserEmail();
@@ -298,6 +324,9 @@ async function issueMpBulk() {
       const data = { ...rows[i].draft, docNoPrefix: no.prefix, docNoSerial: no.serial, issuedByEmail: email };
       const saved = await insertRow('movePermits', data);
       issuedIds.push(saved.id);
+      // 사진 명단은 운송인 명단에도 남겨(축산차량등록번호는 비고) 다음 사진을 더 정확히 바로잡게 한다.
+      const p = mpBulkPhoto && rows[i].photoIndex != null ? mpBulkPhoto.rows[rows[i].photoIndex] : null;
+      if (p) await rememberMpCarrier(data.carrierName, data.vehicleNo, data.carrierPhone, p.regNo);
     }
   } catch (e) {
     alert(`${issuedIds.length}건 발급 후 중단되었습니다: ${e.message}\n이미 발급된 건은 목록에 남아 있으니, 다시 시도하기 전에 목록을 확인하세요.`);

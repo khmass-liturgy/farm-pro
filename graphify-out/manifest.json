@@ -115,15 +115,15 @@
     "semantic_hash": ""
   },
   "js/movePermit.js": {
-    "mtime": 1796807898.3705664,
-    "seen": 1797816221.1861076,
-    "ast_hash": "4ba7f35b9290aced7b5303a90e082029",
+    "mtime": 1797824596.1054873,
+    "seen": 1797824832.6393123,
+    "ast_hash": "1082d1f7715bff4d33653760c9e18e6f",
     "semantic_hash": ""
   },
   "js/movePermitBulk.js": {
-    "mtime": 1796807131.6935432,
-    "seen": 1797816221.1861098,
-    "ast_hash": "e6c6884fe605a1a185261bbb1f5dda1f",
+    "mtime": 1797824730.7630906,
+    "seen": 1797824832.6393151,
+    "ast_hash": "6b2c147f8306bd7ccf4d221680d6089a",
     "semantic_hash": ""
   },
   "js/pbPremium.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797817238.393627,
-    "seen": 1797817239.8436446,
-    "ast_hash": "76611e93faa07249cfe6afa049171719",
+    "mtime": 1797824567.523638,
+    "seen": 1797824832.6398373,
+    "ast_hash": "9eeaf5fd4398dfb476a0b7574402a9c0",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1797816944.2393668,
-    "seen": 1797816974.0953565,
-    "ast_hash": "f395e5524062dacbd9ecc43b2f1d697f",
+    "mtime": 1797824567.525617,
+    "seen": 1797824832.6398652,
+    "ast_hash": "a09603e1a71b4749292cd1eefdf1b5bc",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -331,9 +331,9 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1797816944.2432373,
-    "seen": 1797816974.0945969,
-    "ast_hash": "aca0d2c6e1bea3b100221bc6013f85e6",
+    "mtime": 1797824566.4934855,
+    "seen": 1797824832.6387763,
+    "ast_hash": "463976e5077f24873c1a06584fa1244b",
     "semantic_hash": ""
   },
   "supabase/functions/auto-ship-sms/index.ts": {
@@ -346,6 +346,12 @@
     "mtime": 1797816653.973543,
     "seen": 1797816667.8543444,
     "ast_hash": "b57e8cea356596ed2a0438d108a23d31",
+    "semantic_hash": ""
+  },
+  "js/movePermitPhoto.js": {
+    "mtime": 1797824693.4362166,
+    "seen": 1797824832.6393175,
+    "ast_hash": "788522b228449b37f04280a9591a91e1",
     "semantic_hash": ""
   }
 }

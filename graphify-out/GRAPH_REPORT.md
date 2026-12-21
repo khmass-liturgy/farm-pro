@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-21)
 
 ## Corpus Check
-- 44 files · ~122,155 words
+- 45 files · ~125,942 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1034 nodes · 2063 edges · 49 communities (44 shown, 5 thin omitted)
+- 1063 nodes · 2117 edges · 50 communities (45 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3bd75331`
+- Built from commit: `c8a5a797`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -61,18 +61,19 @@
 - saveDrugStatement
 - dstParseBalance
 - Supabase SQL 실행 규칙 (farm-pro)
+- movePermitPhoto.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `renderDrugStatements()` - 20 edges
-2. `dstRunOcr()` - 20 edges
+1. `dstRunOcr()` - 20 edges
+2. `renderDrugStatements()` - 20 edges
 3. `vetEntriesForYm()` - 16 edges
-4. `openDrugStatementModal()` - 15 edges
-5. `renderPrograms()` - 15 edges
-6. `vetDefaultYm()` - 15 edges
+4. `renderPrograms()` - 15 edges
+5. `vetDefaultYm()` - 15 edges
+6. `openDrugStatementModal()` - 15 edges
 7. `saveDrugStatement()` - 14 edges
-8. `renderDstDrugCard()` - 12 edges
-9. `openDrugStatementView()` - 12 edges
-10. `kakaoSendFarms()` - 12 edges
+8. `kakaoSendFarms()` - 12 edges
+9. `kakaoSendPrintPages()` - 12 edges
+10. `vetOfficeInfo()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -83,7 +84,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (49 total, 5 thin omitted)
+## Communities (50 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
@@ -103,7 +104,7 @@ Nodes (43): buildMovePermitFrameHtml(), buildMovePermitHtml(), collectMpSigns(),
 
 ### Community 4 - "movePermitBulk.js"
 Cohesion: 0.09
-Nodes (38): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), downloadSelectedMovePermitsPdf(), getGmailAccessToken(), issueMpBulk() (+30 more)
+Nodes (39): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), downloadSelectedMovePermitsPdf(), getGmailAccessToken(), issueMpBulk() (+31 more)
 
 ### Community 5 - "vetReport.js"
 Cohesion: 0.07
@@ -261,16 +262,18 @@ Nodes (4): dstBalNum(), dstParseBalance(), dstParseBalanceByLayout(), dstParseBa
 Cohesion: 0.40
 Nodes (4): Supabase SQL 실행 규칙 (farm-pro), 같이 지킬 것, 묻지 않고 바로 실행 (치명적이지 않음), 반드시 먼저 사용자 확인 (치명적)
 
+### Community 49 - "movePermitPhoto.js"
+Cohesion: 0.13
+Nodes (24): MP_PHOTO_NOT_NAME, MP_PHOTO_PASSES, MP_PLATE_REGIONS, MP_SIGUN, mpBulkSetMode(), mpDigitDist(), mpFixPlateMid(), mpFixWord() (+16 more)
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 229 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 236 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `renderDrugStatements()` connect `renderDrugStatements` to `drugStatements.js`, `saveDrugStatement`?**
-  _High betweenness centrality (0.000) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
@@ -282,4 +285,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `movePermit.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09408033826638477 - nodes in this community are weakly interconnected._
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09487179487179487 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09390243902439024 - nodes in this community are weakly interconnected._
+- **Should `vetReport.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.06906906906906907 - nodes in this community are weakly interconnected._

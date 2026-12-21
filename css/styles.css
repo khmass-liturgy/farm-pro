@@ -835,6 +835,21 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .dst-ocr-status.dst-ocr-warn { background: var(--amber-bg); color: var(--amber); }
 .dst-spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; vertical-align: -1px; margin-right: 4px; animation: dst-spin 0.8s linear infinite; }
 @keyframes dst-spin { to { transform: rotate(360deg); } }
+/* 이동승인서 출하차량 리스트 사진 일괄 발급 (js/movePermitPhoto.js) */
+.mpbulk-photo-box { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
+.mpbulk-photo-thumb { flex: 0 0 auto; display: block; width: 220px; max-height: 220px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #f4f6f5; }
+.mpbulk-photo-thumb img { width: 100%; height: auto; display: block; }
+.mpbulk-photo-side { flex: 1 1 auto; min-width: 0; }
+.mpbulk-photo-status { font-size: 12px; line-height: 1.6; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--accent-light); color: var(--text-secondary); }
+.mpbulk-photo-status.ok { background: var(--green-bg); color: var(--green); }
+.mpbulk-photo-status.warn { background: var(--amber-bg); color: var(--amber); }
+.mpbulk-photo-text { max-height: 180px; overflow: auto; font-size: 11px; white-space: pre-wrap; background: #f6f7f6; border-radius: var(--radius-sm); padding: 8px; margin: 6px 0 0; }
+.mpbulk-edit { display: block; width: 100%; min-width: 96px; font-size: 12px; padding: 3px 6px; margin: 1px 0; }
+.mpbulk-edit.unsure { background: #fff7d6; border-color: #e0b100; }
+@media (max-width: 640px) {
+  .mpbulk-photo-box { flex-direction: column; }
+  .mpbulk-photo-thumb { width: 100%; max-height: 180px; }
+}
 .dst-farm-info { font-size: 12px; line-height: 1.8; background: var(--accent-light); border-radius: var(--radius-sm); padding: 8px 10px; margin: -4px 0 12px; }
 .dst-farm-info .badge { font-size: 11px; }
 .dst-chip { display: inline-block; font: inherit; font-size: 12px; padding: 1px 8px; margin: 2px 4px 0 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; }

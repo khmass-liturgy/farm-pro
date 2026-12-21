@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261221b">
+<link rel="stylesheet" href="css/styles.css?v=20261221c">
 </head>
 <body>
 
@@ -538,8 +538,8 @@
           <div class="card-title">이동승인서 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·삭제는 체크박스로 골라 하세요(여러 건 가능), 복제는 한 건만 고르세요</span></div>
           <div class="flex-gap">
             <button class="btn btn-outline btn-sm" onclick="downloadMpTemplate()" title="일괄 발급용 엑셀 양식 내려받기">📋 양식 다운로드</button>
-            <button class="btn btn-outline btn-sm" id="mp-bulk-btn" onclick="document.getElementById('mp-bulk-file').click()" title="양식에 맞춘 엑셀 명단을 올려 한꺼번에 발급">📥 엑셀 일괄 발급</button>
-            <input type="file" id="mp-bulk-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onMpBulkFile(event)">
+            <button class="btn btn-outline btn-sm" id="mp-bulk-btn" onclick="document.getElementById('mp-bulk-file').click()" title="양식에 맞춘 엑셀 명단, 또는 도계장이 보낸 출하차량 리스트 사진·캡처를 올려 한꺼번에 발급 (사진은 Ctrl+V로 붙여넣어도 됩니다)">📥 엑셀·사진 일괄 발급</button>
+            <input type="file" id="mp-bulk-file" accept=".xlsx,.xls,.csv,image/*" style="display:none" onchange="onMpBulkFile(event)">
             <button class="btn btn-primary btn-sm" id="mp-print-btn" onclick="printSelectedMovePermits()" disabled>🖨️ 인쇄</button>
             <button class="btn btn-outline btn-sm" id="mp-pdf-btn" onclick="downloadSelectedMovePermitsPdf()" title="체크한 승인서를 한 개의 PDF로 저장" disabled>📄 PDF 저장</button>
             <button class="btn btn-outline btn-sm" id="mp-email-btn" onclick="openMpEmailModal()" title="체크한 승인서를 PDF로 첨부해 이메일 발송" disabled>✉️ 이메일</button>
@@ -2060,16 +2060,28 @@
 <div class="modal-bg" id="modal-mp-bulk">
   <div class="modal modal-wide" style="width:980px; max-width:97vw;">
     <div class="modal-header">
-      <div class="modal-title">이동승인서 일괄 발급 — 엑셀 명단 미리보기</div>
+      <div class="modal-title" id="mpbulk-title">이동승인서 일괄 발급 — 엑셀 명단 미리보기</div>
       <button class="modal-close" onclick="closeModal('modal-mp-bulk')">✕</button>
+    </div>
+    <!-- 출하차량 리스트 사진 모드(js/movePermitPhoto.js)에서만 보인다 -->
+    <div class="mpbulk-photo-box" id="mpbulk-photo-box" style="display:none">
+      <a class="mpbulk-photo-thumb" id="mpbulk-photo-link" href="#" onclick="window.open(document.getElementById('mpbulk-photo-img').src, '_blank'); return false;" title="눌러서 크게 보기"><img id="mpbulk-photo-img" alt="올린 출하차량 리스트"></a>
+      <div class="mpbulk-photo-side">
+        <div class="form-group" style="margin-bottom:8px"><label>발급일 = 반출일 <span class="text-muted">(시료채취일은 전날, 주말·공휴일이면 직전 평일)</span></label>
+          <input type="date" id="mpbulk-photo-date" onchange="loadMpBulkSheet()" style="max-width:180px">
+        </div>
+        <div class="mpbulk-photo-status" id="mpbulk-photo-status"></div>
+        <div style="margin-top:6px"><a href="#" onclick="mpPhotoToggleText(); return false;" style="font-size:12px">인식한 글자 원문 보기</a></div>
+        <pre id="mpbulk-photo-text" class="mpbulk-photo-text" style="display:none"></pre>
+      </div>
     </div>
     <p class="text-muted mb-16">파일: <strong id="mpbulk-file-name"></strong> · 발급 전에 아래 내용을 확인하고, 빼고 싶은 줄은 체크를 해제하세요. <a href="#" onclick="downloadMpTemplate(); return false;">양식 다운로드</a></p>
     <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mpbulk-use-vet" onchange="loadMpBulkSheet()" style="width:auto"> 입력대장 농장정보 사용 <span class="text-muted">— 줄마다 발급일과 같은 날 공수의 보고서 입력대장의 방문 농장(농장주·주소·축종·규모)을 씁니다. 시료채취일은 발급일 전날(주말·공휴일이면 직전 평일)로 자동 입력됩니다.</span></label></div>
     <div class="form-group"><label>농장 * <span class="text-muted">(명단에 농장주 열이 없으면 모든 줄에 이 농장을 적용합니다)</span></label>
       <select id="mpbulk-farm" onchange="loadMpBulkSheet()"><option value="">농장 선택</option></select>
     </div>
-    <div class="form-group"><label>시트</label><select id="mpbulk-sheet" onchange="loadMpBulkSheet()"></select></div>
-    <p class="text-muted mb-16">발급번호는 발급일 기준 "YYMMDD-번호"(예: 261003-1)로 자동 부여됩니다.</p>
+    <div class="form-group" id="mpbulk-sheet-group"><label>시트</label><select id="mpbulk-sheet" onchange="loadMpBulkSheet()"></select></div>
+    <p class="text-muted mb-16">발급번호는 발급일 기준 "YYMMDD-번호"(예: 261003-1)로 자동 부여됩니다.<span id="mpbulk-photo-edit-hint" style="display:none"> 사진에서 읽은 성명·차량번호·전화는 표에서 바로 고칠 수 있습니다(노란 칸은 사진과 꼭 비교하세요). 발급하면 운송인 명단에도 저장되어 다음부터 더 정확히 읽습니다.</span></p>
     <div class="text-muted mb-16" id="mpbulk-count"></div>
     <div class="tbl-wrap" style="max-height:48vh; overflow:auto;">
       <table>
@@ -2383,8 +2395,9 @@
 <script src="js/prescriptions.js?v=20261116a"></script>
 <script src="js/preShipment.js?v=20261217a"></script>
 <script src="js/drugStatements.js?v=20261221b"></script>
-<script src="js/movePermit.js?v=20261209d"></script>
-<script src="js/movePermitBulk.js?v=20261209b"></script>
+<script src="js/movePermit.js?v=20261221a"></script>
+<script src="js/movePermitBulk.js?v=20261221a"></script>
+<script src="js/movePermitPhoto.js?v=20261221a"></script>
 <script src="js/henShipment.js?v=20261106b"></script>
 <script src="js/necropsyReport.js?v=20261116a"></script>
 <script src="js/vetReport.js?v=20261209e"></script>
