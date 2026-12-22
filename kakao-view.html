@@ -50,12 +50,26 @@
     return;
   }
 
+  // 이 페이지가 GitHub Pages가 아니라 중계 서버(sms-relay, 공공기관망 우회용)에서 열렸으면, 카카오 이미지가 막힐 때
+  // 그 서버의 /kakao-img 로 한 번 더 받아 본다(sms-relay/server.js의 handleKakaoImg — kakaocdn.net 이미지만 대신 받음).
+  var viaRelay = !/\.github\.io$/.test(location.hostname);
+  function relayImage(url) { return '/kakao-img?u=' + encodeURIComponent(url); }
+
   function show(url, slot) {
     var im = new Image();
+    var retried = false;
     im.alt = '안내문';
     im.referrerPolicy = 'no-referrer';   // 외부 사이트에서 불러올 때 막히지 않도록 출처 정보를 보내지 않는다
     im.onload = function () { slot.innerHTML = ''; slot.appendChild(im); };
-    im.onerror = function () { slot.innerHTML = '<p class="msg">이미지를 불러오지 못했습니다. 보낸 지 오래되어 만료되었을 수 있습니다.</p>'; };
+    im.onerror = function () {
+      if (viaRelay && !retried) {
+        retried = true;
+        if (urls.length === 1) orig.href = relayImage(url);
+        im.src = relayImage(url);
+        return;
+      }
+      slot.innerHTML = '<p class="msg">이미지를 불러오지 못했습니다. 보낸 지 오래되어 만료되었을 수 있습니다.</p>';
+    };
     im.src = url;
   }
 

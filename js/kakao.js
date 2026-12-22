@@ -12,6 +12,9 @@
 // 카드 링크는 카카오 앱에 등록한 도메인(https://khmass-liturgy.github.io)만 허용돼서 카카오가 준 이미지
 // 주소를 곧바로 못 쓰고 이 앱의 kakao-view.html 주소로 연결한다. 카카오가 돌려주는 이미지 주소는
 // http:// 라서 https로 바꿔 넘긴다(https 페이지에서 http 이미지는 막힌다 — daehan에서 겪은 문제).
+// 일부 공공기관망은 해외 IP(GitHub Pages)를 막아 공무원이 카드를 눌러도 보기 페이지가 안 열린다. js/config.js의
+// KAKAO_VIEW_BASE에 문자 중계 서버(sms-relay, Oracle VM — 국내 IP) 주소를 넣으면 카드 링크가 그 서버로 가고, 그 서버가
+// 같은 보기 페이지를 대신 내준다(kakaoPageUrl, sms-relay/README.md 「카카오톡 보기 페이지」).
 //
 // 앱 키는 window.KAKAO_JS_KEY(js/config.js). 공개돼도 되는 JavaScript 키이며 등록된 도메인에서만 동작한다.
 // 투약 프로그램 → 텍스트 변환(buildProgramSmsText)은 js/sms.js의 것을 그대로 쓴다.
@@ -237,11 +240,26 @@ async function kakaoUploadPng(Kakao, blob, name) {
   return res.infos.original;
 }
 
-// 카드 링크 = 이 앱의 보기 페이지(kakao-view.html) + 카카오 서버 이미지 주소(여러 장이면 img를 반복).
+// 카드가 여는 보기 페이지(kakao-view.html·farm-map.html)의 주소. js/config.js의 KAKAO_VIEW_BASE(문자 중계 서버 주소)가
+// 있으면 그 서버의 /farm-pro/<페이지> — 공공기관망에서 GitHub Pages가 막혀도 열리게(sms-relay/server.js의 handlePage) —,
+// 없으면 지금 이 앱이 열린 곳(GitHub Pages)의 같은 페이지.
+function kakaoPageUrl(page) {
+  const base = String(window.KAKAO_VIEW_BASE || '').trim();
+  if (base) {
+    try {
+      const u = new URL(base);
+      if (u.protocol === 'https:') return new URL('/farm-pro/' + page, u.origin).href;
+    } catch (e) { /* 아래에서 기본 주소로 */ }
+    console.warn('KAKAO_VIEW_BASE가 https:// 주소가 아니라 무시합니다:', base);
+  }
+  return new URL(page, location.href).href;
+}
+
+// 카드 링크 = 보기 페이지(kakao-view.html) + 카카오 서버 이미지 주소(여러 장이면 img를 반복).
 // 카카오가 돌려주는 http:// 주소는 https로 바꿔 넘긴다.
 function kakaoViewUrl(imageUrls) {
   const query = imageUrls.map(u => 'img=' + encodeURIComponent(String(u).replace(/^http:\/\//i, 'https://'))).join('&');
-  return new URL(KAKAO_VIEW_PAGE, location.href).href + '?' + query;
+  return kakaoPageUrl(KAKAO_VIEW_PAGE) + '?' + query;
 }
 
 // 카카오 "feed" 링크 카드: 표지 이미지 + 제목·설명 + 보기 페이지로 가는 버튼.
@@ -537,7 +555,7 @@ async function kakaoSendFarm(farmId) {
   if (!window.KAKAO_JS_KEY) { alert('카카오 앱 키가 설정되지 않았습니다. js/config.js의 KAKAO_JS_KEY를 확인하세요.'); return; }
   try {
     const Kakao = await loadKakaoSdk();
-    const mapUrl = new URL('farm-map.html', location.href).href + '?q=' + encodeURIComponent(f.address || f.name || '');
+    const mapUrl = kakaoPageUrl('farm-map.html') + '?q=' + encodeURIComponent(f.address || f.name || '');
     Kakao.Share.sendDefault({
       objectType: 'text',
       text: kakaoFarmText(f),

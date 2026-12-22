@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-22)
 
 ## Corpus Check
-- 46 files · ~142,228 words
+- 46 files · ~143,434 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1090 nodes · 2180 edges · 51 communities (46 shown, 5 thin omitted)
+- 1115 nodes · 2209 edges · 52 communities (47 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a3ba8188`
+- Built from commit: `1d9d9e69`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -38,13 +38,13 @@
 - renderVetSavedPanel
 - dashboard.js
 - sms.js
-- vetEntriesForYm
+- renderVetDaily
 - supabaseClient.js
 - farms.js
 - server.js
 - schedule.js
 - googleDrive.js
-- vetEntryView
+- vetParseLedger
 - saveVetPhotos
 - pbPremium.js
 - auto-ship-sms/index.ts
@@ -54,7 +54,7 @@
 - vetEntriesForYm
 - vetCurrentPages
 - drugStatements.js
-- saveDrugStatement
+- dstEsc
 - dstRunOcr
 - renderDrugStatements
 - dstParseOcrText
@@ -63,18 +63,19 @@
 - Supabase SQL 실행 규칙 (farm-pro)
 - movePermitPhoto.js
 - paddleOcr.js
+- sms-relay — 알리고 고정 IP 중계 서버
 
 ## God Nodes (most connected - your core abstractions)
 1. `dstRunOcr()` - 22 edges
 2. `renderDrugStatements()` - 21 edges
 3. `vetEntriesForYm()` - 16 edges
-4. `openDrugStatementModal()` - 15 edges
-5. `saveDrugStatement()` - 15 edges
-6. `renderPrograms()` - 15 edges
-7. `vetDefaultYm()` - 15 edges
-8. `renderDstDrugCard()` - 12 edges
-9. `openDrugStatementView()` - 12 edges
-10. `kakaoSendFarms()` - 12 edges
+4. `renderPrograms()` - 15 edges
+5. `vetDefaultYm()` - 15 edges
+6. `openDrugStatementModal()` - 15 edges
+7. `saveDrugStatement()` - 15 edges
+8. `kakaoSendPrintPages()` - 12 edges
+9. `kakaoSendFarms()` - 12 edges
+10. `vetOfficeInfo()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -85,7 +86,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (51 total, 5 thin omitted)
+## Communities (52 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
@@ -129,7 +130,7 @@ Nodes (28): caBatchLabel(), caDraft, CLINICAL_ITEMS, CLINICAL_MAX, dayAgeOn(), d
 
 ### Community 10 - "kakao.js"
 Cohesion: 0.10
-Nodes (42): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), Supabase SQL, 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram() (+34 more)
+Nodes (43): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), Supabase SQL, 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram() (+35 more)
 
 ### Community 11 - "app.js"
 Cohesion: 0.10
@@ -175,7 +176,7 @@ Nodes (15): computeBreedStandardSummary(), computeEnvStandards(), computeFarmDay
 Cohesion: 0.19
 Nodes (20): buildProgramSmsText(), extractFunctionErrorMessage(), fillSmsFromProgram(), invalidSmsNumbers(), openSmsModal(), parseSmsManualNumbers(), populateSmsProgramSelect(), renderSmsAutoLog() (+12 more)
 
-### Community 22 - "vetEntriesForYm"
+### Community 22 - "renderVetDaily"
 Cohesion: 0.31
 Nodes (9): buildVetDailyHtml(), onVetDailyCarrierName(), renderVetDaily(), saveVetDailyCarrier(), toggleVetDailySelect(), toggleVetDailySelectAll(), vetDailyPermitNote(), vetIsPermitEntry() (+1 more)
 
@@ -188,8 +189,8 @@ Cohesion: 0.17
 Nodes (16): deleteFarm(), exportFarmsExcel(), FARM_SORT_DEFAULT, farmBreedNameFor(), farmHeadCount(), farmSelectedIds, farmSort, filteredFarms() (+8 more)
 
 ### Community 25 - "server.js"
-Cohesion: 0.31
-Nodes (9): byteLength(), handleFetchCustoms(), handleFetchKrei(), handleFetchMafra(), handleSendSms(), http, readBody(), sendJson() (+1 more)
+Cohesion: 0.23
+Nodes (13): byteLength(), handleFetchCustoms(), handleFetchKrei(), handleFetchMafra(), handleKakaoImg(), handlePage(), handleSendSms(), http (+5 more)
 
 ### Community 26 - "schedule.js"
 Cohesion: 0.38
@@ -199,7 +200,7 @@ Nodes (9): computeEvantTargets(), isCoccidiosisVaccine(), jumpToEvantSchedule(),
 Cohesion: 0.46
 Nodes (7): backupPhotosToGoogleDrive(), ensureGDriveTokenClient(), gDriveFindOrCreateFolder(), gDriveFolderCache, gDriveUploadFile(), getGDriveAccessToken(), googleDriveEnabled()
 
-### Community 28 - "vetEntryView"
+### Community 28 - "vetParseLedger"
 Cohesion: 0.17
 Nodes (15): loadVetImportSheet(), onVetEntryFile(), renderVetImportPreview(), toggleVetImportAll(), toggleVetImportRow(), vetFarmForEntry(), vetFarmsByOwner(), vetImpAddDays() (+7 more)
 
@@ -235,7 +236,7 @@ Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml
 Cohesion: 0.12
 Nodes (28): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstAsciiUnits(), dstBalanceCache, dstBalanceOpen, dstBinarize() (+20 more)
 
-### Community 42 - "saveDrugStatement"
+### Community 42 - "dstEsc"
 Cohesion: 0.23
 Nodes (16): dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstEsc(), dstItemRowHtml(), dstNeg(), dstNum(), dstOnQtyUnit() (+8 more)
 
@@ -271,9 +272,13 @@ Nodes (24): MP_PHOTO_NOT_NAME, MP_PHOTO_PASSES, MP_PLATE_REGIONS, MP_SIGUN, mpBu
 Cohesion: 0.24
 Nodes (15): PPOCR_MODELS, ppocrAssembleLines(), ppocrBoxesFromProb(), ppocrCharsFromMeta(), ppocrCtcDecode(), ppocrDetect(), ppocrFetchModel(), ppocrGetEngine() (+7 more)
 
+### Community 51 - "sms-relay — 알리고 고정 IP 중계 서버"
+Cohesion: 0.10
+Nodes (19): 10. Supabase 시크릿 갱신, 11. 최종 테스트, 1. VM 생성, 2. 방화벽 열기 (80, 443), 3. Node.js 설치, 4. Caddy 설치 (자동 HTTPS), 5. server.js 올리기, 6. 환경변수 파일 (+11 more)
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 239 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 260 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
