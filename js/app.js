@@ -229,6 +229,25 @@ async function manualRefresh() {
   showPage(currentPage);
 }
 
+// 데이터는 앱을 열 때 한 번 읽어 둔다. 그래서 휴대폰에서 저장한 것을 미리 열어 둔 PC 화면에서는(또는 그 반대)
+// 「🔄 새로고침」을 누르기 전까지 볼 수 없었다. 다른 앱·탭에 다녀와 이 화면으로 돌아오면(30초 이상 떠나 있었을 때)
+// 조용히 다시 읽고, 바뀐 것이 있을 때만 지금 화면을 다시 그린다. 입력창이 열려 있으면 입력 중인 내용을 건드리지 않게 건너뛴다.
+let autoRefreshHiddenAt = 0, autoRefreshBusy = false;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'hidden') { autoRefreshHiddenAt = Date.now(); return; }
+  if (!autoRefreshHiddenAt || Date.now() - autoRefreshHiddenAt < 30000 || autoRefreshBusy) return;
+  autoRefreshHiddenAt = 0;
+  if (typeof currentPage === 'undefined' || document.querySelector('[id^="modal-"].open')) return;
+  autoRefreshBusy = true;
+  try {
+    const before = JSON.stringify(STORE);
+    await refreshAllStores();
+    if (JSON.stringify(STORE) !== before && !document.querySelector('[id^="modal-"].open')) showPage(currentPage);
+  } catch (e) {
+    console.warn('[farm-pro] 자동 새로고침 실패(「🔄 새로고침」으로 다시 시도할 수 있습니다):', e);
+  } finally { autoRefreshBusy = false; }
+});
+
 // ─── 농장 선택칸 검색 (모든 메뉴 공통) ─────────────────────────────────────
 // 농장이 많아지면 드롭다운만으로는 스크롤이 불편해서, 농장 선택칸마다 앞에 검색칸을 붙인다. 드롭다운은 그대로 쓸 수
 // 있고, 검색칸에 농장명·농장주를 치면(띄어쓰기 무시, 초성 "ㅅㄹ"도 됨) 드롭다운 목록이 그에 맞는 농장만으로 줄어든다.

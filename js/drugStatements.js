@@ -910,7 +910,7 @@ function renderDrugStatements() {
     const itemsHtml = shown.slice(0, 3).map(it => `${dstEsc(dstItemLabel(it))}${it.kind ? ` <span class="${DST_RET_RE.test(it.kind) ? 'dst-ret' : 'text-muted'}">${dstEsc(it.kind)}</span>` : ''}${dstRetBadge(it)} ×<span class="${dstIsReturn(it) ? 'dst-ret' : ''}">${dstEsc(dstFmtQty(it))}</span>`).join('<br>') +
       (rest > 0 ? `<div class="text-muted" style="font-size:11px">${dq ? '그 밖의 품목' : '외'} ${rest}건</div>` : '');
     const mismatch = s.totalAmount != null && items.length && dstSumItems(items) !== Number(s.totalAmount);
-    return `<tr class="row-click" onclick="openDrugStatementView('${s.id}')">
+    return `<tr class="row-click" data-id="${s.id}" onclick="openDrugStatementView('${s.id}')">
       <td>${dstEsc(s.tradeDate || '-')}</td>
       <td><strong>${dstEsc(f.name)}</strong><div style="font-size:11px;color:var(--text-secondary)">${dstEsc(f.owner)}${f.linked ? '' : ' <span class="badge badge-amber">미등록</span>'}</div></td>
       <td style="font-size:12px">${itemsHtml || '<span class="text-muted">품목 없음</span>'}</td>
@@ -1666,6 +1666,7 @@ async function saveDrugStatement() {
       if (uploaded) { try { await sb.storage.from(DST_BUCKET).remove([uploaded]); } catch (_) { /* 남아도 화면엔 영향 없음 */ } }
       throw e;
     }
+    st.savedId = saved.id;
     if (oldPath && oldPath !== saved.imagePath) {
       try { await sb.storage.from(DST_BUCKET).remove([oldPath]); } catch (_) { /* 옛 사진 정리 실패는 무시 */ }
       delete dstUrlCache[oldPath];
@@ -1676,9 +1677,36 @@ async function saveDrugStatement() {
     return;
   }
   const more = dstQueue.length;
+  const savedId = st.savedId;
   closeDstEdit(true);
   renderDrugStatements();
+  dstRevealSaved(savedId);
   if (more) dstOpenNext();
+}
+
+// 저장한 명세표가 목록 검색어(농장·약품)나 기간 선택에 걸려 안 보이면 「저장됐다는데 화면엔 없다」가 된다.
+// 그럴 때는 걸리는 검색어·기간을 풀고, 저장한 줄을 잠깐 표시해 바로 찾을 수 있게 한다.
+function dstRevealSaved(id) {
+  if (!id || !load('drugStatements').some(s => s.id === id)) return;
+  const visible = () => dstMatched().some(s => s.id === id) &&
+    (() => { const from = dstPeriodFrom(); const r = load('drugStatements').find(s => s.id === id); return !from || !r.tradeDate || r.tradeDate >= from; })();
+  const cleared = [];
+  if (!visible()) {
+    ['dst-farm-q', 'dst-drug-q'].forEach(k => { const el = document.getElementById(k); if (el && el.value.trim()) { el.value = ''; cleared.push(k === 'dst-farm-q' ? '농장 검색' : '약품 검색'); } });
+    if (!visible()) { const p = document.getElementById('dst-period'); if (p && p.value) { p.value = ''; cleared.push('기간 선택'); } }
+    renderDrugStatements();
+  }
+  const row = document.querySelector(`#dst-tbody tr[data-id="${id}"]`);
+  if (row) {
+    row.classList.add('dst-just-saved');
+    row.scrollIntoView({ block: 'nearest' });
+    setTimeout(() => row.classList.remove('dst-just-saved'), 4000);
+  }
+  const note = document.getElementById('dst-period-note');
+  if (cleared.length && note) {
+    note.style.display = '';
+    note.innerHTML = `방금 저장한 명세표가 보이도록 <strong>${cleared.join('·')}</strong>을(를) 풀었습니다.`;
+  }
 }
 
 // ─── 상세 보기 ─────────────────────────────────────────────────────────────

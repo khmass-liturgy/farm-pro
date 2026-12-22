@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-22)
 
 ## Corpus Check
-- 46 files · ~141,895 words
+- 46 files · ~142,228 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1089 nodes · 2175 edges · 52 communities (47 shown, 5 thin omitted)
+- 1090 nodes · 2180 edges · 51 communities (46 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d549a008`
+- Built from commit: `a3ba8188`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -63,16 +63,15 @@
 - Supabase SQL 실행 규칙 (farm-pro)
 - movePermitPhoto.js
 - paddleOcr.js
-- dstParseItemLine
 
 ## God Nodes (most connected - your core abstractions)
 1. `dstRunOcr()` - 22 edges
-2. `renderDrugStatements()` - 20 edges
+2. `renderDrugStatements()` - 21 edges
 3. `vetEntriesForYm()` - 16 edges
 4. `openDrugStatementModal()` - 15 edges
-5. `renderPrograms()` - 15 edges
-6. `vetDefaultYm()` - 15 edges
-7. `saveDrugStatement()` - 14 edges
+5. `saveDrugStatement()` - 15 edges
+6. `renderPrograms()` - 15 edges
+7. `vetDefaultYm()` - 15 edges
 8. `renderDstDrugCard()` - 12 edges
 9. `openDrugStatementView()` - 12 edges
 10. `kakaoSendFarms()` - 12 edges
@@ -86,7 +85,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (52 total, 5 thin omitted)
+## Communities (51 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.06
@@ -233,28 +232,28 @@ Cohesion: 0.25
 Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml(), vetCurrentPages(), vetDiaryBlueItems(), vetPatrolHalves(), vetPatrolPages(), vetSavedDiff() (+1 more)
 
 ### Community 41 - "drugStatements.js"
-Cohesion: 0.10
-Nodes (30): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstBalanceCache, dstBalanceOpen, dstBinarize(), dstDetectRotation() (+22 more)
+Cohesion: 0.12
+Nodes (28): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstAsciiUnits(), dstBalanceCache, dstBalanceOpen, dstBinarize() (+20 more)
 
 ### Community 42 - "saveDrugStatement"
-Cohesion: 0.24
-Nodes (15): dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstItemRowHtml(), dstNeg(), dstNum(), dstOnQtyUnit(), dstRenderItems() (+7 more)
+Cohesion: 0.23
+Nodes (16): dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstEsc(), dstItemRowHtml(), dstNeg(), dstNum(), dstOnQtyUnit() (+8 more)
 
 ### Community 43 - "dstRunOcr"
-Cohesion: 0.14
-Nodes (20): dstApplyParsed(), dstEditFromView(), dstGetPaddle(), dstOnFarmChange(), dstOnReplacePhoto(), dstParsedComplete(), dstPickCandidate(), dstRemovePhoto() (+12 more)
+Cohesion: 0.15
+Nodes (19): dstApplyParsed(), dstEditFromView(), dstGetPaddle(), dstOnFarmChange(), dstOnReplacePhoto(), dstPickCandidate(), dstRemovePhoto(), dstRenderFarmInfo() (+11 more)
 
 ### Community 44 - "renderDrugStatements"
-Cohesion: 0.27
-Nodes (20): deleteDrugStatement(), dstAmt(), dstBalanceGroups(), dstBalanceOf(), dstEsc(), dstFarmOf(), dstFmtQty(), dstIsReturn() (+12 more)
+Cohesion: 0.19
+Nodes (25): deleteDrugStatement(), dstAmt(), dstBalanceGroups(), dstBalanceOf(), dstFarmOf(), dstFmtQty(), dstIsReturn(), dstItemLabel() (+17 more)
 
 ### Community 45 - "dstParseOcrText"
 Cohesion: 0.20
 Nodes (16): dstCombineParsed(), dstCorrectName(), dstDubious(), dstFillDatalists(), dstFixSpecs(), dstHistoryItems(), dstItemQuality(), dstJamo() (+8 more)
 
 ### Community 46 - "saveDrugStatement"
-Cohesion: 0.33
-Nodes (7): closeDstEdit(), dstMakeUploadBlob(), dstNewPath(), dstOpenNext(), dstSetBusy(), dstSkip(), saveDrugStatement()
+Cohesion: 0.20
+Nodes (12): closeDstEdit(), dstImageFiles(), dstInitDropPaste(), dstMakeUploadBlob(), dstNewPath(), dstOnFilesPicked(), dstOpenNext(), dstSkip() (+4 more)
 
 ### Community 47 - "dstParseBalance"
 Cohesion: 0.83
@@ -271,10 +270,6 @@ Nodes (24): MP_PHOTO_NOT_NAME, MP_PHOTO_PASSES, MP_PLATE_REGIONS, MP_SIGUN, mpBu
 ### Community 50 - "paddleOcr.js"
 Cohesion: 0.24
 Nodes (15): PPOCR_MODELS, ppocrAssembleLines(), ppocrBoxesFromProb(), ppocrCharsFromMeta(), ppocrCtcDecode(), ppocrDetect(), ppocrFetchModel(), ppocrGetEngine() (+7 more)
-
-### Community 51 - "dstParseItemLine"
-Cohesion: 0.38
-Nodes (7): dstAsciiUnits(), dstDigitsAlike(), dstMatchKind(), dstNormSpec(), dstNumTok(), dstParseItemLine(), dstSplitName()
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
