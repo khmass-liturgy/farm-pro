@@ -321,16 +321,19 @@ farm-pro에서 카톡으로 보낸 카드를 누르면 `kakao-view.html`(서식�
 4. 확인 (본인 PC 브라우저에서):
    - `https://140-238-55-10.nip.io/farm-pro/kakao-view.html` → "이미지 주소가 올바르지 않습니다."가 보이면 정상(이미지 없이 열었기 때문)
    - `https://140-238-55-10.nip.io/health` → `{"ok":true}` (문자 중계 서버가 그대로인지)
-5. 카카오 개발자 콘솔(developers.kakao.com) → 내 애플리케이션 → farm-pro가 쓰는 앱 → **플랫폼 → Web → 사이트 도메인**에
-   `https://140-238-55-10.nip.io` 를 **추가**한다(기존 `https://khmass-liturgy.github.io`는 지우지 않는다 — 앱 자체는
-   계속 그 주소에서 카카오 SDK를 쓴다). 등록 안 된 도메인의 카드 링크는 카카오가 열어주지 않는다.
+5. 카카오 개발자 콘솔(developers.kakao.com) → **대한동물병원** 앱(JavaScript 키가 `671da3fb…`인 앱) →
+   **[앱] → [제품 링크 관리] → 웹 도메인**에 `https://140-238-55-10.nip.io` 를 **추가**한다. 기존
+   `https://khmass-liturgy.github.io`는 지우지 말고 맨 위(기본 웹 도메인)에 둔다. 등록 안 된 도메인의 카드 링크는
+   카카오가 기본 웹 도메인으로 보낸다. ([앱] → [플랫폼 키] → JavaScript SDK 도메인은 고치지 않는다 — SDK는 계속
+   GitHub Pages의 앱에서만 쓴다.)
 6. farm-pro의 `js/config.js`에서 `window.KAKAO_VIEW_BASE = 'https://140-238-55-10.nip.io';` 로 넣고 배포.
    이때부터 새로 보내는 카톡 카드의 링크가 이 서버로 간다(이미 보낸 카드는 예전 GitHub Pages 주소 그대로).
 
 **주의**
 - 이 서버가 꺼져 있으면 새로 보낸 카드가 누구에게도 열리지 않는다(GitHub Pages로 자동으로 돌아가지 않는다).
   잠시 끄거나 IP가 바뀌면 `KAKAO_VIEW_BASE`를 비우면 원래대로 돌아간다.
-- **VM의 공인 IP가 바뀌면** 위 5번(카카오 도메인)과 6번(`KAKAO_VIEW_BASE`)도 새 IP로 맞춘다.
+- **VM의 공인 IP가 바뀌면** 위 3번(Caddyfile 호스트명), 5번(카카오 웹 도메인), 6번(`KAKAO_VIEW_BASE`)도 새 IP로 맞춘다.
+- 2026-12-22 실제 VM(`168-138-195-121.nip.io`)에 켜 두었다.
 - 기관망이 `nip.io` 같은 와일드카드 DNS 자체를 막는 곳이면 이 방법도 안 열린다. 그때는 이 VM에 진짜 도메인을
   하나 연결해(Caddyfile 호스트명을 그 도메인으로) 같은 순서로 등록한다.
 - 로그 보기: `sudo journalctl -u kakao-view -f`
@@ -344,6 +347,6 @@ farm-pro에서 카톡으로 보낸 카드를 누르면 `kakao-view.html`(서식�
 - **로그 보기**: `sudo journalctl -u sms-relay -f`
 - **VM의 공인 IP가 바뀌면** (재시작 등으로): 알리고 IP 등록, Caddyfile의
   호스트명, Supabase의 `SMS_RELAY_URL` 세 곳을 모두 새 IP로 맞춰야 합니다.
-  (카톡 보기 페이지를 켰다면 카카오 개발자 콘솔의 사이트 도메인과 farm-pro `js/config.js`의 `KAKAO_VIEW_BASE`도.)
+  (카톡 보기 페이지를 켰다면 카카오 개발자 콘솔의 제품 링크 관리 웹 도메인과 farm-pro `js/config.js`의 `KAKAO_VIEW_BASE`도.)
   Oracle Cloud는 인스턴스를 중지했다가 다시 켜면 공인 IP가 바뀔 수 있으니,
   가능하면 **예약 공인 IP(Reserved Public IP)**를 할당해 고정해두세요.
