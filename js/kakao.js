@@ -241,7 +241,7 @@ async function kakaoUploadPng(Kakao, blob, name) {
 }
 
 // 카드가 여는 보기 페이지(kakao-view.html·farm-map.html)의 주소. js/config.js의 KAKAO_VIEW_BASE(문자 중계 서버 주소)가
-// 있으면 그 서버의 /farm-pro/<페이지> — 공공기관망에서 GitHub Pages가 막혀도 열리게(sms-relay/server.js의 handlePage) —,
+// 있으면 그 서버의 /farm-pro/<페이지> — 공공기관망에서 GitHub Pages가 막혀도 열리게(sms-relay/kakao-view-server.js) —,
 // 없으면 지금 이 앱이 열린 곳(GitHub Pages)의 같은 페이지.
 function kakaoPageUrl(page) {
   const base = String(window.KAKAO_VIEW_BASE || '').trim();

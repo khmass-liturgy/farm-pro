@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-22)
 
 ## Corpus Check
-- 46 files · ~143,434 words
+- 47 files · ~144,267 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1115 nodes · 2209 edges · 52 communities (47 shown, 5 thin omitted)
+- 1125 nodes · 2226 edges · 52 communities (47 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1d9d9e69`
+- Built from commit: `816d1c57`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -133,8 +133,8 @@ Cohesion: 0.10
 Nodes (43): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), Supabase SQL, 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram() (+35 more)
 
 ### Community 11 - "app.js"
-Cohesion: 0.10
-Nodes (22): attachAllFarmSearch(), attachFarmSearch(), boot(), COLLAPSIBLE_SECTIONS, DEFAULT_OPEN_SECTIONS, FARM_SEARCH_SELECT_IDS, farmSearchMatch(), hangulChosung() (+14 more)
+Cohesion: 0.09
+Nodes (28): attachAllFarmSearch(), attachFarmSearch(), boot(), COLLAPSIBLE_SECTIONS, DEFAULT_OPEN_SECTIONS, FARM_SEARCH_SELECT_IDS, farmSearchMatch(), HANGUL_JONG (+20 more)
 
 ### Community 12 - "rodentControl.js"
 Cohesion: 0.16
@@ -189,8 +189,8 @@ Cohesion: 0.17
 Nodes (16): deleteFarm(), exportFarmsExcel(), FARM_SORT_DEFAULT, farmBreedNameFor(), farmHeadCount(), farmSelectedIds, farmSort, filteredFarms() (+8 more)
 
 ### Community 25 - "server.js"
-Cohesion: 0.23
-Nodes (13): byteLength(), handleFetchCustoms(), handleFetchKrei(), handleFetchMafra(), handleKakaoImg(), handlePage(), handleSendSms(), http (+5 more)
+Cohesion: 0.17
+Nodes (16): handleKakaoImg(), handlePage(), http, PAGES_ALLOWED, pagesCache, sendJson(), server, byteLength() (+8 more)
 
 ### Community 26 - "schedule.js"
 Cohesion: 0.38
@@ -278,7 +278,7 @@ Nodes (19): 10. Supabase 시크릿 갱신, 11. 최종 테스트, 1. VM 생성, 2
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 260 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 263 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

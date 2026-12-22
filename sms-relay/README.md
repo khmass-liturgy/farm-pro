@@ -241,50 +241,106 @@ pb의 「육용종계 사육현황」 수집(`scripts/fetch_broiler_breeder.py`)
 - **코드 반영**: 서버의 `/opt/sms-relay/server.js`를 이 저장소 최신으로 바꾸고 `sudo systemctl restart sms-relay`
 - 문자 발송과는 독립적이라 이 경로가 실패해도 문자 발송에는 영향이 없다.
 
-## 추가 경로: 카카오톡 보기 페이지 (공공기관망 우회, farm-pro 카톡 발송용)
+## 따로 도는 서버: 카카오톡 보기 페이지 (공공기관망 우회, farm-pro 카톡 발송용)
 
 farm-pro에서 카톡으로 보낸 카드를 누르면 `kakao-view.html`(서식·안내문 이미지 크게 보기)이나
 `farm-map.html`(농장 주소로 카카오맵 검색)이 열린다. 이 페이지가 GitHub Pages(해외 IP)에 있어서, 외부·해외 IP를
-막는 일부 공공기관망에서는 공무원이 카드를 눌러도 열리지 않는다. 이 서버가 그 페이지를 국내 IP로 대신 내준다.
+막는 일부 공공기관망에서는 공무원이 카드를 눌러도 열리지 않는다. 같은 VM에서 `kakao-view-server.js`가 그 페이지를
+국내 IP로 대신 내준다.
 
 ```
-카드 누름 → https://<이 서버>/farm-pro/kakao-view.html?img=… (이 서버가 GitHub Pages에서 받아 10분간 보관해 내줌)
-          → 페이지가 카카오 이미지(k.kakaocdn.net)를 직접 열고, 막히면 https://<이 서버>/kakao-img?u=… 로 대신 받음
+카드 누름 → https://<VM>/farm-pro/kakao-view.html?img=…  ┐
+          → https://<VM>/kakao-img?u=…(이미지가 막힐 때)  ┴ Caddy → kakao-view-server.js (포트 8081)
+그 밖의 주소(/send-sms, /health, /fetch-…)               → Caddy → server.js (문자 중계, 포트 8080, 그대로)
 ```
 
+- **문자 중계 서버(`server.js`)는 건드리지 않는다.** 별도 프로그램·별도 서비스(`kakao-view`)라서 이쪽을 올리거나
+  고치거나 멈춰도 문자 발송에는 영향이 없다. 비밀값(RELAY_SECRET·알리고 키)도 쓰지 않는다.
 - **로그인 없이 열린다**(받는 사람은 farm-pro 계정이 없다). 대신 열린 프록시가 되지 않게 페이지는 고정된 파일 다섯 개
   (`/farm-pro/kakao-view.html`, `/farm-pro/farm-map.html`, 아이콘 3개)만, 이미지는 `https://*.kakaocdn.net`의
-  이미지(`image/*`, 15MB 이하)만 허용하고 다른 호스트로 리다이렉트되면 거부한다. 문자 발송 등 나머지 경로는 그대로
-  `RELAY_SECRET`이 있어야 한다.
+  이미지(`image/*`, 15MB 이하)만 허용하고 다른 호스트로 리다이렉트되면 거부한다. 127.0.0.1에서만 받으므로 Caddy를 거쳐야만 열린다.
 - 저장소의 `kakao-view.html`을 고치면 이 서버는 다시 고칠 필요 없이 10분 안에 새 페이지를 내준다.
 
-**켜는 순서** (순서가 바뀌면 카드 링크가 열리지 않는다):
+**켜는 순서** (순서가 바뀌면 카드 링크가 열리지 않는다. IP `140-238-55-10`은 실제 값으로):
 
-1. 서버의 `/opt/sms-relay/server.js`를 이 저장소 최신으로 바꾸고 재시작:
+1. 파일 올리기:
    ```bash
-   sudo cp /opt/sms-relay/server.js /opt/sms-relay/server.js.bak
-   sudo nano /opt/sms-relay/server.js        # 이 저장소의 sms-relay/server.js 내용으로 통째로 교체
-   node --check /opt/sms-relay/server.js && sudo systemctl restart sms-relay
+   sudo curl -fsSL -o /opt/sms-relay/kakao-view-server.js https://raw.githubusercontent.com/khmass-liturgy/farm-pro/main/sms-relay/kakao-view-server.js
+   node --check /opt/sms-relay/kakao-view-server.js && echo OK
    ```
-2. 확인 (본인 PC 브라우저에서, IP는 실제 값으로):
-   `https://140-238-55-10.nip.io/farm-pro/kakao-view.html` → "이미지 주소가 올바르지 않습니다."가 보이면 정상
-   (이미지 없이 열었기 때문). `{"error":"not found"}`가 보이면 1번이 반영되지 않은 것.
-3. 카카오 개발자 콘솔(developers.kakao.com) → 내 애플리케이션 → farm-pro가 쓰는 앱 → **플랫폼 → Web → 사이트 도메인**에
+   (받아지지 않으면 `sudo nano /opt/sms-relay/kakao-view-server.js`로 저장소 파일 내용을 붙여넣는다.)
+2. 서비스 등록:
+   ```bash
+   sudo tee /etc/systemd/system/kakao-view.service > /dev/null <<'EOF'
+   [Unit]
+   Description=farm-pro Kakao view page relay
+   After=network.target
+
+   [Service]
+   ExecStart=/usr/bin/node /opt/sms-relay/kakao-view-server.js
+   Restart=always
+   User=nobody
+
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now kakao-view
+   curl -s http://localhost:8081/farm-pro/kakao-view.html | head -3   # <!doctype html> … 이 나오면 정상
+   ```
+3. Caddy가 두 주소만 이 서버로 넘기게(먼저 `cat /etc/caddy/Caddyfile`로 지금 내용이 아래 "전"과 같은 모양인지 본다.
+   다르면 고치지 말고 그 내용을 farm-pro 작업 세션에 보여준다):
+   ```bash
+   sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak
+   sudo nano /etc/caddy/Caddyfile
+   ```
+   전:
+   ```
+   140-238-55-10.nip.io {
+       reverse_proxy localhost:8080
+   }
+   ```
+   후:
+   ```
+   140-238-55-10.nip.io {
+       handle /farm-pro/* {
+           reverse_proxy localhost:8081
+       }
+       handle /kakao-img {
+           reverse_proxy localhost:8081
+       }
+       handle {
+           reverse_proxy localhost:8080
+       }
+   }
+   ```
+   ```bash
+   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+   ```
+   `Valid configuration`이 안 나오면 reload하지 말고 `sudo cp /etc/caddy/Caddyfile.bak /etc/caddy/Caddyfile`로 되돌린다.
+4. 확인 (본인 PC 브라우저에서):
+   - `https://140-238-55-10.nip.io/farm-pro/kakao-view.html` → "이미지 주소가 올바르지 않습니다."가 보이면 정상(이미지 없이 열었기 때문)
+   - `https://140-238-55-10.nip.io/health` → `{"ok":true}` (문자 중계 서버가 그대로인지)
+5. 카카오 개발자 콘솔(developers.kakao.com) → 내 애플리케이션 → farm-pro가 쓰는 앱 → **플랫폼 → Web → 사이트 도메인**에
    `https://140-238-55-10.nip.io` 를 **추가**한다(기존 `https://khmass-liturgy.github.io`는 지우지 않는다 — 앱 자체는
    계속 그 주소에서 카카오 SDK를 쓴다). 등록 안 된 도메인의 카드 링크는 카카오가 열어주지 않는다.
-4. farm-pro의 `js/config.js`에서 `window.KAKAO_VIEW_BASE = 'https://140-238-55-10.nip.io';` 로 넣고 배포.
+6. farm-pro의 `js/config.js`에서 `window.KAKAO_VIEW_BASE = 'https://140-238-55-10.nip.io';` 로 넣고 배포.
    이때부터 새로 보내는 카톡 카드의 링크가 이 서버로 간다(이미 보낸 카드는 예전 GitHub Pages 주소 그대로).
 
 **주의**
 - 이 서버가 꺼져 있으면 새로 보낸 카드가 누구에게도 열리지 않는다(GitHub Pages로 자동으로 돌아가지 않는다).
   잠시 끄거나 IP가 바뀌면 `KAKAO_VIEW_BASE`를 비우면 원래대로 돌아간다.
-- **VM의 공인 IP가 바뀌면** 위 3번(카카오 도메인)과 4번(`KAKAO_VIEW_BASE`)도 새 IP로 맞춘다.
-- 기관망이 `nip.io` 같은 와일드카드 DNS 자체를 막는 곳이면 이 방법도 안 열린다. 그때는 이 서버에 진짜 도메인을
+- **VM의 공인 IP가 바뀌면** 위 5번(카카오 도메인)과 6번(`KAKAO_VIEW_BASE`)도 새 IP로 맞춘다.
+- 기관망이 `nip.io` 같은 와일드카드 DNS 자체를 막는 곳이면 이 방법도 안 열린다. 그때는 이 VM에 진짜 도메인을
   하나 연결해(Caddyfile 호스트명을 그 도메인으로) 같은 순서로 등록한다.
+- 로그 보기: `sudo journalctl -u kakao-view -f`
 
 ## 운영 중 참고
 
 - **코드 수정 후**: `/opt/sms-relay/server.js`를 고치고 `sudo systemctl restart sms-relay`
+- **VM의 `server.js`는 이 저장소 파일과 다를 수 있다**(2026-12 확인: VM 쪽은 187줄에 `require('crypto')`가 있는데
+  이 저장소에는 그런 버전이 없었다). 저장소 파일로 통째로 바꾸기 전에 `diff`로 비교하고, VM에만 있는 부분이 있으면
+  통째 교체 대신 필요한 부분만 옮긴다 — 그렇지 않으면 VM에만 있던 기능이 사라진다.
 - **로그 보기**: `sudo journalctl -u sms-relay -f`
 - **VM의 공인 IP가 바뀌면** (재시작 등으로): 알리고 IP 등록, Caddyfile의
   호스트명, Supabase의 `SMS_RELAY_URL` 세 곳을 모두 새 IP로 맞춰야 합니다.

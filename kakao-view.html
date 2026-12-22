@@ -51,7 +51,7 @@
   }
 
   // 이 페이지가 GitHub Pages가 아니라 중계 서버(sms-relay, 공공기관망 우회용)에서 열렸으면, 카카오 이미지가 막힐 때
-  // 그 서버의 /kakao-img 로 한 번 더 받아 본다(sms-relay/server.js의 handleKakaoImg — kakaocdn.net 이미지만 대신 받음).
+  // 그 서버의 /kakao-img 로 한 번 더 받아 본다(sms-relay/kakao-view-server.js — kakaocdn.net 이미지만 대신 받음).
   var viaRelay = !/\.github\.io$/.test(location.hostname);
   function relayImage(url) { return '/kakao-img?u=' + encodeURIComponent(url); }
 
