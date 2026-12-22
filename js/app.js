@@ -250,7 +250,7 @@ document.addEventListener('visibilitychange', async () => {
 
 // ─── 농장 선택칸 검색 (모든 메뉴 공통) ─────────────────────────────────────
 // 농장이 많아지면 드롭다운만으로는 스크롤이 불편해서, 농장 선택칸마다 앞에 검색칸을 붙인다. 드롭다운은 그대로 쓸 수
-// 있고, 검색칸에 농장명·농장주를 치면(띄어쓰기 무시, 초성 "ㅅㄹ"도 됨) 드롭다운 목록이 그에 맞는 농장만으로 줄어든다.
+// 있고, 검색칸에 농장명·농장주를 치면(띄어쓰기 무시, 초성 "ㄷㅎㄴㅈ"·섞어 쓴 "대ㅎ"도 됨) 드롭다운 목록이 그에 맞는 농장만으로 줄어든다.
 // 맞는 농장이 하나뿐이면 바로 선택되고, Enter를 누르면 맨 위 농장이 선택된다(둘 다 원래 onchange가 그대로 실행됨).
 // 선택칸의 목록은 각 화면 코드가 열 때마다 새로 채우므로, 새로 채워지면(MutationObserver) 그 목록을 원본으로 다시 잡고
 // 검색칸을 비운다. 지금 선택된 농장은 검색어와 안 맞아도 목록에 남겨, 거르는 동안 선택이 몰래 풀리지 않게 한다.
@@ -262,18 +262,59 @@ const FARM_SEARCH_SELECT_IDS = [
   'hs-filter-farm', 'nc-filter-farm', 'sched-farm-select',
 ];
 const HANGUL_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-function hangulChosung(t) {
-  return [...t].map(ch => {
-    const c = ch.charCodeAt(0) - 0xAC00;
-    return c >= 0 && c < 11172 ? HANGUL_CHO[Math.floor(c / 588)] : ch;
-  }).join('');
+const HANGUL_JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+// 겹자음 → 두 자음. 한글 자판에서 자음만 이어 치면 ㄴ+ㅈ이 "ㄵ" 한 글자로 합쳐진다(ㄷㅎㄴㅈ로 "대한농장"을 찾으려 해도
+// 실제로는 "ㄷㅎㄵ"가 들어온다). 그래서 검색어의 겹자음은 두 초성으로 풀어서 비교한다.
+const HANGUL_PAIR = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+// 치는 중인 모음(ㅗ 다음 ㅏ → ㅘ): 마지막 글자가 "고"일 때 "과"에도 맞게.
+const HANGUL_JUNG_NEXT = { 8: [9, 10, 11], 13: [14, 15, 16], 18: [19] };   // ㅗ→ㅘㅙㅚ, ㅜ→ㅝㅞㅟ, ㅡ→ㅢ
+function hangulSplit(ch) {
+  const c = ch.charCodeAt(0) - 0xAC00;
+  return c >= 0 && c < 11172 ? { cho: Math.floor(c / 588), jung: Math.floor((c % 588) / 28), jong: c % 28 } : null;
 }
+function hangulChosung(t) {
+  return [...t].map(ch => { const d = hangulSplit(ch); return d ? HANGUL_CHO[d.cho] : ch; }).join('');
+}
+// 검색어 글자 q가 대상 글자 t를 "치다 만 모양"인지 — 검색어의 마지막 글자에만 쓴다(입력할 때마다 목록이 바로 줄어들므로).
+//   "대하" → "대한"(받침을 아직 안 침) · "고" → "과"(모음을 더 칠 참) · "달" → "닭"(겹받침의 앞쪽)
+function hangulTypingPrefix(q, t) {
+  const dq = hangulSplit(q), dt = hangulSplit(t);
+  if (!dq || !dt || dq.cho !== dt.cho || dq.jong && dq.jung !== dt.jung) return false;
+  if (dq.jung !== dt.jung) return (HANGUL_JUNG_NEXT[dq.jung] || []).includes(dt.jung);
+  if (!dq.jong || dq.jong === dt.jong) return true;
+  const tj = HANGUL_JONG[dt.jong];
+  return !!(HANGUL_PAIR[tj] && HANGUL_PAIR[tj][0] === HANGUL_JONG[dq.jong]);
+}
+// 검색어 글자 q의 받침이 사실은 다음 글자의 초성인지 — 한글 자판은 "대" 다음 ㅎ을 받침으로 붙여 "댛"을 만든다.
+//   "댛" → "대"+"한"의 초성 ㅎ · "솔" → "소"+"리"의 초성 ㄹ · "닭" → "달"+"기"의 초성 ㄱ(겹받침 ㄺ을 둘로)
+function hangulJongSplits(q, t, next) {
+  const dq = hangulSplit(q), dt = hangulSplit(t);
+  if (!dq || !dt || !dq.jong || dq.cho !== dt.cho || dq.jung !== dt.jung || next === undefined) return false;
+  const qj = HANGUL_JONG[dq.jong], nextCho = hangulChosung(next);
+  if (!dt.jong) return nextCho === qj;
+  return !!(HANGUL_PAIR[qj] && HANGUL_PAIR[qj][0] === HANGUL_JONG[dt.jong] && HANGUL_PAIR[qj][1] === nextCho);
+}
+// 농장 검색: 대소문자·띄어쓰기 무시. 한 글자씩 비교해서 검색어 글자가 자음(ㄱ~ㅎ)이면 대상 글자의 초성과,
+// 아니면 글자 그대로 비교한다 — 그래서 "ㄷㅎㄴㅈ", "ㄷㅎㄵ", "대ㅎ", "댛", "대한ㄴㅈ", "한농" 모두 "대한농장"에 맞는다.
 function farmSearchMatch(text, q) {
-  const norm = v => v.toLowerCase().replace(/\s+/g, '');
-  const t = norm(text), k = norm(q);
+  const norm = v => String(v).toLowerCase().replace(/\s+/g, '');
+  const t = norm(text);
+  const k = norm(q).replace(/[ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ]/g, ch => HANGUL_PAIR[ch]);
   if (!k) return true;
   if (t.includes(k)) return true;
-  return /^[ㄱ-ㅎ]+$/.test(k) && hangulChosung(t).includes(k);
+  const tc = [...t], kc = [...k];
+  // 검색어 n번째 글자부터가 대상 j번째 글자부터에 맞는가(받침을 다음 글자 초성으로 볼 때는 대상 글자를 두 개 쓴다).
+  const from = (n, j) => {
+    if (n === kc.length) return true;
+    const qc = kc[n], tch = tc[j];
+    if (tch === undefined) return false;
+    if (qc === tch && from(n + 1, j + 1)) return true;
+    if (HANGUL_CHO.includes(qc)) return hangulChosung(tch) === qc && from(n + 1, j + 1);
+    if (hangulJongSplits(qc, tch, tc[j + 1]) && from(n + 1, j + 2)) return true;
+    return n === kc.length - 1 && hangulTypingPrefix(qc, tch);
+  };
+  for (let i = 0; i < tc.length; i++) if (from(0, i)) return true;
+  return false;
 }
 
 function attachFarmSearch(sel) {

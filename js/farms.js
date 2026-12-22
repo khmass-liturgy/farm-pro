@@ -63,7 +63,8 @@ async function deleteFarm(id) {
 function filteredFarms() {
   const q = (document.getElementById('farm-search')?.value||'').trim();
   const ft = document.getElementById('farm-filter-type')?.value||'';
-  // farmSearchMatch(app.js): 대소문자·띄어쓰기 무시, 자음만 입력하면 초성 검색(예: ㅅㄹ → 소리농장)
+  // farmSearchMatch(app.js): 대소문자·띄어쓰기 무시, 초성 검색 — 자음만(ㄷㅎㄴㅈ, 자판이 합친 ㄷㅎㄵ도)이나
+  // 글자와 섞어서(대ㅎ, 댛) 쳐도 "대한농장"이 나온다.
   const list = load('farms').filter(f =>
     (!q || [f.name, f.owner, f.address, f.phone].some(v => v && farmSearchMatch(String(v), q))) &&
     (!ft || f.type === ft)
