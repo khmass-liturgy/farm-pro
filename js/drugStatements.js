@@ -334,8 +334,12 @@ function dstCombineParsed(list) {
     }
   }
   const order = it => groups.findIndex(g => g.variants.includes(it));
-  out.items = chosen.filter(Boolean).sort((a, b) =>
-    (a.no != null && b.no != null && a.no !== b.no) ? a.no - b.no : groups[order(a)].first - groups[order(b)].first);
+  // 순번은 1부터 빠짐없이 읽혔을 때만 믿는다('1'을 '7'로 읽으면 줄 순서가 뒤바뀐다). 아니면 읽은 줄 순서를 쓴다.
+  const picked = chosen.filter(Boolean);
+  const nos = picked.map(it => it.no).filter(n => n != null);
+  const noOk = nos.length && new Set(nos).size === nos.length && Math.max(...nos) <= picked.length;
+  out.items = picked.sort((a, b) =>
+    (noOk && a.no != null && b.no != null && a.no !== b.no) ? a.no - b.no : groups[order(a)].first - groups[order(b)].first);
   dstFixSpecs(out.items);
   return out;
 }
@@ -777,8 +781,44 @@ async function dstPrepareForOcr(blob, rotation) {
     let c = dstDrawRotated(bmp, rotation, 2600, 2000);
     const skew = dstEstimateSkew(c);
     if (Math.abs(skew) >= 0.3) c = dstRotateBy(c, skew);
-    return { canvas: dstBinarize(c), skew };
+    // color: 기울기만 바로잡은 원본(PaddleOCR용), canvas: 흑백·표 선 지운 판(Tesseract용, 처음 쓸 때 만든다)
+    let bin = null;
+    return { color: c, get canvas() { return bin || (bin = dstBinarize(c)); }, skew };
   } finally { bmp.close?.(); }
+}
+
+// ─── PaddleOCR(새 엔진) 연결 ─────────────────────────────────────────────────
+// js/paddleOcr.js의 PP-OCR 한국어 모델로 먼저 읽고, 품목 합계가 맞지 않을 때만 Tesseract로 더 읽어 합친다.
+// 새 엔진을 못 불러오면(오래된 브라우저·내려받기 실패) 예전처럼 Tesseract만 쓴다.
+async function dstGetPaddle(onStatus) {
+  if (typeof ppocrGetEngine !== 'function') return null;
+  try {
+    return await ppocrGetEngine(p => {
+      if (!onStatus) return;
+      if (p.stage === 'download') onStatus(`새 문자인식 엔진(PaddleOCR) 내려받는 중 ${Math.round(p.pct * 100)}%`, true);
+      else if (p.stage === 'cache') onStatus('새 문자인식 엔진(PaddleOCR) 불러오는 중', false);
+      else onStatus('새 문자인식 엔진(PaddleOCR) 준비 중', false);
+    });
+  } catch (e) {
+    console.warn('PaddleOCR 사용 불가 — Tesseract로 읽습니다:', e);
+    return null;
+  }
+}
+// PaddleOCR로 방향 고르기. Tesseract와 달리 세로로 선 글자 상자는 아예 읽지 않으므로 옆으로 누운 방향을
+// 정답으로 착각하지 않는다. 명세표 낱말이 넉넉히 읽힌 방향에서 멈춘다.
+async function dstDetectRotationPaddle(blob, alive) {
+  const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  let small;
+  try { small = dstDrawRotated(bmp, 0, 1400, 1000); } finally { bmp.close?.(); }
+  const order = dstLooksSideways(small) ? [90, 270, 0, 180] : [0, 180, 90, 270];
+  const tried = [];
+  for (const rot of order) {
+    if (!alive()) return null;
+    const data = await ppocrRecognizeCanvas(dstDrawRotated(small, rot, 1400), { maxSide: 1408 });
+    tried.push({ rot, score: dstOrientScore(data), words: dstOrientWords(data.text) });
+    if (tried[tried.length - 1].words >= 4) break;
+  }
+  return tried.sort((a, b) => b.score - a.score);
 }
 
 // ─── 목록 화면 ─────────────────────────────────────────────────────────────
@@ -1219,8 +1259,18 @@ async function dstRunOcr() {
       const first = !dstWorker ? '<div class="text-muted" style="font-size:11px">처음 한 번은 문자인식 자료(약 9MB)를 내려받느라 1~2분 걸릴 수 있습니다. 다음부터는 빠릅니다.</div>' : '';
       dstSetStatus(`<span class="dst-spin"></span> ${label}${pct}…${first}`, 'busy');
     };
-    dstProgressSink({ status: 'loading tesseract core' });
-    const worker = await dstGetWorker();
+    const firstNote = '<div class="text-muted" style="font-size:11px">처음 한 번은 문자인식 자료(약 36MB)를 내려받느라 1~2분 걸릴 수 있습니다. 다음부터는 빠릅니다.</div>';
+    const pp = await dstGetPaddle((label, dl) => { if (alive()) dstSetStatus(`<span class="dst-spin"></span> ${label}…${dl ? firstNote : ''}`, 'busy'); });
+    if (!alive()) return;
+    // Tesseract는 PaddleOCR을 못 쓰거나, PaddleOCR로 읽은 품목 합계가 명세표 합계와 맞지 않을 때만 불러온다.
+    let worker = null;
+    const getWorker = async () => {
+      if (worker) return worker;
+      if (dstProgressSink) dstProgressSink({ status: 'loading tesseract core' });
+      worker = await dstGetWorker();
+      return worker;
+    };
+    if (!pp) await getWorker();
     if (!alive()) return;
     // 새 사진은 먼저 방향을 확인한다(가로로 누운 사진·거꾸로 찍힌 사진을 똑바로 세워 읽는다).
     if (st.autoOrient) {
@@ -1228,7 +1278,9 @@ async function dstRunOcr() {
       const sink = dstProgressSink;
       dstProgressSink = null;
       dstSetStatus('<span class="dst-spin"></span> 사진 방향을 확인하는 중…', 'busy');
-      const tried = await dstDetectRotation(blob, worker, alive);
+      let tried = null;
+      if (pp) { try { tried = await dstDetectRotationPaddle(blob, alive); } catch (e) { console.warn('PaddleOCR 방향 확인 실패:', e); } }
+      if (!tried && alive()) tried = await dstDetectRotation(blob, await getWorker(), alive);
       if (!alive()) return;
       dstProgressSink = sink;
       if (tried && tried.length) {
@@ -1248,8 +1300,36 @@ async function dstRunOcr() {
       if (!alive()) return;
       const texts = [], each = [];
       let parsed = null;
+      let ppData = null;
+      if (pp) {
+        dstSetStatus('<span class="dst-spin"></span> 글자 읽는 중(PaddleOCR)…', 'busy');
+        try {
+          ppData = await ppocrRecognizeCanvas(prep.color, {
+            onProgress: f => { if (alive()) dstSetStatus(`<span class="dst-spin"></span> 글자 읽는 중(PaddleOCR) ${Math.round(f * 100)}%…`, 'busy'); },
+          });
+        } catch (e) { console.warn('PaddleOCR 읽기 실패 — Tesseract로 읽습니다:', e); }
+        if (!alive()) return;
+      }
+      if (ppData) {
+        texts.push(ppData.text || '');
+        const one = dstParseOcrText(ppData.text || '');
+        each.push(one);
+        parsed = dstCombineParsed(each);
+        st.engine = 'PaddleOCR';
+        // 방향이 틀린 것 같으면(품목·날짜 모두 못 읽음) Tesseract로 더 읽지 않고 다음 방향으로 넘어간다.
+        const wrongWay = !one.items.length && !one.date && ri < rotations.length - 1;
+        if (dstParsedComplete(parsed) || wrongWay) {
+          if (!best || parsed.items.length > best.parsed.items.length) best = { rot, parsed, texts };
+          if (parsed.items.length) break;
+          continue;
+        }
+        dstSetStatus('<span class="dst-spin"></span> 품목 합계가 맞지 않아 다른 엔진(Tesseract)으로 한 번 더 읽는 중…', 'busy');
+      }
+      await getWorker();
+      if (!alive()) return;
       for (let i = 0; i < passes.length; i++) {
         if (i) dstSetStatus(`<span class="dst-spin"></span> 품목 합계가 맞지 않아 다른 방식으로 한 번 더 읽는 중(${i + 1}/${passes.length})…`, 'busy');
+        if (!i) st.engine = ppData ? 'PaddleOCR+Tesseract' : 'Tesseract';
         await worker.setParameters({ tessedit_pageseg_mode: passes[i] });
         const { data } = await worker.recognize(prep.canvas);
         if (!alive()) return;
@@ -1268,8 +1348,11 @@ async function dstRunOcr() {
     const rotNote = st.autoRotated && st.rotation ? ` · 사진이 ${st.rotation === 180 ? '거꾸로' : '옆으로 누워'} 있어 자동으로 돌려 읽었습니다` : '';
     const parsed = best.parsed, texts = best.texts;
     // 잔액은 모든 판의 글자를 모아 명세표 합계(여러 판을 합쳐 고른 값)로 다시 계산한다.
-    { const all = texts.join('\n').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-      const b = dstParseBalance(all, parsed.total != null ? parsed.total : dstSumItems(parsed.items));
+    // PaddleOCR로 읽은 판이 있으면 그 판의 잔액을 먼저 쓴다(Tesseract는 표 안 숫자를 자주 틀린다).
+    { const lines = t => t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      const tot = parsed.total != null ? parsed.total : dstSumItems(parsed.items);
+      let b = /^PaddleOCR/.test(st.engine || '') ? dstParseBalance(lines(texts[0] || ''), tot) : null;
+      if (b == null) b = dstParseBalance(lines(texts.join('\n')), tot);
       if (b != null) parsed.balance = b; }
     const text = texts.join('\n\n───── 다른 방식으로 다시 읽은 글자 ─────\n\n');
     st.ocrText = text;
@@ -1288,7 +1371,7 @@ async function dstRunOcr() {
     if (!n) {
       dstSetStatus('품목 줄을 찾지 못했습니다. 사진이 옆으로 눕거나 거꾸로면 「왼쪽으로/오른쪽으로 돌려 읽기」를 누르고, 사진이 흐리면 명세표를 화면 가득 다시 찍어 「📷 사진 넣기/바꾸기」로 넣으세요. 그래도 안 되면 품목을 직접 입력하세요.', 'warn');
     } else {
-      dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${parsed.balance != null ? ` · 최종 잔액 ${dstWon(parsed.balance)}` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}${rotNote}. 저장 전에 사진과 맞는지 확인하세요.`, warns ? 'warn' : 'ok');
+      dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${parsed.balance != null ? ` · 최종 잔액 ${dstWon(parsed.balance)}` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}${rotNote}. 저장 전에 사진과 맞는지 확인하세요.${st.engine ? ` <span class="text-muted" style="font-size:11px">(${st.engine})</span>` : ''}`, warns ? 'warn' : 'ok');
     }
   } catch (e) {
     // 사진 자체를 못 열면(HEIC 등 브라우저가 모르는 형식, 깨진 파일) 문자인식 오류가 아니라 형식 문제로 알려준다.

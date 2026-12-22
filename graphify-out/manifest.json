@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797838675.0598233,
-    "seen": 1797838686.988906,
-    "ast_hash": "cdcb84f1b63d0f303ef503f294c0e4bf",
+    "mtime": 1797913182.6739786,
+    "seen": 1797913928.671203,
+    "ast_hash": "6a5ab65ec0fc34799580e003c7c93f11",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -319,9 +319,9 @@
     "semantic_hash": ""
   },
   "js/drugStatements.js": {
-    "mtime": 1797817203.4436567,
-    "seen": 1797817239.8429053,
-    "ast_hash": "7b1d8216ef496a39d598cab920e71fe8",
+    "mtime": 1797913754.7530818,
+    "seen": 1797913928.6704936,
+    "ast_hash": "7f0635e78506358672c4e730d3877dea",
     "semantic_hash": ""
   },
   "img/ps-stamp.png": {
@@ -352,6 +352,18 @@
     "mtime": 1797827530.407999,
     "seen": 1797827565.545884,
     "ast_hash": "c9222adb7a5710a879e500365143d695",
+    "semantic_hash": ""
+  },
+  "js/paddleOcr.js": {
+    "mtime": 1797913107.6334343,
+    "seen": 1797913928.6707175,
+    "ast_hash": "7eac26b1c01797cfb571902c8d223a19",
+    "semantic_hash": ""
+  },
+  "js/vendor/ppocr/korean_dict.txt": {
+    "mtime": 1797913086.0681663,
+    "seen": 1797913928.6712048,
+    "ast_hash": "32c992cbe580ebb5260938b52b8cb9d3",
     "semantic_hash": ""
   }
 }
