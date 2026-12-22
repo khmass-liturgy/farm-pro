@@ -26,4 +26,4 @@ window.KAKAO_JS_KEY = "671da3fb68e72269f3c3dbadabdf8c0f";
 // GitHub Pages 페이지가 열리지 않아서 쓴다(sms-relay/README.md 「카카오톡 보기 페이지」). 예: 'https://140-238-55-10.nip.io'
 // 비워두면 지금처럼 이 앱 주소(GitHub Pages)로 연결한다. 넣기 전에 카카오 개발자 콘솔 [플랫폼 → Web → 사이트 도메인]에
 // 같은 주소를 먼저 추가해야 한다(등록 안 된 도메인의 링크는 카카오가 열어주지 않는다).
-window.KAKAO_VIEW_BASE = '';
+window.KAKAO_VIEW_BASE = 'https://168-138-195-121.nip.io';
