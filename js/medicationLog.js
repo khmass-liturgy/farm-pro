@@ -175,7 +175,7 @@ function openMedicationLogModal(batchId, programDay) {
   fillMlDoseFromDrug();
   document.getElementById('ml-note').value = '';
   document.getElementById('ml-plan-summary').textContent = planDay
-    ? `📋 계획: ${[dayDrugLabel(planDay), dayVaccineLabel(planDay)].filter(Boolean).join(' / ') || '(계획 없음)'}`
+    ? `📋 계획: ${[dayDrugLabel(planDay), dayVaccineLabel(planDay), dayTestLabel(planDay)].filter(Boolean).join(' / ') || '(계획 없음)'}`
     : '📋 이 일령에 대한 계획이 없습니다. 직접 입력하세요.';
   document.getElementById('ml-photo-input').value = '';
   renderMlPhotoGrid();

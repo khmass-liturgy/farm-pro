@@ -21,14 +21,17 @@ function computeDueSoonAlerts(horizonDays = DUE_SOON_HORIZON_DAYS, startOffset =
       if (day < 1 || day > prog.duration) continue;
       const d = prog.days.find(x => x.day === day);
       const hasPlan = d && ((d.drugs && d.drugs.length) || d.vaccine);
-      if (!hasPlan) continue;
+      // 콕시듐 원충검사(1일령 에반트 → 14·21일령)는 비고에 적혀 있어 따로 찾는다. 검사만 있는 날은
+      // 투약 기록을 남기지 않으므로 "미기록"으로 띄우지 않는다.
+      const test = dayTestLabel(d);
+      if (!hasPlan && !test) continue;
       if (logs.some(l => l.batchId === b.id && l.programDay === day)) continue;
-      const label = [dayDrugLabel(d), dayVaccineLabel(d)].filter(Boolean).join(' / ');
+      const label = [dayDrugLabel(d), dayVaccineLabel(d), test && `🔬 ${test}`].filter(Boolean).join(' / ');
       const dateStr = programDayDateShort(b.placementDate, day);
       const dayLabel = offset === 0 ? '오늘' : offset > 0 ? `${offset}일 후` : `${-offset}일 전`;
       alerts.push({
         level: offset <= 0 ? 'red' : 'amber',
-        text: `${farm?.name||''} — ${dayLabel} ${dateStr}(${day}일령) 투약 예정: ${label}${offset <= 0 ? ' (미기록)' : ''}`,
+        text: `${farm?.name||''} — ${dayLabel} ${dateStr}(${day}일령) ${hasPlan ? '투약' : '검사'} 예정: ${label}${offset <= 0 && hasPlan ? ' (미기록)' : ''}`,
         batchId: b.id,
         farmId: b.farmId, day, offset,
       });

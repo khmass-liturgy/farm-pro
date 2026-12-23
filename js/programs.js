@@ -107,6 +107,42 @@ function collectFeedSlots() {
 // ─── 일자별 계획 표시 헬퍼 (schedule.js / batches.js / print.js 에서도 사용) ──
 function dayDrugLabel(d) { return (d?.drugs || []).map(x => x.name).filter(Boolean).join(' + '); }
 function dayVaccineLabel(d) { return d?.vaccine?.name || ''; }
+
+// ─── 1일령 콕시듐 백신(에반트) → 14·21일령 콕시듐 원충검사 ───────────────────────
+// 1일령 백신이 에반트(콕시듐 백신 — 판정은 schedule.js의 isCoccidiosisVaccine)이면 14일령과 21일령에
+// 「콕시듐 원충검사」를 넣는다. 검사는 약품·백신이 아니고 그 날 백신 칸은 다른 백신(감보로 등)과 겹칠 수 있어서
+// 그 일령의 중요사항/비고 칸에 문구로 넣는다(' / '로 이어 붙임). 상세·인쇄·투약 일정·입추 상세는 비고를 그대로 보여주고,
+// 비고를 안 보는 곳(대시보드 예정 알림·문자 발송 내용·투약 기록의 계획 요약)은 dayTestLabel()로 찾아 함께 적는다.
+const COCCI_TEST_TEXT = '콕시듐 원충검사';
+const COCCI_TEST_DAYS = [14, 21];
+const COCCI_TEST_RE = /콕시듐\s*원충\s*검사/;
+function dayTestLabel(d) { return COCCI_TEST_RE.test(d?.note || '') ? COCCI_TEST_TEXT : ''; }
+// 비고 문구에 검사 문구를 넣거나(on) 뺀다. 넣을 때 이미 비슷한 문구(콕시듐원충검사 등)가 있으면 그대로 두고,
+// 뺄 때는 이 기능이 넣은 그 문구 한 조각만 뺀다(직접 적은 다른 내용은 건드리지 않는다).
+function withCocciTest(note, on) {
+  const src = String(note || '');
+  const parts = src.split(' / ').map(x => x.trim()).filter(Boolean);
+  if (on) return parts.some(x => COCCI_TEST_RE.test(x)) ? src : [...parts, COCCI_TEST_TEXT].join(' / ');
+  return parts.includes(COCCI_TEST_TEXT) ? parts.filter(x => x !== COCCI_TEST_TEXT).join(' / ') : src;
+}
+// 저장된 프로그램의 일령 배열에 적용한다(일령 계획 변경 모달에서 1일령을 바꿀 때). 기간 밖 일령은 넣지 않고,
+// 빼고 나서 약품·백신·비고가 모두 빈 일령은 항목째 뺀다(saveProgram()과 같은 규칙).
+function applyCocciTestToDays(days, duration, on) {
+  let out = (days || []).slice();
+  COCCI_TEST_DAYS.forEach(day => {
+    if (day > (duration || 0)) return;
+    const cur = out.find(x => x.day === day);
+    const note = withCocciTest(cur?.note || '', on);
+    if (cur) {
+      if (note === (cur.note || '')) return;
+      out = out.filter(x => x !== cur);
+      if ((cur.drugs && cur.drugs.length) || cur.vaccine || note) out.push({ ...cur, note });
+    } else if (note) {
+      out.push({ day, drugs: [], vaccine: null, note });
+    }
+  });
+  return out.sort((a, b) => a.day - b.day);
+}
 function dayDrugPillsHtml(d) {
   return (d?.drugs || []).length ? d.drugs.map(x => `<span class="drug-pill">${x.name}</span>`).join(' ') : '<span style="color:var(--text-muted)">-</span>';
 }
@@ -441,6 +477,27 @@ function onVaccineSelectChange(dayNum) {
   customWrap.style.display = isCustom ? '' : 'none';
   if (isCustom) document.getElementById(`day-vaccine-text-${dayNum}`)?.focus();
   updateDayNote(dayNum);
+  if (dayNum === 1) syncCocciTestNotes(false);
+}
+
+// 프로그램 편집 모달에서 지금 1일령 백신이 콕시듐 백신(에반트)인가 — 목록에서 고른 것과 직접 입력한 이름 모두 본다.
+function programDay1IsCocciVaccine() {
+  const sel = document.getElementById('day-vaccine-sel-1');
+  if (!sel || !sel.value) return false;
+  if (sel.value === '__custom__') return isCoccidiosisVaccine({ name: document.getElementById('day-vaccine-text-1')?.value.trim() || '' });
+  return isCoccidiosisVaccine({ vaccineId: sel.value, name: sel.options[sel.selectedIndex]?.dataset.name || '' });
+}
+// 14·21일령 비고 칸에 검사 문구를 맞춘다. addOnly: 표를 그릴 때(편집 열기·복제)는 빠진 것만 채우고,
+// 1일령 백신을 바꿀 때(addOnly=false)는 에반트를 풀면 넣었던 문구를 뺀다.
+function syncCocciTestNotes(addOnly) {
+  const on = programDay1IsCocciVaccine();
+  if (addOnly && !on) return;
+  COCCI_TEST_DAYS.forEach(day => {
+    const noteEl = document.getElementById(`day-note-${day}`);
+    if (!noteEl) return;
+    const next = withCocciTest(noteEl.value, on);
+    if (next !== noteEl.value) noteEl.value = next;
+  });
 }
 
 // 중요사항에 선택된 약품들의 용법 자동 조합
@@ -467,6 +524,8 @@ function updateDayNote(dayNum) {
     if (dilution) notes.push(`[백신] ${vopt.dataset.name}: ${dilution}`);
     else if (method) notes.push(`[백신] ${vopt.dataset.name} ${method}`);
   }
+  // 14·21일령은 약품을 바꿔 비고를 다시 짜도 원충검사 문구가 남아야 한다.
+  if (COCCI_TEST_DAYS.includes(dayNum) && programDay1IsCocciVaccine()) notes.push(COCCI_TEST_TEXT);
   noteEl.value = notes.join(' / ');
 }
 
@@ -557,7 +616,7 @@ function generateDayRows(existingDays) {
           ${getVaccineOptions(isCustomV ? '__custom__' : (exVaccine?.vaccineId || ''), allowedVac)}
         </select>
         <div id="day-vaccine-custom-${i}" style="display:${isCustomV?'':'none'};margin-top:3px">
-          <input type="text" id="day-vaccine-text-${i}" value="${isCustomV?(exVaccine.name||''):''}" placeholder="직접 입력"
+          <input type="text" id="day-vaccine-text-${i}" value="${isCustomV?(exVaccine.name||''):''}" placeholder="직접 입력"${i === 1 ? ' oninput="syncCocciTestNotes(false)"' : ''}
             style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit">
         </div>
       </td>
@@ -570,6 +629,8 @@ function generateDayRows(existingDays) {
     tbody.appendChild(tr);
   }
   updateProgramEnvColumn();
+  // 1일령이 에반트인 프로그램을 편집·복제로 열면 14·21일령 검사 문구가 빠져 있던 것도 채운다(이 기능 전에 만든 프로그램).
+  syncCocciTestNotes(true);
 }
 
 // ─── 축종/품종 → 일령별 목표 온·습도 ───────────────────────────────────────
@@ -828,7 +889,7 @@ function viewProgram(id) {
       </div>
       <div style="background:var(--bg);border-radius:8px;padding:12px">
         <div style="font-size:11px;color:var(--text-secondary);font-weight:700;margin-bottom:4px">투약 일수</div>
-        <div style="font-size:14px;font-weight:700">${prog.days.length}일</div>
+        <div style="font-size:14px;font-weight:700">${prog.days.filter(d => (d.drugs && d.drugs.length) || d.vaccine).length}일</div>
         <div style="font-size:12px;color:var(--text-secondary)">투약 계획 있는 날</div>
       </div>
     </div>
@@ -935,6 +996,12 @@ function updateDpNote() {
     if (vopt.dataset.dilution) notes.push(`[백신] ${vopt.dataset.name}: ${vopt.dataset.dilution}`);
     else if (vopt.dataset.method) notes.push(`[백신] ${vopt.dataset.name} ${vopt.dataset.method}`);
   }
+  // 14·21일령: 이 프로그램의 1일령이 에반트면 원충검사 문구를 함께 둔다(편집 모달의 updateDayNote()와 같은 규칙).
+  const { programId, day } = editingDayPlan;
+  if (COCCI_TEST_DAYS.includes(day)) {
+    const prog = load('programs').find(p => p.id === programId);
+    if (isCoccidiosisVaccine((prog?.days || []).find(x => x.day === 1)?.vaccine)) notes.push(COCCI_TEST_TEXT);
+  }
   noteEl.value = notes.join(' / ');
 }
 
@@ -1026,9 +1093,15 @@ async function saveDayPlan() {
 
   // 세 칸이 모두 비면 그 일령 항목 자체를 뺀다. 빈 항목을 남기면 프로그램 목록의
   // "투약 일수"나 상세·인쇄 표에 내용 없는 줄이 생긴다(saveProgram()과 같은 규칙).
-  const days = (prog.days || []).filter(x => x.day !== day);
+  let days = (prog.days || []).filter(x => x.day !== day);
   if (drugs.length || vaccine || note) days.push({ day, drugs, vaccine, note });
   days.sort((a, b) => a.day - b.day);
+  // 1일령 백신을 에반트로 바꾸면 14·21일령에 원충검사를 넣고, 에반트를 빼면 넣었던 문구를 뺀다.
+  if (day === 1) {
+    const wasCocci = isCoccidiosisVaccine((prog.days || []).find(x => x.day === 1)?.vaccine);
+    const isCocci = isCoccidiosisVaccine(vaccine);
+    if (isCocci || wasCocci) days = applyCocciTestToDays(days, prog.duration, isCocci);
+  }
 
   const btn = document.getElementById('dp-save-btn');
   btn.disabled = true;

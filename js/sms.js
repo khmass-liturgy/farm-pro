@@ -130,16 +130,17 @@ function populateSmsProgramSelect() {
     `<option value="${p.id}">${p.farmName || '농장 미지정'} - ${p.name}</option>`).join('');
 }
 
-// 프로그램의 일자별 계획 중 약품·백신이 실제로 있는 날만 골라 문자로 보낼 수 있는
+// 프로그램의 일자별 계획 중 약품·백신(·콕시듐 원충검사)이 실제로 있는 날만 골라 문자로 보낼 수 있는
 // 텍스트로 줄인다. 입추일이 있으면 "N일령(월/일)"로, 없으면 "N일령"만 적는다.
 function buildProgramSmsText(p) {
   const lines = [`[투약 프로그램 안내] ${p.farmName || ''} - ${p.name}`];
   (p.days || []).slice().sort((a, b) => a.day - b.day).forEach(d => {
     const drug = dayDrugLabel(d);
     const vaccine = dayVaccineLabel(d);
-    if (!drug && !vaccine) return;
+    const test = dayTestLabel(d); // 콕시듐 원충검사(비고에 적힘) — 농가가 시료를 보내야 하는 날이라 문자에도 넣는다
+    if (!drug && !vaccine && !test) return;
     const dateLabel = p.placementDate ? `(${programDayDateShort(p.placementDate, d.day)})` : '';
-    const parts = [drug, vaccine && `백신 ${vaccine}`].filter(Boolean).join(' / ');
+    const parts = [drug, vaccine && `백신 ${vaccine}`, test].filter(Boolean).join(' / ');
     lines.push(`${d.day}일령${dateLabel}: ${parts}`);
   });
   if (lines.length === 1) lines.push('등록된 투약·백신 일정이 없습니다.');
