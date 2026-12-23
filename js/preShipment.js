@@ -165,10 +165,10 @@ function showAllPsPeriod() {
 // 검색어·농장 필터에 맞는 건(기간 필터 적용 전). 최근 채취일이 위로 오게 정렬한다
 // (같은 날은 출하일, 그다음 등록 순서가 최근인 것 먼저).
 function psMatchedList() {
-  const q = (document.getElementById('ps-search')?.value || '').toLowerCase();
+  const q = document.getElementById('ps-search')?.value || '';
   const ff = document.getElementById('ps-filter-farm')?.value || '';
   return load('preShipments').filter(p =>
-    (!q || (p.farmName || '').toLowerCase().includes(q) || (p.owner || '').toLowerCase().includes(q)) &&
+    searchMatchAny([p.farmName, p.owner], q) &&
     (!ff || p.farmId === ff)
   ).sort((a, b) =>
     (b.sampledAt || '').localeCompare(a.sampledAt || '') ||

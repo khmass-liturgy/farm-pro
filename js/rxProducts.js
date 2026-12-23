@@ -39,9 +39,9 @@ async function deleteRxProduct(id) {
 }
 
 function renderRxProducts() {
-  const q = (document.getElementById('rxp-search')?.value || '').toLowerCase();
+  const q = document.getElementById('rxp-search')?.value || '';
   const products = load('rxProducts').filter(p =>
-    !q || p.name.toLowerCase().includes(q) || (p.ingredient || '').toLowerCase().includes(q)
+    searchMatchAny([p.name, p.ingredient], q)
   );
   const tbody = document.getElementById('rxp-tbody');
   const empty = document.getElementById('rxp-empty');

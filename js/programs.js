@@ -1112,11 +1112,11 @@ const PROG_AGE_GROUPS = [
 ];
 
 function filteredPrograms() {
-  const q = (document.getElementById('prog-search')?.value||'').toLowerCase();
+  const q = document.getElementById('prog-search')?.value||'';
   const ff = document.getElementById('prog-filter-farm')?.value||'';
   const recent = (a, b) => (b.createdAt || '').localeCompare(a.createdAt || '');
   const list = load('programs').filter(p =>
-    (!q || p.name.toLowerCase().includes(q) || (p.farmName||'').toLowerCase().includes(q)) &&
+    searchMatchAny([p.name, p.farmName], q) &&
     (!ff || p.farmId === ff)
   );
   // 최근 등록순: STORE는 created_at 오름차순이라 그대로 두면 방금 만든 프로그램이 맨 아래로 밀린다.

@@ -221,11 +221,10 @@ function printSelectedRxPrescriptions() {
 // 저장소는 등록 순(오래된 것 먼저)이라 먼저 뒤집은 뒤 안정 정렬하면 같은 날짜 안에서도
 // 나중에 발급한 것이 위로 온다.
 function rxMatchedList() {
-  const q = (document.getElementById('rx-search')?.value || '').toLowerCase();
+  const q = document.getElementById('rx-search')?.value || '';
   const ff = document.getElementById('rx-filter-farm')?.value || '';
   return load('prescriptions').filter(p => {
-    const productNames = (p.items || []).map(it => it.productName).join(' ').toLowerCase();
-    return (!q || (p.farmName || '').toLowerCase().includes(q) || productNames.includes(q)) &&
+    return searchMatchAny([p.farmName, ...(p.items || []).map(it => it.productName)], q) &&
       (!ff || p.farmId === ff);
   }).reverse().sort((a, b) => (b.issueDate || '').localeCompare(a.issueDate || ''));
 }

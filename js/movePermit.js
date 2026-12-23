@@ -52,11 +52,10 @@ function toggleMpSelect(id, checked) {
 // 검색어·농장 필터에 맞는 건(기간 필터 적용 전). 최근 발급일이 위로, 같은 날은 발급번호가 큰 것(8호→1호)이 위로.
 // 발급번호가 같거나 없으면 나중에 등록한 것이 위로 온다(저장소는 등록 순이라 먼저 뒤집은 뒤 안정 정렬).
 function mpMatchedList() {
-  const q = (document.getElementById('mp-search')?.value || '').toLowerCase();
+  const q = document.getElementById('mp-search')?.value || '';
   const ff = document.getElementById('mp-filter-farm')?.value || '';
   return load('movePermits').filter(m =>
-    (!q || (m.farmName || '').toLowerCase().includes(q) || (m.carrierName || '').toLowerCase().includes(q) ||
-      (m.vehicleNo || '').toLowerCase().includes(q) || (m.shipTo || '').toLowerCase().includes(q)) &&
+    searchMatchAny([m.farmName, m.carrierName, m.vehicleNo, m.shipTo], q) &&
     (!ff || m.farmId === ff)
   ).reverse().sort((a, b) => (b.issueDate || '').localeCompare(a.issueDate || '') ||
     (b.docNoPrefix || '').localeCompare(a.docNoPrefix || '') || (b.docNoSerial ?? -1) - (a.docNoSerial ?? -1));

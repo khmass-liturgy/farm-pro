@@ -255,10 +255,10 @@ function populateRodentFarmFilter() {
 }
 
 function renderRodentAssessments() {
-  const q = (document.getElementById('rc-search')?.value || '').toLowerCase();
+  const q = document.getElementById('rc-search')?.value || '';
   const ff = document.getElementById('rc-filter-farm')?.value || '';
   const list = load('rodentAssessments').filter(r =>
-    (!q || (r.farmName || '').toLowerCase().includes(q)) && (!ff || r.farmId === ff)
+    searchMatchAny([r.farmName], q) && (!ff || r.farmId === ff)
   );
   const tbody = document.getElementById('rc-tbody');
   const empty = document.getElementById('rc-empty');

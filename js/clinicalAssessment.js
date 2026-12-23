@@ -369,10 +369,10 @@ function populateClinicalFarmFilter() {
 }
 
 function renderClinicalAssessments() {
-  const q = (document.getElementById('ca-search')?.value || '').toLowerCase();
+  const q = document.getElementById('ca-search')?.value || '';
   const ff = document.getElementById('ca-filter-farm')?.value || '';
   const list = load('clinicalAssessments').filter(r =>
-    (!q || (r.farmName || '').toLowerCase().includes(q) || (r.subjectId || '').toLowerCase().includes(q)) &&
+    searchMatchAny([r.farmName, r.subjectId], q) &&
     (!ff || r.farmId === ff)
   );
   const tbody = document.getElementById('ca-tbody');

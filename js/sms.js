@@ -161,9 +161,9 @@ function fillSmsFromProgram() {
 }
 
 function renderSmsFarmList() {
-  const q = (document.getElementById('sms-farm-search').value || '').toLowerCase();
+  const q = document.getElementById('sms-farm-search').value || '';
   const farms = farmsByOwner().filter(f =>
-    !q || f.name.toLowerCase().includes(q) || (f.owner || '').toLowerCase().includes(q));
+    searchMatchAny([f.name, f.owner], q));
   const list = document.getElementById('sms-farm-list');
   if (!farms.length) { list.innerHTML = '<div class="text-muted" style="padding:8px">검색 결과가 없습니다.</div>'; return; }
   list.innerHTML = farms.map(f => {

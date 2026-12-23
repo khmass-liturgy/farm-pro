@@ -243,7 +243,7 @@
     <!-- 계군 임상평가 (SCS + 확장 임상평가) -->
     <div id="page-clinical" class="page">
       <div class="search-bar">
-        <input class="search-input" id="ca-search" placeholder="🔍  농장명, 개체 ID 검색..." oninput="renderClinicalAssessments()">
+        <input class="search-input" id="ca-search" placeholder="🔍  농장명, 개체 ID 검색 (초성 가능)" oninput="renderClinicalAssessments()">
         <select id="ca-filter-farm" onchange="renderClinicalAssessments()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
       </div>
       <div class="card">
@@ -272,7 +272,7 @@
     <!-- 구서작업 컨설팅 평가 -->
     <div id="page-rodent" class="page">
       <div class="search-bar">
-        <input class="search-input" id="rc-search" placeholder="🔍  농장명 검색..." oninput="renderRodentAssessments()">
+        <input class="search-input" id="rc-search" placeholder="🔍  농장명 검색 (초성 가능)" oninput="renderRodentAssessments()">
         <select id="rc-filter-farm" onchange="renderRodentAssessments()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
       </div>
       <div class="card">
@@ -341,7 +341,7 @@
     <!-- 투약 프로그램 -->
     <div id="page-programs" class="page">
       <div class="search-bar">
-        <input class="search-input" id="prog-search" placeholder="🔍  프로그램명, 농장명 검색..." oninput="renderPrograms()">
+        <input class="search-input" id="prog-search" placeholder="🔍  프로그램명, 농장명 검색 (초성 가능)" oninput="renderPrograms()">
         <select id="prog-filter-farm" onchange="renderPrograms()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 농장</option>
         </select>
@@ -431,7 +431,7 @@
     <!-- 공수의 업무: 부검소견서(검안서) -->
     <div id="page-necropsy" class="page">
       <div class="search-bar">
-        <input class="search-input" id="nc-search" placeholder="🔍  농장명, 이름, 최종소견 검색..." oninput="renderNecropsyReports()">
+        <input class="search-input" id="nc-search" placeholder="🔍  농장명, 이름, 최종소견 검색 (초성 가능)" oninput="renderNecropsyReports()">
         <select id="nc-filter-farm" onchange="renderNecropsyReports()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
         <select id="nc-filter-period" onchange="renderNecropsyReports()" title="방문일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="1" selected>최근 1개월</option>
@@ -477,7 +477,7 @@
     <!-- 공수의 업무: 출하전검사 (AI 시료채취 내역서) -->
     <div id="page-preshipment" class="page">
       <div class="search-bar">
-        <input class="search-input" id="ps-search" placeholder="🔍  농장명, 축주명 검색..." oninput="renderPreShipments()">
+        <input class="search-input" id="ps-search" placeholder="🔍  농장명, 축주명 검색 (초성 가능)" oninput="renderPreShipments()">
         <select id="ps-filter-farm" onchange="renderPreShipments()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
         <select id="ps-filter-period" onchange="renderPreShipments()" title="시료채취일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="1" selected>최근 1개월</option>
@@ -523,7 +523,7 @@
     <!-- 공수의 업무: 이동승인서 발급 -->
     <div id="page-movepermit" class="page">
       <div class="search-bar">
-        <input class="search-input" id="mp-search" placeholder="🔍  농장명, 운송인, 차량번호, 출하처 검색..." oninput="renderMovePermits()">
+        <input class="search-input" id="mp-search" placeholder="🔍  농장명, 운송인, 차량번호, 출하처 검색 (초성 가능)" oninput="renderMovePermits()">
         <select id="mp-filter-farm" onchange="renderMovePermits()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
         <select id="mp-filter-period" onchange="renderMovePermits()" title="발급일 기준" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="1" selected>최근 1개월</option>
@@ -573,7 +573,7 @@
     <!-- 공수의 업무: 산란성계 출하대장 -->
     <div id="page-henshipment" class="page">
       <div class="search-bar">
-        <input class="search-input" id="hs-search" placeholder="🔍  농장명, 농장주 검색..." oninput="renderHenShipments()">
+        <input class="search-input" id="hs-search" placeholder="🔍  농장명, 농장주 검색 (초성 가능)" oninput="renderHenShipments()">
         <select id="hs-filter-farm" onchange="renderHenShipments()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
       </div>
       <div class="card">
@@ -612,7 +612,7 @@
     <div id="page-vet-entries" class="page">
       <div class="search-bar">
         <input type="month" id="vetentry-month" onchange="renderVetEntries()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
-        <input class="search-input" id="vetentry-search" placeholder="🔍  농장명, 농장주 검색..." oninput="renderVetEntries()">
+        <input class="search-input" id="vetentry-search" placeholder="🔍  농장명, 농장주 검색 (초성 가능)" oninput="renderVetEntries()">
       </div>
       <div class="card">
         <div class="card-header">
@@ -779,7 +779,7 @@
     <!-- 처방전 발급 -->
     <div id="page-prescriptions" class="page">
       <div class="search-bar">
-        <input class="search-input" id="rx-search" placeholder="🔍  농장명, 제품명 검색..." oninput="renderPrescriptions()">
+        <input class="search-input" id="rx-search" placeholder="🔍  농장명, 제품명 검색 (초성 가능)" oninput="renderPrescriptions()">
         <select id="rx-filter-farm" onchange="renderPrescriptions()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 농장</option>
         </select>
@@ -855,7 +855,7 @@
     <!-- 약품 관리 -->
     <div id="page-drugs" class="page">
       <div class="search-bar">
-        <input class="search-input" id="drug-search" placeholder="🔍  약품명, 성분명 검색..." oninput="renderDrugs()">
+        <input class="search-input" id="drug-search" placeholder="🔍  약품명, 성분명 검색 (초성 가능)" oninput="renderDrugs()">
         <select id="drug-filter-type" onchange="renderDrugs()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 분류</option>
           <option value="항생제">항생제</option>
@@ -940,7 +940,7 @@
     <!-- 처방전용 제품 -->
     <div id="page-rx-products" class="page">
       <div class="search-bar">
-        <input class="search-input" id="rxp-search" placeholder="🔍  제품명, 성분명 검색..." oninput="renderRxProducts()">
+        <input class="search-input" id="rxp-search" placeholder="🔍  제품명, 성분명 검색 (초성 가능)" oninput="renderRxProducts()">
       </div>
       <div class="card">
         <div class="tbl-wrap">
@@ -963,7 +963,7 @@
     <!-- 백신 관리 -->
     <div id="page-vaccines" class="page">
       <div class="search-bar">
-        <input class="search-input" id="vacc-search" placeholder="🔍  백신명, 대상질병 검색..." oninput="renderVaccines()">
+        <input class="search-input" id="vacc-search" placeholder="🔍  백신명, 대상질병 검색 (초성 가능)" oninput="renderVaccines()">
         <select id="vacc-filter-species" onchange="renderVaccines()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 축종</option>
           <option value="육계">육계</option>
@@ -992,7 +992,7 @@
     <!-- 사료첨가제 관리 -->
     <div id="page-feeds" class="page">
       <div class="search-bar">
-        <input class="search-input" id="feed-search" placeholder="🔍  제품명, 성분 검색..." oninput="renderFeeds()">
+        <input class="search-input" id="feed-search" placeholder="🔍  제품명, 성분 검색 (초성 가능)" oninput="renderFeeds()">
         <select id="feed-filter-type" onchange="renderFeeds()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 분류</option>
           <option value="영양제·비타민">영양제·비타민</option>
@@ -1096,7 +1096,7 @@
     </div>
     <div class="form-group">
       <label>받는 사람 * <span class="text-muted">(등록된 농장 중 선택, 여러 곳 가능)</span></label>
-      <input class="search-input mb-16" id="sms-farm-search" placeholder="🔍 농장명, 농장주 검색..." oninput="renderSmsFarmList()" style="width:100%">
+      <input class="search-input mb-16" id="sms-farm-search" placeholder="🔍 농장명, 농장주 검색 (초성 가능)" oninput="renderSmsFarmList()" style="width:100%">
       <div id="sms-farm-list" style="max-height:220px; overflow-y:auto; border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:6px 8px;"></div>
       <div class="text-muted mt-8" style="font-size:11px">등록되지 않은 번호는 아래에 직접 입력하세요 (여러 개는 쉼표로 구분)</div>
       <input id="sms-manual-numbers" placeholder="예) 01012345678, 010-9876-5432" oninput="updateSmsRecipientSummary()">
@@ -2384,32 +2384,32 @@
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261028b"></script>
 <script src="js/farms.js?v=20261222a"></script>
-<script src="js/sms.js?v=20261221a"></script>
+<script src="js/sms.js?v=20261223a"></script>
 <script src="js/kakao.js?v=20261222b"></script>
 <script src="js/pbPremium.js?v=20261110a"></script>
-<script src="js/masterdata.js?v=20261015a"></script>
-<script src="js/rxProducts.js?v=20261015a"></script>
+<script src="js/masterdata.js?v=20261223a"></script>
+<script src="js/rxProducts.js?v=20261223a"></script>
 <script src="js/drugSearch.js?v=20261117a"></script>
-<script src="js/programs.js?v=20261126b"></script>
+<script src="js/programs.js?v=20261223a"></script>
 <script src="js/batches.js?v=20261221a"></script>
 <script src="js/medicationLog.js?v=20261210a"></script>
-<script src="js/prescriptions.js?v=20261116a"></script>
-<script src="js/preShipment.js?v=20261217a"></script>
+<script src="js/prescriptions.js?v=20261223a"></script>
+<script src="js/preShipment.js?v=20261223a"></script>
 <script src="js/paddleOcr.js?v=20261222a"></script>
 <script src="js/drugStatements.js?v=20261222b"></script>
-<script src="js/movePermit.js?v=20261221e"></script>
+<script src="js/movePermit.js?v=20261223a"></script>
 <script src="js/movePermitBulk.js?v=20261221a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
-<script src="js/henShipment.js?v=20261106b"></script>
-<script src="js/necropsyReport.js?v=20261116a"></script>
-<script src="js/vetReport.js?v=20261209e"></script>
-<script src="js/clinicalAssessment.js?v=20261015a"></script>
-<script src="js/rodentControl.js?v=20261015a"></script>
+<script src="js/henShipment.js?v=20261223a"></script>
+<script src="js/necropsyReport.js?v=20261223a"></script>
+<script src="js/vetReport.js?v=20261223a"></script>
+<script src="js/clinicalAssessment.js?v=20261223a"></script>
+<script src="js/rodentControl.js?v=20261223a"></script>
 <script src="js/schedule.js?v=20261110b"></script>
 <script src="js/dashboard.js?v=20261126a"></script>
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261111b"></script>
 <script src="js/backup.js?v=20261211a"></script>
-<script src="js/app.js?v=20261222c"></script>
+<script src="js/app.js?v=20261223a"></script>
 </body>
 </html>

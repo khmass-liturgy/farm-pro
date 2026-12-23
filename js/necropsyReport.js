@@ -68,10 +68,10 @@ let ncSelectedIds = new Set();
 
 // 검색어·농장 필터에 맞는 건(기간 필터 적용 전).
 function ncMatchedList() {
-  const q = (document.getElementById('nc-search')?.value || '').toLowerCase();
+  const q = document.getElementById('nc-search')?.value || '';
   const ff = document.getElementById('nc-filter-farm')?.value || '';
   return ncSorted(load('necropsyReports').filter(r =>
-    (!q || [r.farmName, r.owner, r.finalOpinion].some(v => (v || '').toLowerCase().includes(q))) &&
+    searchMatchAny([r.farmName, r.owner, r.finalOpinion], q) &&
     (!ff || r.farmId === ff)
   ));
 }

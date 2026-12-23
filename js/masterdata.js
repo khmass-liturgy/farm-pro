@@ -91,10 +91,10 @@ async function deleteDrug(id) {
 }
 function renderDrugs() {
   populateDrugTypeFilter();
-  const q = (document.getElementById('drug-search')?.value||'').toLowerCase();
+  const q = document.getElementById('drug-search')?.value||'';
   const ft = document.getElementById('drug-filter-type')?.value||'';
   let drugs = load('drugs').filter(d =>
-    (!q || d.name.toLowerCase().includes(q) || (d.ingredient||'').toLowerCase().includes(q)) &&
+    searchMatchAny([d.name, d.ingredient], q) &&
     (!ft || d.type === ft)
   );
   const tbody = document.getElementById('drug-tbody');
@@ -161,10 +161,10 @@ async function deleteVaccine(id) {
   renderVaccines();
 }
 function renderVaccines() {
-  const q = (document.getElementById('vacc-search')?.value||'').toLowerCase();
+  const q = document.getElementById('vacc-search')?.value||'';
   const fs = document.getElementById('vacc-filter-species')?.value||'';
   let vaccines = load('vaccines').filter(v =>
-    (!q || v.name.toLowerCase().includes(q) || (v.disease||'').toLowerCase().includes(q)) &&
+    searchMatchAny([v.name, v.disease], q) &&
     (!fs || (v.species||'공통') === fs)
   );
   const tbody = document.getElementById('vacc-tbody');
@@ -234,10 +234,10 @@ async function deleteFeed(id) {
   renderFeeds();
 }
 function renderFeeds() {
-  const q = (document.getElementById('feed-search')?.value||'').toLowerCase();
+  const q = document.getElementById('feed-search')?.value||'';
   const ft = document.getElementById('feed-filter-type')?.value||'';
   let feeds = load('feeds').filter(f =>
-    (!q || f.name.toLowerCase().includes(q) || (f.ingredient||'').toLowerCase().includes(q)) &&
+    searchMatchAny([f.name, f.ingredient], q) &&
     (!ft || f.type === ft)
   );
   const tbody = document.getElementById('feed-tbody');

@@ -149,9 +149,9 @@ function toggleVetEntrySelect(id, checked) {
 function renderVetEntries() {
   const monthEl = document.getElementById('vetentry-month');
   if (!monthEl.value) monthEl.value = vetDefaultYm();
-  const q = (document.getElementById('vetentry-search')?.value || '').toLowerCase();
+  const q = document.getElementById('vetentry-search')?.value || '';
   const list = vetEntriesForYm(monthEl.value).filter(e =>
-    !q || (e.farmName || '').toLowerCase().includes(q) || (e.owner || '').toLowerCase().includes(q)
+    searchMatchAny([e.farmName, e.owner], q)
   );
   const liveIds = new Set(load('vetReportEntries').map(e => e.id));
   vetEntrySelectedIds.forEach(id => { if (!liveIds.has(id)) vetEntrySelectedIds.delete(id); });

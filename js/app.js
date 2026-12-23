@@ -317,6 +317,13 @@ function farmSearchMatch(text, q) {
   return false;
 }
 
+// 목록 검색칸 공통 — 값들 중 하나라도 검색어에 맞으면 true(검색어가 비었으면 true). 규칙은 farmSearchMatch와 같다
+// (대소문자·띄어쓰기 무시, 초성 ㄷㅎㄴㅈ·자판이 합친 ㄷㅎㄵ·글자와 섞은 대ㅎ도 됨). 각 화면의 renderXxx()가 쓴다.
+function searchMatchAny(values, q) {
+  if (!String(q || '').trim()) return true;
+  return values.some(v => v != null && v !== '' && farmSearchMatch(String(v), q));
+}
+
 function attachFarmSearch(sel) {
   if (!sel || sel.dataset.farmSearch) return;
   sel.dataset.farmSearch = '1';
