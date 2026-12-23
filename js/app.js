@@ -324,58 +324,93 @@ function searchMatchAny(values, q) {
   return values.some(v => v != null && v !== '' && farmSearchMatch(String(v), q));
 }
 
-function attachFarmSearch(sel) {
+// 선택칸(select) 앞에 검색칸을 붙인다 — 농장 선택칸과 약품·백신·제품 선택칸이 같이 쓴다.
+// 검색어에 맞는 항목만 남기고(farmSearchMatch: 초성 ㅇㄹㅍ·겹자음 ㄷㅎㄵ·섞어 쓴 대ㅎ 가능), 하나만 맞으면 바로 고르고,
+// Enter를 누르면 맨 위 항목을 고른다(둘 다 원래 onchange가 그대로 실행됨). 약품·백신 목록처럼 종류별 묶음(optgroup)이
+// 있으면 묶음을 유지한 채 맞는 항목이 있는 묶음만 보여준다. "선택..."(값 없음)과 "✏️ 직접 입력..."(__custom__)은
+// 검색과 상관없이 늘 남긴다. option을 숨기는(hidden) 대신 실제로 빼고 넣는다 — iOS 사파리는 숨긴 option도 보여주기 때문.
+// 선택칸의 목록은 각 화면 코드가 열 때마다 새로 채우므로, 새로 채워지면(MutationObserver) 그 목록을 원본으로 다시 잡고
+// 검색칸을 비운다. 지금 선택된 항목은 검색어와 안 맞아도 목록에 남겨, 거르는 동안 선택이 몰래 풀리지 않게 한다.
+function attachSelectSearch(sel, { placeholder = '🔍 검색', label = '검색', emptyTitle = '맞는 항목이 없습니다', compact = false } = {}) {
   if (!sel || sel.dataset.farmSearch) return;
   sel.dataset.farmSearch = '1';
   const wrap = document.createElement('div');
-  wrap.className = 'farm-search-wrap';
+  wrap.className = 'farm-search-wrap' + (compact ? ' compact' : '');
   // 선택칸에 직접 준 flex는 감싸는 칸으로 옮기고, 선택칸 자체 너비는 .farm-search-wrap CSS가 정한다.
   if (sel.style.flex) { wrap.style.flex = sel.style.flex; sel.style.flex = ''; }
   const input = document.createElement('input');
   input.type = 'search';
   input.className = 'farm-search';
-  input.placeholder = '🔍 농장 검색';
+  input.placeholder = placeholder;
   input.autocomplete = 'off';
-  input.setAttribute('aria-label', '농장 검색');
+  input.setAttribute('aria-label', label);
+  if (compact) input.title = label + ' (초성 가능)';
   sel.parentNode.insertBefore(wrap, sel);
   wrap.appendChild(input);
   wrap.appendChild(sel);
 
-  let all = [...sel.options];          // 화면 코드가 채운 원래 목록(검색으로 줄일 때 쓰는 원본)
-  let own = new Set(all);
+  // 화면 코드가 채운 원래 목록: 맨 위 자식(option·optgroup), optgroup마다 그 안의 option, 전체 option.
+  // 검색칸을 처음 쓸 때 읽는다(top이 null이면 아직 안 읽음) — 투약 프로그램 500일령이면 선택칸이 1,000개라
+  // 만들 때마다 전부 읽고 지켜보면 표를 그리는 데 1초 가까이 더 걸렸다.
+  let top = null, kids, all, own, observer = null;
+  const snapshot = () => {
+    top = [...sel.children];
+    kids = new Map(top.filter(n => n.tagName === 'OPTGROUP').map(g => [g, [...g.children]]));
+    all = [...sel.options];
+    own = new Set([...top, ...all]);
+    if (!observer) { observer = new MutationObserver(resync); observer.observe(sel, { childList: true }); }
+  };
+  let filtered = false;
   // 화면 코드가 목록을 새로 채웠으면 그것을 새 원본으로 삼고 검색칸을 비운다. MutationObserver는 한 박자 늦게
   // 돌기 때문에, 목록을 채운 직후 같은 흐름에서 change가 오면 옛 원본으로 되돌리는 일이 없도록 쓰기 전에도 확인한다.
   const resync = () => {
-    const cur = [...sel.options];
-    if (cur.every(o => own.has(o))) return;   // 검색으로 줄였다 늘린 것(우리가 바꾼 것)
-    all = cur; own = new Set(all);
+    if (!top) { snapshot(); return; }
+    if ([...sel.children].every(n => own.has(n)) && [...sel.options].every(o => own.has(o))) return;
+    snapshot();
+    filtered = false;
     input.value = '';
-    input.removeAttribute('title');
+    if (!compact) input.removeAttribute('title');
   };
-  const placeholders = () => all.filter(o => o.value === '');
-  const show = list => { sel.replaceChildren(...list); };
-  const restoreAll = () => { const v = sel.value; show(all); sel.value = v; };
+  const always = o => o.value === '' || o.value === '__custom__';
+  // keep: 보여줄 option 집합(null이면 전부). 고른 값은 그대로 둔다.
+  const render = keep => {
+    const v = sel.value;
+    if (!keep) {
+      kids.forEach((list, g) => g.replaceChildren(...list));
+      sel.replaceChildren(...top);
+    } else {
+      const shown = [];
+      top.forEach(n => {
+        if (n.tagName === 'OPTGROUP') {
+          const list = kids.get(n).filter(o => keep.has(o));
+          n.replaceChildren(...list);
+          if (list.length) shown.push(n);
+        } else if (keep.has(n)) shown.push(n);
+      });
+      sel.replaceChildren(...shown);
+    }
+    filtered = !!keep;
+    sel.value = v;
+  };
   const pick = opt => {
     const changed = sel.value !== opt.value;
-    restoreAll();
+    render(null);
     sel.value = opt.value;
     if (changed) sel.dispatchEvent(new Event('change', { bubbles: true }));
   };
-  const matches = () => all.filter(o => o.value !== '' && farmSearchMatch(o.textContent, input.value));
+  const matches = () => all.filter(o => !always(o) && farmSearchMatch(o.textContent, input.value));
 
   input.addEventListener('input', () => {
     resync();
-    if (!input.value.trim()) { restoreAll(); return; }
+    if (!input.value.trim()) { render(null); return; }
     const hit = matches();
     if (hit.length === 1) { pick(hit[0]); return; }
+    const keep = new Set([...all.filter(always), ...hit]);
     const cur = all.find(o => o.value === sel.value && o.value !== '');
-    const list = [...placeholders(), ...hit];
-    if (cur && !hit.includes(cur)) list.push(cur);
-    const v = sel.value;
-    show(list);
-    sel.value = v;
-    if (!hit.length) input.title = '맞는 농장이 없습니다';
-    else input.removeAttribute('title');
+    if (cur) keep.add(cur);
+    render(keep);
+    if (!hit.length) input.title = emptyTitle;
+    else if (!compact) input.removeAttribute('title');
   });
   input.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.isComposing) return;
@@ -384,9 +419,45 @@ function attachFarmSearch(sel) {
     const hit = matches();
     if (hit.length) pick(hit[0]);
   });
-  // 드롭다운에서 직접 고르면 목록을 다시 전체로 돌린다(다음에 열 때 전부 보이게).
-  sel.addEventListener('change', () => { resync(); if (sel.options.length !== all.length) restoreAll(); });
-  new MutationObserver(resync).observe(sel, { childList: true });
+  // 드롭다운에서 직접 고르면 목록을 다시 전체로 돌린다(다음에 열 때 전부 보이게). 검색칸을 아직 안 썼으면 할 일이 없다.
+  sel.addEventListener('change', () => { if (!top) return; resync(); if (filtered) render(null); });
+}
+function attachFarmSearch(sel) {
+  attachSelectSearch(sel, { placeholder: '🔍 농장 검색', label: '농장 검색', emptyTitle: '맞는 농장이 없습니다' });
+}
+
+// ─── 약품·백신·제품 선택칸 검색 ────────────────────────────────────────────────
+// 투약 프로그램 등록(일령별 약품·백신, 사료첨가제), 일령 계획 편집, 투약 기록, 처방전 품목의 선택칸에 검색칸을 붙인다.
+// 이 선택칸들은 행·슬롯을 추가할 때마다 새로 만들어지므로, 그 칸들을 담는 곳을 지켜보다(MutationObserver) 새로 생기면 붙인다.
+// 일령별 표는 칸이 좁아 작은 검색칸(compact)을 쓴다.
+const ITEM_SEARCH_SELECTS = [
+  { match: 'select[id^="day-drug-sel-"]', what: '약품', compact: true },
+  { match: 'select[id^="day-vaccine-sel-"]', what: '백신', compact: true },
+  { match: 'select[id^="fs-sel-"]', what: '제품' },
+  { match: 'select[id^="dp-drug-sel-"]', what: '약품' },
+  { match: '#dp-vaccine-sel', what: '백신' },
+  { match: '#ml-drug-sel', what: '약품' },
+  { match: '#ml-vaccine-sel', what: '백신' },
+  { match: 'select[id^="rxi-product-"]', what: '제품' },
+];
+const ITEM_SEARCH_CONTAINERS = ['day-rows-body', 'feed-slots-wrap', 'dp-drug-slots', 'rx-items-wrap'];
+function attachItemSearchIn(root) {
+  ITEM_SEARCH_SELECTS.forEach(({ match, what, compact }) => {
+    const found = root.matches && root.matches(match) ? [root] : [...root.querySelectorAll(match)];
+    found.forEach(sel => attachSelectSearch(sel, {
+      compact, placeholder: compact ? '🔍검색' : `🔍 ${what} 검색`, label: `${what} 검색`, emptyTitle: `맞는 ${what}이 없습니다`,
+    }));
+  });
+}
+function attachAllItemSearch() {
+  attachItemSearchIn(document);
+  ITEM_SEARCH_CONTAINERS.forEach(id => {
+    const box = document.getElementById(id);
+    if (!box) { console.warn('[farm-pro] 약품 검색을 붙일 칸을 찾지 못했습니다:', id); return; }
+    new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType === 1) attachItemSearchIn(n);
+    }))).observe(box, { childList: true, subtree: true });
+  });
 }
 function attachAllFarmSearch() {
   FARM_SEARCH_SELECT_IDS.forEach(id => {
@@ -436,6 +507,7 @@ async function boot() {
   watchAuthState();
   initSidebarSections();
   attachAllFarmSearch();
+  attachAllItemSearch();
   document.getElementById('sidebar-user-email').textContent = await currentUserEmail();
   try {
     await refreshAllStores();
