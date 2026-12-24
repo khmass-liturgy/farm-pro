@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-24)
 
 ## Corpus Check
-- 47 files · ~145,756 words
+- 48 files · ~150,067 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1137 nodes · 2251 edges · 52 communities (47 shown, 5 thin omitted)
+- 1177 nodes · 2346 edges · 53 communities (48 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ccc4262b`
+- Built from commit: `af2b162b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -64,6 +64,7 @@
 - movePermitPhoto.js
 - paddleOcr.js
 - sms-relay — 알리고 고정 IP 중계 서버
+- weather.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `dstRunOcr()` - 22 edges
@@ -74,8 +75,8 @@
 6. `vetDefaultYm()` - 15 edges
 7. `openDrugStatementModal()` - 15 edges
 8. `saveDrugStatement()` - 15 edges
-9. `vetOfficeInfo()` - 12 edges
-10. `kakaoSendFarms()` - 12 edges
+9. `kakaoSendFarms()` - 12 edges
+10. `kakaoSendPrintPages()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -86,7 +87,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (52 total, 5 thin omitted)
+## Communities (53 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.05
@@ -276,9 +277,13 @@ Nodes (15): PPOCR_MODELS, ppocrAssembleLines(), ppocrBoxesFromProb(), ppocrChars
 Cohesion: 0.10
 Nodes (19): 10. Supabase 시크릿 갱신, 11. 최종 테스트, 1. VM 생성, 2. 방화벽 열기 (80, 443), 3. Node.js 설치, 4. Caddy 설치 (자동 HTTPS), 5. server.js 올리기, 6. 환경변수 파일 (+11 more)
 
+### Community 52 - "weather.js"
+Cohesion: 0.12
+Nodes (39): ANOM_MD_START, anomCompute(), anomDoy(), anomLoadClimatology(), anomLoadEnsemble(), anomMean(), anomPct(), anomRunBg() (+31 more)
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 267 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 274 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1798077819.6290119,
-    "seen": 1798077860.7653797,
-    "ast_hash": "c6dea445999032633458e2d8a4c1cf98",
+    "mtime": 1798106515.987724,
+    "seen": 1798106681.043485,
+    "ast_hash": "039411635d1913a806b635523e858e2e",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1798077819.6311564,
-    "seen": 1798077860.765384,
-    "ast_hash": "bfa441a66a9852cacabc6b90f6607ec1",
+    "mtime": 1798106515.9891543,
+    "seen": 1798106681.0435174,
+    "ast_hash": "52f7762e06f13a9819f1fe028087eff7",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -331,9 +331,9 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1798077837.5280805,
-    "seen": 1798077860.7652998,
-    "ast_hash": "f36c9738831f876ab5e67b3a5f5d8317",
+    "mtime": 1798106652.2240455,
+    "seen": 1798106681.0428972,
+    "ast_hash": "3f4c769fa3eae9a984d359300c5a8075",
     "semantic_hash": ""
   },
   "supabase/functions/auto-ship-sms/index.ts": {
@@ -370,6 +370,12 @@
     "mtime": 1798077671.175988,
     "seen": 1798077860.7653694,
     "ast_hash": "b247346bfc489dad3fbbbaed9c42bd44",
+    "semantic_hash": ""
+  },
+  "js/weather.js": {
+    "mtime": 1798106502.0119634,
+    "seen": 1798106681.043363,
+    "ast_hash": "f34992e869dd45826913b5d567f32fad",
     "semantic_hash": ""
   }
 }

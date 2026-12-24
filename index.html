@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261224a">
+<link rel="stylesheet" href="css/styles.css?v=20261224b">
 </head>
 <body>
 
@@ -16,6 +16,8 @@
 <nav id="sidebar">
   <div class="sidebar-logo">
     <h1>🐔 대한동물병원 업무시스템</h1>
+    <!-- 오늘의 날씨·이상기후 징후 (js/weather.js, pb 저장소의 날씨예측·이상기온 예측 코드) -->
+    <div id="sidebar-weather" class="sidebar-weather" role="button" tabindex="0" aria-label="오늘의 날씨와 이상기후 징후"><div class="wx-line wx-muted">🌤️ 날씨 불러오는 중…</div></div>
   </div>
   <div class="sidebar-section" data-group="main">
     <div class="sidebar-section-label">메인</div>
@@ -2414,6 +2416,7 @@
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261111b"></script>
 <script src="js/backup.js?v=20261211a"></script>
+<script src="js/weather.js?v=20261224a"></script>
 <script src="js/app.js?v=20261224a"></script>
 </body>
 </html>
