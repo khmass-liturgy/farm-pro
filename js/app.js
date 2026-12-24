@@ -423,7 +423,7 @@ function attachSelectSearch(sel, { placeholder = '🔍 검색', label = '검색'
   sel.addEventListener('change', () => { if (!top) return; resync(); if (filtered) render(null); });
 }
 function attachFarmSearch(sel) {
-  attachSelectSearch(sel, { placeholder: '🔍 농장 검색', label: '농장 검색', emptyTitle: '맞는 농장이 없습니다' });
+  attachSelectSearch(sel, { placeholder: '🔍 농장 (초성)', label: '농장 검색 (초성 가능: ㅎㅂ, 행ㅂ)', emptyTitle: '맞는 농장이 없습니다' });
 }
 
 // ─── 약품·백신·제품 선택칸 검색 ────────────────────────────────────────────────
@@ -445,7 +445,7 @@ function attachItemSearchIn(root) {
   ITEM_SEARCH_SELECTS.forEach(({ match, what, compact }) => {
     const found = root.matches && root.matches(match) ? [root] : [...root.querySelectorAll(match)];
     found.forEach(sel => attachSelectSearch(sel, {
-      compact, placeholder: compact ? '🔍검색' : `🔍 ${what} 검색`, label: `${what} 검색`, emptyTitle: `맞는 ${what}이 없습니다`,
+      compact, placeholder: compact ? '🔍검색' : `🔍 ${what} (초성)`, label: `${what} 검색 (초성 가능)`, emptyTitle: `맞는 ${what}이 없습니다`,
     }));
   });
 }
@@ -463,6 +463,11 @@ function attachAllFarmSearch() {
   FARM_SEARCH_SELECT_IDS.forEach(id => {
     const sel = document.getElementById(id);
     if (sel) attachFarmSearch(sel); else console.warn('[farm-pro] 농장 검색을 붙일 선택칸을 찾지 못했습니다:', id);
+  });
+  // 농장이 아닌 목록 필터 선택칸(입추·프로그램)도 같은 초성 검색칸을 붙인다.
+  [['mc-batch-filter', '입추'], ['sched-prog-select', '프로그램']].forEach(([id, what]) => {
+    const sel = document.getElementById(id);
+    if (sel) attachSelectSearch(sel, { placeholder: `🔍 ${what} (초성)`, label: `${what} 검색 (초성 가능)`, emptyTitle: `맞는 ${what}이 없습니다` });
   });
 }
 

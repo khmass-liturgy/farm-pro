@@ -1,374 +1,374 @@
 {
   ".claude/launch.json": {
-    "mtime": 1797922042.697398,
-    "seen": 1797981547.2253945,
+    "mtime": 1796113867.791676,
+    "seen": 1798077860.7652874,
     "ast_hash": "e7a9f796ea811017d9d6c8f09b7e925b",
     "semantic_hash": "e7a9f796ea811017d9d6c8f09b7e925b",
     "ast_empty": true
   },
   ".claude/settings.json": {
-    "mtime": 1797981262.9904563,
-    "seen": 1797981547.2254083,
+    "mtime": 1797816653.9972556,
+    "seen": 1798077860.7652946,
     "ast_hash": "0ad561a7261066755dfb3b7a7cc94f5b",
     "semantic_hash": ""
   },
   ".github/workflows/daily-age-notify.yml": {
-    "mtime": 1797922042.6978147,
-    "seen": 1797981547.2254152,
+    "mtime": 1796113867.7943776,
+    "seen": 1798077860.765298,
     "ast_hash": "5eff1bd2dca64efa48688f7a6bb87c2d",
     "semantic_hash": "5eff1bd2dca64efa48688f7a6bb87c2d"
   },
   "js/app.js": {
-    "mtime": 1797981801.89874,
-    "seen": 1797982040.6474223,
-    "ast_hash": "03aaeb95200ba30c303e1ba188791ea6",
+    "mtime": 1798077837.5313492,
+    "seen": 1798077860.76531,
+    "ast_hash": "e93a109cb1173f48c0bbdfaee85cd253",
     "semantic_hash": ""
   },
   "js/auth.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254307,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.7653115,
     "ast_hash": "2cc56d5ebe512359200f759c6e70c2e3",
     "semantic_hash": "2cc56d5ebe512359200f759c6e70c2e3"
   },
   "js/backup.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254355,
+    "mtime": 1796957270.3321443,
+    "seen": 1798077860.765313,
     "ast_hash": "45113714d5138068df80b3529a4884e2",
     "semantic_hash": ""
   },
   "js/batches.js": {
-    "mtime": 1797981262.996285,
-    "seen": 1797981547.225439,
-    "ast_hash": "0805ea206a2be0d6cddc412592a53fa9",
+    "mtime": 1798077778.2344656,
+    "seen": 1798077860.7653143,
+    "ast_hash": "14fedce38177463c6b8e1adc550f604c",
     "semantic_hash": ""
   },
   "js/breedStandards.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254426,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.7653158,
     "ast_hash": "232a5c0fa99daa7d090feb3623df77ae",
     "semantic_hash": "232a5c0fa99daa7d090feb3623df77ae"
   },
   "js/clinicalAssessment.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254465,
-    "ast_hash": "84501220857407b7af7964f6647e60fb",
-    "semantic_hash": "84501220857407b7af7964f6647e60fb"
+    "mtime": 1798077671.164447,
+    "seen": 1798077860.7653174,
+    "ast_hash": "e19a82bc0e47799e18ff8881ad84ba5f",
+    "semantic_hash": ""
   },
   "js/config.example.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.22545,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.765319,
     "ast_hash": "b57ea1d5203e7628a128f0f8081e5e52",
     "semantic_hash": "b57ea1d5203e7628a128f0f8081e5e52"
   },
   "js/config.js": {
-    "mtime": 1797981449.9541187,
-    "seen": 1797981547.2254527,
-    "ast_hash": "68c51480ad6c679ad044ca568385dab7",
+    "mtime": 1798077671.164447,
+    "seen": 1798077860.7653205,
+    "ast_hash": "4ee79d7890393f0a847a5fce2844624a",
     "semantic_hash": ""
   },
   "js/dashboard.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254553,
-    "ast_hash": "3b945fcce46b5da4d7f93e3fa75e88b8",
+    "mtime": 1798077671.167248,
+    "seen": 1798077860.765322,
+    "ast_hash": "badd41c2bc9b550e7b054aad901c2a44",
     "semantic_hash": ""
   },
   "js/drugSearch.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.225458,
+    "mtime": 1796114182.5777352,
+    "seen": 1798077860.7653232,
     "ast_hash": "185cd13debd793ca09221ff5891f099f",
     "semantic_hash": ""
   },
   "js/farms.js": {
-    "mtime": 1797981801.8984232,
-    "seen": 1797982040.6475601,
+    "mtime": 1798077671.167248,
+    "seen": 1798077860.7653265,
     "ast_hash": "226f8803858378316568cb3b93b14823",
     "semantic_hash": ""
   },
   "js/googleDrive.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254667,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.765328,
     "ast_hash": "60338f97760de6f109daa5c67dc89ad3",
     "semantic_hash": "60338f97760de6f109daa5c67dc89ad3"
   },
   "js/henShipment.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254689,
-    "ast_hash": "92c85809889bfe8eafa65dc0e8428c52",
-    "semantic_hash": "92c85809889bfe8eafa65dc0e8428c52"
+    "mtime": 1798077671.168447,
+    "seen": 1798077860.7653296,
+    "ast_hash": "ff9688a6d38dc348bade564a84141066",
+    "semantic_hash": ""
   },
   "js/kakao.js": {
-    "mtime": 1797981950.9449887,
-    "seen": 1797982040.647587,
+    "mtime": 1798077671.1706326,
+    "seen": 1798077860.7653317,
     "ast_hash": "8aef0442ca149b23df523bd009ad4493",
     "semantic_hash": ""
   },
   "js/masterdata.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.225475,
-    "ast_hash": "03c3fde4eb4bef3e2902e23450abd9be",
-    "semantic_hash": "03c3fde4eb4bef3e2902e23450abd9be"
+    "mtime": 1798077671.1706326,
+    "seen": 1798077860.7653334,
+    "ast_hash": "8e64f004f8c50304c4a67ad9decce122",
+    "semantic_hash": ""
   },
   "js/medicationLog.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254782,
-    "ast_hash": "21802ace626870c598725606b1df287a",
+    "mtime": 1798077778.2337992,
+    "seen": 1798077860.7653356,
+    "ast_hash": "bbfe2a66e84f5c83dfbf36ff4473118f",
     "semantic_hash": ""
   },
   "js/movePermit.js": {
-    "mtime": 1797981262.9964557,
-    "seen": 1797981547.2254817,
-    "ast_hash": "09ac172990392e49663b185a6685de54",
+    "mtime": 1798077671.1716142,
+    "seen": 1798077860.765337,
+    "ast_hash": "dd3846b76c3d66bf10b13c77f5ce52ea",
     "semantic_hash": ""
   },
   "js/movePermitBulk.js": {
-    "mtime": 1797981262.997558,
-    "seen": 1797981547.2254844,
+    "mtime": 1797824730.7630906,
+    "seen": 1798077860.765339,
     "ast_hash": "6b2c147f8306bd7ccf4d221680d6089a",
     "semantic_hash": ""
   },
   "js/pbPremium.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254956,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.7653456,
     "ast_hash": "e8f987851b7b43c427e7b96e02cc8ea0",
     "semantic_hash": "e8f987851b7b43c427e7b96e02cc8ea0"
   },
   "js/preShipment.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254992,
-    "ast_hash": "d9ac6fda25c01042e11c8407f60cdaaf",
+    "mtime": 1798077671.1724472,
+    "seen": 1798077860.765347,
+    "ast_hash": "0825d273a535cd5b1da77aa276d4e31a",
     "semantic_hash": ""
   },
   "js/prescriptions.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2255027,
-    "ast_hash": "ae53eb9a2e670f75c8e8a11cddcfd576",
+    "mtime": 1798077671.1724472,
+    "seen": 1798077860.7653487,
+    "ast_hash": "c134b1c468b34a9c2efb77ce796a4357",
     "semantic_hash": ""
   },
   "js/print.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.225506,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.7653503,
     "ast_hash": "eb8229af0852f010b15d06c6b6424278",
     "semantic_hash": "eb8229af0852f010b15d06c6b6424278"
   },
   "js/programs.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2255094,
-    "ast_hash": "65cd24f3efa9667630a579190a5cd425",
+    "mtime": 1798077671.1724472,
+    "seen": 1798077860.7653558,
+    "ast_hash": "b2b828c6d02b7de26d784c0e0bdecd2f",
     "semantic_hash": ""
   },
   "js/reports.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2255127,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.7653573,
     "ast_hash": "d49d3c71bcc705ad179eb32adb447fea",
     "semantic_hash": "d49d3c71bcc705ad179eb32adb447fea"
   },
   "js/rodentControl.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2255154,
-    "ast_hash": "572f2c305e4b95b016e5c425cd259792",
-    "semantic_hash": "572f2c305e4b95b016e5c425cd259792"
+    "mtime": 1798077671.1736665,
+    "seen": 1798077860.765359,
+    "ast_hash": "db6f9ad122be827759ba96b7b3955dd6",
+    "semantic_hash": ""
   },
   "js/rxProducts.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2255175,
-    "ast_hash": "22e816f25471dbf7a6d2b947891d0697",
-    "semantic_hash": "22e816f25471dbf7a6d2b947891d0697"
+    "mtime": 1798077671.1736665,
+    "seen": 1798077860.7653604,
+    "ast_hash": "5ea5cba7ed89ad62a7d71440266d9b10",
+    "semantic_hash": ""
   },
   "js/schedule.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.225521,
+    "mtime": 1796113867.8074515,
+    "seen": 1798077860.765362,
     "ast_hash": "1ca17f03965a4d5b73cfe534613b8244",
     "semantic_hash": "1ca17f03965a4d5b73cfe534613b8244"
   },
   "js/sms.js": {
-    "mtime": 1797981262.9978411,
-    "seen": 1797981547.2255235,
-    "ast_hash": "9242435f2824b780a139e9986affcde6",
+    "mtime": 1798077671.1736665,
+    "seen": 1798077860.7653635,
+    "ast_hash": "ba7ab34eb9bfa4713b52dfa3685bbfc1",
     "semantic_hash": ""
   },
   "js/supabaseClient.js": {
-    "mtime": 1797981262.9978411,
-    "seen": 1797981547.2255263,
+    "mtime": 1797836604.6378388,
+    "seen": 1798077860.765365,
     "ast_hash": "782502f544dffff86145fa8771fa0261",
     "semantic_hash": ""
   },
   "js/vetReport.js": {
-    "mtime": 1797922042.7112348,
-    "seen": 1797981547.2255287,
-    "ast_hash": "471e0b911fcaeb035eb91e11c3a067ae",
+    "mtime": 1798077671.1736665,
+    "seen": 1798077860.7653663,
+    "ast_hash": "da97ea60d28d607005b29f08e06d83de",
     "semantic_hash": ""
   },
   "scripts/send_daily_age.py": {
-    "mtime": 1797922042.7112348,
-    "seen": 1797981547.2255316,
+    "mtime": 1796113867.8097165,
+    "seen": 1798077860.7653677,
     "ast_hash": "d8eccad6385d8bca9849bc6a43d6a43a",
     "semantic_hash": "d8eccad6385d8bca9849bc6a43d6a43a"
   },
   "sms-relay/server.js": {
-    "mtime": 1797981950.9220963,
-    "seen": 1797982040.647893,
+    "mtime": 1796113867.8144693,
+    "seen": 1798077860.7653708,
     "ast_hash": "fdb64132350af464bd41f1dd4d8eb0ad",
     "semantic_hash": ""
   },
   "supabase/functions/send-sms/index.ts": {
-    "mtime": 1797922042.712174,
-    "seen": 1797981547.2255402,
+    "mtime": 1796113867.8146122,
+    "seen": 1798077860.7653737,
     "ast_hash": "f177fadbf1a9f006580f005a254582e9",
     "semantic_hash": "f177fadbf1a9f006580f005a254582e9"
   },
   "CLAUDE.md": {
-    "mtime": 1797981262.9906647,
-    "seen": 1797981547.225546,
+    "mtime": 1797816654.0149827,
+    "seen": 1798077860.7653766,
     "ast_hash": "c41fbb007d29fc91449fc6f3ad6a78ee",
     "semantic_hash": ""
   },
   "farm-map.html": {
-    "mtime": 1797922042.6978147,
-    "seen": 1797981547.22555,
+    "mtime": 1796113867.7943776,
+    "seen": 1798077860.765378,
     "ast_hash": "506e31d822de07b92a7c9d24890aed1e",
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797982034.8387966,
-    "seen": 1797982040.6479769,
-    "ast_hash": "07ecf9c2706c99ab03fa02d57a2ba228",
+    "mtime": 1798077819.6290119,
+    "seen": 1798077860.7653797,
+    "ast_hash": "c6dea445999032633458e2d8a4c1cf98",
     "semantic_hash": ""
   },
   "kakao-view.html": {
-    "mtime": 1797981950.9460964,
-    "seen": 1797982040.6479962,
+    "mtime": 1798077671.1736665,
+    "seen": 1798077860.7653828,
     "ast_hash": "b16a7de388ef3e0a5dd78a2063411013",
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1797981530.103785,
-    "seen": 1797981547.2255607,
-    "ast_hash": "a3082c554df2a1573ef2ca771a6d2580",
+    "mtime": 1798077819.6311564,
+    "seen": 1798077860.765384,
+    "ast_hash": "bfa441a66a9852cacabc6b90f6607ec1",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
-    "mtime": 1797982023.6006198,
-    "seen": 1797982040.6480103,
-    "ast_hash": "4713c460d872d311fbcb51289e562d14",
+    "mtime": 1798077671.1736665,
+    "seen": 1798077860.7653852,
+    "ast_hash": "7aba7ea16123e5b0df189f8c7bb26486",
     "semantic_hash": ""
   },
   "weather-consult.html": {
-    "mtime": 1797922042.712174,
-    "seen": 1797981547.2255664,
+    "mtime": 1796113867.8146122,
+    "seen": 1798077860.7653868,
     "ast_hash": "d13fd7b06476bd19f04813742eced16e",
     "semantic_hash": ""
   },
   "img/apple-touch-icon.png": {
-    "mtime": 1797922042.7028248,
-    "seen": 1797981547.2255692,
+    "mtime": 1796113867.7977164,
+    "seen": 1798077860.765388,
     "ast_hash": "b245ad517104cdd272222abf9cf1a92d",
     "semantic_hash": ""
   },
   "img/favicon-32.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.2255726,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.7653892,
     "ast_hash": "1f5a7c3e3e5df23b67af212008ffc15d",
     "semantic_hash": ""
   },
   "img/hs-signature.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.2255754,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.7653909,
     "ast_hash": "27a8e9764dd82294b7f283f898f708aa",
     "semantic_hash": ""
   },
   "img/icon-192.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.225578,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.765392,
     "ast_hash": "a09b03d4d54d39d35b15b7d3d182de18",
     "semantic_hash": ""
   },
   "img/icon-512.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.2255812,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.7653935,
     "ast_hash": "423a18a7b3c66fe8674391d7e92a6b87",
     "semantic_hash": ""
   },
   "img/icon-maskable-512.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.2255836,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.765395,
     "ast_hash": "271b30e16bbe0684e321153e9332931a",
     "semantic_hash": ""
   },
   "img/rx-stamp-hospital.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.225589,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.765398,
     "ast_hash": "d5853d432d535ceafab2976f87208048",
     "semantic_hash": ""
   },
   "img/rx-stamp-pharmacist.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.225592,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.7653992,
     "ast_hash": "4a5e9606c9bd4006050c8d3d03f62cb1",
     "semantic_hash": ""
   },
   "img/vet-stamp-blue.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.225594,
+    "mtime": 1796113867.8049328,
+    "seen": 1798077860.7654011,
     "ast_hash": "25a19eb01b98e37e130577a00f8873e1",
     "semantic_hash": ""
   },
   "js/necropsyReport.js": {
-    "mtime": 1797922042.7075071,
-    "seen": 1797981547.2254894,
-    "ast_hash": "efb3e8230da370c9939fe2d9f268446c",
+    "mtime": 1798077671.1719902,
+    "seen": 1798077860.7653422,
+    "ast_hash": "f7717c01c8eebd88f130c328bb4dc92d",
     "semantic_hash": ""
   },
   "js/drugStatements.js": {
-    "mtime": 1797981262.9964557,
-    "seen": 1797981547.2254612,
+    "mtime": 1797924416.5891447,
+    "seen": 1798077860.7653246,
     "ast_hash": "965f8165b42c01e124a03498c4c8e7db",
     "semantic_hash": ""
   },
   "img/ps-stamp.png": {
-    "mtime": 1797922042.7059555,
-    "seen": 1797981547.2255864,
+    "mtime": 1797466990.5217762,
+    "seen": 1798077860.7653966,
     "ast_hash": "2c5f90252b9d3340ebb6ee69b79995ad",
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1797981262.9908588,
-    "seen": 1797981547.2254205,
-    "ast_hash": "03fc81676f69b232fac118fc6b30fa66",
+    "mtime": 1798077837.5280805,
+    "seen": 1798077860.7652998,
+    "ast_hash": "f36c9738831f876ab5e67b3a5f5d8317",
     "semantic_hash": ""
   },
   "supabase/functions/auto-ship-sms/index.ts": {
-    "mtime": 1797981262.998591,
-    "seen": 1797981547.2255373,
+    "mtime": 1797816098.9542785,
+    "seen": 1798077860.7653723,
     "ast_hash": "f993a57ea47614cdd23024d999e30c2c",
     "semantic_hash": ""
   },
   ".claude/skills/supabase-sql/SKILL.md": {
-    "mtime": 1797981262.9905093,
-    "seen": 1797981547.225543,
+    "mtime": 1797816653.973543,
+    "seen": 1798077860.765375,
     "ast_hash": "b57e8cea356596ed2a0438d108a23d31",
     "semantic_hash": ""
   },
   "js/movePermitPhoto.js": {
-    "mtime": 1797981262.9977043,
-    "seen": 1797981547.2254865,
+    "mtime": 1797827530.407999,
+    "seen": 1798077860.7653403,
     "ast_hash": "c9222adb7a5710a879e500365143d695",
     "semantic_hash": ""
   },
   "js/paddleOcr.js": {
-    "mtime": 1797981262.9978411,
-    "seen": 1797981547.2254925,
+    "mtime": 1797913107.6334343,
+    "seen": 1798077860.7653437,
     "ast_hash": "7eac26b1c01797cfb571902c8d223a19",
     "semantic_hash": ""
   },
   "js/vendor/ppocr/korean_dict.txt": {
-    "mtime": 1797981262.9982512,
-    "seen": 1797981547.225555,
+    "mtime": 1797913086.0681663,
+    "seen": 1798077860.765381,
     "ast_hash": "32c992cbe580ebb5260938b52b8cb9d3",
     "semantic_hash": ""
   },
   "sms-relay/kakao-view-server.js": {
-    "mtime": 1797981950.9192724,
-    "seen": 1797982040.6478915,
+    "mtime": 1798077671.175988,
+    "seen": 1798077860.7653694,
     "ast_hash": "b247346bfc489dad3fbbbaed9c42bd44",
     "semantic_hash": ""
   }

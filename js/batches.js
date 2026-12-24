@@ -210,11 +210,22 @@ function renderBatches() {
 
   const tbody = document.getElementById('batch-tbody');
   const empty = document.getElementById('batch-empty');
-  if (!batches.length) { tbody.innerHTML=''; empty.style.display=''; return; }
-  empty.style.display='none';
   const farms = load('farms');
   const programs = load('programs');
-  tbody.innerHTML = batches.map(b => {
+  // 검색칸: 농장명·농장주·프로그램·동·축종/품종·입추일(초성 가능 — app.js의 searchMatchAny).
+  const q = (document.getElementById('batch-search')?.value || '').trim();
+  const shown = !q ? batches : batches.filter(b => {
+    const farm = farms.find(f => f.id === b.farmId);
+    const prog = programs.find(p => p.id === b.programId);
+    const sk = b.species === '육계' ? 'broiler' : b.species === '산란계' ? 'layer' : null;
+    const breed = sk && b.breed ? (CONSULT_BREEDS[sk].breeds[b.breed]?.name || b.breed) : '';
+    return searchMatchAny([farm?.name, farm?.owner, prog?.name || b.programName, b.house, b.species, breed, b.placementDate], q);
+  });
+  const msg = document.getElementById('batch-empty-msg');
+  if (msg) msg.textContent = batches.length ? '검색어에 맞는 입추 기록이 없습니다.' : '등록된 입추 기록이 없습니다. 입추를 등록해주세요.';
+  if (!shown.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display='none';
+  tbody.innerHTML = shown.map(b => {
     const farm = farms.find(f => f.id === b.farmId);
     const prog = programs.find(p => p.id === b.programId);
     const dayAge = computeDayAge(b.placementDate);

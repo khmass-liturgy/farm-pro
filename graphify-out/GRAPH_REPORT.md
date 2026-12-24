@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-22)
+# Graph Report - farm-pro  (2026-12-24)
 
 ## Corpus Check
-- 47 files · ~144,267 words
+- 47 files · ~145,756 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1125 nodes · 2226 edges · 52 communities (47 shown, 5 thin omitted)
+- 1137 nodes · 2251 edges · 52 communities (47 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `816d1c57`
+- Built from commit: `ccc4262b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -38,13 +38,13 @@
 - renderVetSavedPanel
 - dashboard.js
 - sms.js
-- renderVetDaily
+- vetEntriesForYm
 - supabaseClient.js
 - farms.js
 - server.js
 - schedule.js
 - googleDrive.js
-- vetParseLedger
+- vetEntryView
 - saveVetPhotos
 - pbPremium.js
 - auto-ship-sms/index.ts
@@ -54,7 +54,7 @@
 - vetEntriesForYm
 - vetCurrentPages
 - drugStatements.js
-- dstEsc
+- saveDrugStatement
 - dstRunOcr
 - renderDrugStatements
 - dstParseOcrText
@@ -68,14 +68,14 @@
 ## God Nodes (most connected - your core abstractions)
 1. `dstRunOcr()` - 22 edges
 2. `renderDrugStatements()` - 21 edges
-3. `vetEntriesForYm()` - 16 edges
-4. `renderPrograms()` - 15 edges
-5. `vetDefaultYm()` - 15 edges
-6. `openDrugStatementModal()` - 15 edges
-7. `saveDrugStatement()` - 15 edges
-8. `kakaoSendPrintPages()` - 12 edges
-9. `kakaoSendFarms()` - 12 edges
-10. `vetOfficeInfo()` - 12 edges
+3. `sms-relay — 알리고 고정 IP 중계 서버` - 19 edges
+4. `vetEntriesForYm()` - 16 edges
+5. `renderPrograms()` - 15 edges
+6. `vetDefaultYm()` - 15 edges
+7. `openDrugStatementModal()` - 15 edges
+8. `saveDrugStatement()` - 15 edges
+9. `vetOfficeInfo()` - 12 edges
+10. `kakaoSendFarms()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -89,8 +89,8 @@
 ## Communities (52 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
-Cohesion: 0.06
-Nodes (73): buildProgramPrintHtml(), fitPrintHtmlToOnePage(), printProgram(), addDpDrugSlot(), addDrugSlot(), addFeedSlot(), allowedVaccineSpecies(), applyProgramAutoName() (+65 more)
+Cohesion: 0.05
+Nodes (78): buildProgramPrintHtml(), fitPrintHtmlToOnePage(), printProgram(), addDpDrugSlot(), addDrugSlot(), addFeedSlot(), allowedVaccineSpecies(), applyCocciTestToDays() (+70 more)
 
 ### Community 1 - "drugSearch.js"
 Cohesion: 0.07
@@ -133,8 +133,8 @@ Cohesion: 0.10
 Nodes (43): farm-pro (GitHub Pages 배포 저장소), graphify (토큰 절약용 코드 지식 그래프), Supabase SQL, 예외 — 반드시 먼저 확인받고 진행 (치명적/위험한 변경), 커밋/푸시 워크플로우 (자동, 확인 불필요), 항목을 추가·변경할 때 — 연결된 화면을 먼저 전부 찾고 한 번에 처리한다, closeKakaoReady(), fillKakaoFromProgram() (+35 more)
 
 ### Community 11 - "app.js"
-Cohesion: 0.09
-Nodes (28): attachAllFarmSearch(), attachFarmSearch(), boot(), COLLAPSIBLE_SECTIONS, DEFAULT_OPEN_SECTIONS, FARM_SEARCH_SELECT_IDS, farmSearchMatch(), HANGUL_JONG (+20 more)
+Cohesion: 0.08
+Nodes (34): attachAllFarmSearch(), attachAllItemSearch(), attachFarmSearch(), attachItemSearchIn(), attachSelectSearch(), boot(), COLLAPSIBLE_SECTIONS, DEFAULT_OPEN_SECTIONS (+26 more)
 
 ### Community 12 - "rodentControl.js"
 Cohesion: 0.16
@@ -176,7 +176,7 @@ Nodes (15): computeBreedStandardSummary(), computeEnvStandards(), computeFarmDay
 Cohesion: 0.19
 Nodes (20): buildProgramSmsText(), extractFunctionErrorMessage(), fillSmsFromProgram(), invalidSmsNumbers(), openSmsModal(), parseSmsManualNumbers(), populateSmsProgramSelect(), renderSmsAutoLog() (+12 more)
 
-### Community 22 - "renderVetDaily"
+### Community 22 - "vetEntriesForYm"
 Cohesion: 0.31
 Nodes (9): buildVetDailyHtml(), onVetDailyCarrierName(), renderVetDaily(), saveVetDailyCarrier(), toggleVetDailySelect(), toggleVetDailySelectAll(), vetDailyPermitNote(), vetIsPermitEntry() (+1 more)
 
@@ -200,7 +200,7 @@ Nodes (9): computeEvantTargets(), isCoccidiosisVaccine(), jumpToEvantSchedule(),
 Cohesion: 0.46
 Nodes (7): backupPhotosToGoogleDrive(), ensureGDriveTokenClient(), gDriveFindOrCreateFolder(), gDriveFolderCache, gDriveUploadFile(), getGDriveAccessToken(), googleDriveEnabled()
 
-### Community 28 - "vetParseLedger"
+### Community 28 - "vetEntryView"
 Cohesion: 0.17
 Nodes (15): loadVetImportSheet(), onVetEntryFile(), renderVetImportPreview(), toggleVetImportAll(), toggleVetImportRow(), vetFarmForEntry(), vetFarmsByOwner(), vetImpAddDays() (+7 more)
 
@@ -236,7 +236,7 @@ Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml
 Cohesion: 0.12
 Nodes (28): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstAsciiUnits(), dstBalanceCache, dstBalanceOpen, dstBinarize() (+20 more)
 
-### Community 42 - "dstEsc"
+### Community 42 - "saveDrugStatement"
 Cohesion: 0.23
 Nodes (16): dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstEsc(), dstItemRowHtml(), dstNeg(), dstNum(), dstOnQtyUnit() (+8 more)
 
@@ -278,7 +278,7 @@ Nodes (19): 10. Supabase 시크릿 갱신, 11. 최종 테스트, 1. VM 생성, 2
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 263 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 267 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -287,7 +287,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.056049213943950786 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05201292976785189 - nodes in this community are weakly interconnected._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**

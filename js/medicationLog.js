@@ -458,9 +458,18 @@ function renderConsultLogPage() {
   // 최근 상담일이 위로 오게 한다. 저장소는 등록 순(오래된 것 먼저)이라 먼저 뒤집은 뒤
   // 안정 정렬하면 같은 날짜 안에서도 나중에 등록한 것이 위로 온다.
   logs = logs.reverse().sort((a, b) => (b.logDate || '').localeCompare(a.logDate || ''));
+  // 검색칸: 농장명·농장주·질병·내용·투약내용(초성 ㅎㅂ·섞어 쓴 행ㅂ 가능 — app.js의 searchMatchAny).
+  const q = (document.getElementById('mc-search')?.value || '').trim();
+  const hadAny = logs.length;
+  if (q) logs = logs.filter(l => {
+    const { farm } = mlLogBatchFarm(l);
+    return searchMatchAny([farm?.name, farm?.owner, l.disease, l.note, l.drugName, l.vaccineName, l.doseNote], q);
+  });
 
   const tbody = document.getElementById('medconsult-tbody');
   const empty = document.getElementById('medconsult-empty');
+  const msg = document.getElementById('medconsult-empty-msg');
+  if (msg) msg.textContent = q && hadAny ? '검색어에 맞는 진료기록이 없습니다.' : '기록된 진료기록이 없습니다.';
   if (!logs.length) { tbody.innerHTML=''; empty.style.display=''; return; }
   empty.style.display='none';
   tbody.innerHTML = logs.map(l => {

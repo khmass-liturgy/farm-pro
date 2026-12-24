@@ -282,6 +282,13 @@ table tr:hover td { background: var(--bg); }
 
 /* 검색/필터 바 */
 .search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+/* 휴대폰: 목록 검색칸은 한 줄을 다 쓰고, 그 아래로 농장·입추 선택칸(검색칸 포함)이 한 줄씩 내려간다. */
+@media (max-width: 600px) {
+  .search-bar { flex-wrap: wrap; }
+  .search-bar > .search-input { flex: 1 1 100%; }
+  .search-bar > .farm-search-wrap { flex: 1 1 100% !important; }
+  .search-bar > .farm-search-wrap > input.farm-search { max-width: none; flex: 1 1 110px; }
+}
 /* 농장 선택칸 앞의 검색칸(js/app.js attachFarmSearch). 드롭다운과 한 줄에 나란히. */
 /* 자리가 좁으면(휴대폰 등) 검색칸 아래로 드롭다운이 내려간다(flex-wrap). */
 .farm-search-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
