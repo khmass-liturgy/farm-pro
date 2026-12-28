@@ -86,7 +86,7 @@ function buildProgramPrintHtml(prog) {
       <td class="day-no">${i}</td>
       <td class="day-date">${programDayDateShort(prog.placementDate, i)}</td>
       <td class="drug-cell">${dayDrugLabel(d)}</td>
-      <td class="vacc-cell">${dayVaccineLabel(d)}</td>
+      <td class="vacc-cell">${dayVaccinePrintHtml(d)}</td>
       ${showEnv ? `<td class="env-cell">${env ? `${env.tRange}<br>${env.rhRange}` : '-'}</td>` : ''}
       <td>${d?.note || ''}</td>
     </tr>`;
@@ -109,6 +109,12 @@ function buildProgramPrintHtml(prog) {
     feedTableHTML = '<p style="color:#999">-</p>';
   }
 
+  // 입추수수·동수는 한 칸에 「60,000수 / 8동」으로(사용자 요청). 프로그램에 없으면 농장 정보로 대신한다.
+  const birdsRaw = prog.birdCount || farm?.count;
+  const housesRaw = prog.houses || farm?.houses;
+  const birdsText = birdsRaw ? Number(birdsRaw).toLocaleString() + '수' : '-';
+  const housesText = housesRaw ? housesRaw + '동' : '-';
+
   const html = `
   <div class="print-page prog-print">
     <div class="print-header">
@@ -124,12 +130,11 @@ function buildProgramPrintHtml(prog) {
       </div>
     </div>
 
-    <!-- 상단 정보는 한 줄(5칸): 사육기간·담당수의사·수의사 연락처는 사용자 요청으로 뺐고, 동수·입추예정일을 윗줄로 올려 공간을 줄였다. -->
+    <!-- 상단 정보는 한 줄(4칸): 사육기간·담당수의사·수의사 연락처는 사용자 요청으로 뺐고, 입추수수·동수는 한 칸으로 합쳤다. -->
     <div class="print-info-grid">
       <div class="print-info-cell"><div class="lbl">주소</div><div class="val">${farm?.address||'-'}</div></div>
-      <div class="print-info-cell"><div class="lbl">축종</div><div class="val">${farm?.type||'-'}</div></div>
-      <div class="print-info-cell"><div class="lbl">입추수수</div><div class="val">${prog.birdCount ? Number(prog.birdCount).toLocaleString()+'수' : (farm?.count ? Number(farm.count).toLocaleString()+'수' : '-')}</div></div>
-      <div class="print-info-cell"><div class="lbl">동수</div><div class="val">${prog.houses ? prog.houses+'동' : (farm?.houses ? farm.houses+'동' : '-')}</div></div>
+      <div class="print-info-cell"><div class="lbl">축종</div><div class="val">${prog.species||farm?.type||'-'}</div></div>
+      <div class="print-info-cell"><div class="lbl">입추수수 / 동수</div><div class="val">${birdsText} / ${housesText}</div></div>
       <div class="print-info-cell"><div class="lbl">입추예정일</div><div class="val" ${prog.placementDate ? '' : 'style="color:#aaa"'}>${prog.placementDate || '　'}</div></div>
     </div>
 

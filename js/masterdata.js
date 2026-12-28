@@ -102,8 +102,9 @@ function renderDrugs() {
   const typeColors = { '항생제':'badge-blue', '콕시듐제':'badge-green', '영양제':'badge-amber', '소독제':'badge-teal', '성장촉진제':'badge-purple', '대사촉진제':'badge-red', '기타':'badge-red' };
   if (!drugs.length) { tbody.innerHTML=''; empty.style.display=''; return; }
   empty.style.display='none';
+  // 행 어디를 눌러도 편집 창이 바로 열린다(사용자 요청). 삭제 버튼은 행 클릭으로 번지지 않게 막는다.
   tbody.innerHTML = drugs.map(d => `
-    <tr>
+    <tr class="row-click" onclick="openDrugModal('${d.id}')" title="눌러서 편집">
       <td><strong>${d.name}</strong></td>
       <td><span class="badge ${typeColors[d.type]||'badge-blue'}">${d.type}</span></td>
       <td style="color:var(--text-secondary)">${d.ingredient||'-'}</td>
@@ -112,8 +113,8 @@ function renderDrugs() {
       <td>${d.indication||'-'}</td>
       <td style="color:var(--text-secondary)">${d.notes||'-'}</td>
       <td><div class="flex-gap">
-        <button class="btn btn-outline btn-sm" onclick="openDrugModal('${d.id}')">편집</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteDrug('${d.id}')">삭제</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openDrugModal('${d.id}')">편집</button>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteDrug('${d.id}')">삭제</button>
       </div></td>
     </tr>`).join('');
 }

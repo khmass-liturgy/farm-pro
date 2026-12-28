@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261228a">
+<link rel="stylesheet" href="css/styles.css?v=20261228b">
 </head>
 <body>
 
@@ -2282,13 +2282,13 @@
       <label>💉 백신사항 <span class="text-muted">(농장 축종에 맞는 백신)</span></label>
       <select id="dp-vaccine-sel" onchange="onDpVaccineChange()"></select>
       <div id="dp-vaccine-custom" style="display:none;margin-top:6px">
-        <input id="dp-vaccine-text" placeholder="백신명 직접 입력">
+        <input id="dp-vaccine-text" placeholder="백신명 직접 입력" oninput="paintDpVaccine()">
       </div>
     </div>
     <div class="form-group">
       <label>⚠️ 중요사항/비고</label>
       <textarea id="dp-note" placeholder="약품·백신을 고르면 용법이 자동으로 채워집니다. 직접 수정할 수 있습니다."
-        oninput="this.dataset.manualEdit='1'"></textarea>
+        oninput="this.dataset.manualEdit='1';paintDpVaccine()"></textarea>
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-day-plan')">취소</button>
@@ -2396,15 +2396,15 @@
 <script src="js/supabaseClient.js?v=20261221a"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
-<script src="js/breedStandards.js?v=20261028b"></script>
+<script src="js/breedStandards.js?v=20261228b"></script>
 <script src="js/farms.js?v=20261222a"></script>
 <script src="js/sms.js?v=20261223b"></script>
 <script src="js/kakao.js?v=20261222b"></script>
 <script src="js/pbPremium.js?v=20261110a"></script>
-<script src="js/masterdata.js?v=20261223a"></script>
+<script src="js/masterdata.js?v=20261228b"></script>
 <script src="js/rxProducts.js?v=20261223a"></script>
 <script src="js/drugSearch.js?v=20261117a"></script>
-<script src="js/programs.js?v=20261228a"></script>
+<script src="js/programs.js?v=20261228b"></script>
 <script src="js/batches.js?v=20261224a"></script>
 <script src="js/medicationLog.js?v=20261224a"></script>
 <script src="js/prescriptions.js?v=20261223a"></script>
@@ -2422,7 +2422,7 @@
 <script src="js/schedule.js?v=20261228a"></script>
 <script src="js/dashboard.js?v=20261223a"></script>
 <script src="js/reports.js?v=20261015a"></script>
-<script src="js/print.js?v=20261228a"></script>
+<script src="js/print.js?v=20261228b"></script>
 <script src="js/backup.js?v=20261211a"></script>
 <script src="js/weather.js?v=20261224a"></script>
 <script src="js/app.js?v=20261224a"></script>

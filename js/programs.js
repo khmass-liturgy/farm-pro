@@ -107,6 +107,46 @@ function collectFeedSlots() {
 // ─── 일자별 계획 표시 헬퍼 (schedule.js / batches.js / print.js 에서도 사용) ──
 function dayDrugLabel(d) { return (d?.drugs || []).map(x => x.name).filter(Boolean).join(' + '); }
 function dayVaccineLabel(d) { return d?.vaccine?.name || ''; }
+// 주사로 놓는 백신(주사·근육주사·천자·점안)은 글자를 붉게 보여준다(사용자 요청 — 현장에서 사람 손이 드는 접종을 한눈에).
+// 판정 순서: ① 백신 이름이나 백신 관리의 접종방법에 주사·천자·점안이 있으면 붉게. ② 접종방법이 음수·분무로
+// 분명하면 붉게 하지 않는다. ③ 직접 입력한 백신이거나 접종방법이 「기타」면 그 일령의 중요사항 문구도 본다
+// (기존 데이터는 「GNI oil」처럼 이름만 적고 「근육주사」는 중요사항에 적어 둔 경우가 많다).
+const INJECT_VACCINE_RE = /주사|천자|점안/;
+function injectByParts(name, method, note) {
+  if (INJECT_VACCINE_RE.test(`${name || ''} ${method || ''}`)) return true;
+  if (/음수|분무/.test(method || '')) return false;
+  return INJECT_VACCINE_RE.test(note || '');
+}
+function isInjectVaccine(v, note) {
+  if (!v) return false;
+  const master = v.vaccineId ? load('vaccines').find(x => x.id === v.vaccineId) : null;
+  return injectByParts(v.name, master?.method, note);
+}
+// 인쇄용: 주사 백신이면 붉은 글자로 감싼다.
+function dayVaccinePrintHtml(d) {
+  const name = dayVaccineLabel(d);
+  if (!name) return '';
+  return isInjectVaccine(d.vaccine, d.note) ? `<span class="vacc-inject">${name}</span>` : name;
+}
+// 편집 화면의 백신 선택칸·직접입력칸: 고른 백신이 주사 백신이면 칸 글자를 붉게(판정은 injectByParts와 같다).
+function paintVaccineInputs(sel, textEl, noteEl) {
+  if (!sel) return;
+  let inject = false;
+  const note = noteEl?.value || '';
+  if (sel.value === '__custom__') inject = injectByParts(textEl?.value || '', '', note);
+  else if (sel.value) {
+    const opt = sel.options[sel.selectedIndex];
+    inject = injectByParts(opt?.dataset.name || '', opt?.dataset.method || '', note);
+  }
+  sel.classList.toggle('vacc-inject-input', inject);
+  if (textEl) textEl.classList.toggle('vacc-inject-input', inject);
+}
+function paintDayVaccine(i) {
+  paintVaccineInputs(document.getElementById(`day-vaccine-sel-${i}`), document.getElementById(`day-vaccine-text-${i}`), document.getElementById(`day-note-${i}`));
+}
+function paintDpVaccine() {
+  paintVaccineInputs(document.getElementById('dp-vaccine-sel'), document.getElementById('dp-vaccine-text'), document.getElementById('dp-note'));
+}
 
 // ─── 1일령 콕시듐 백신(에반트) → 14·21일령 콕시듐 원충검사 ───────────────────────
 // 1일령 백신이 에반트(콕시듐 백신 — 판정은 schedule.js의 isCoccidiosisVaccine)이면 14일령과 21일령에
@@ -125,6 +165,47 @@ function withCocciTest(note, on) {
   if (on) return parts.some(x => COCCI_TEST_RE.test(x)) ? src : [...parts, COCCI_TEST_TEXT].join(' / ');
   return parts.includes(COCCI_TEST_TEXT) ? parts.filter(x => x !== COCCI_TEST_TEXT).join(' / ') : src;
 }
+// ─── 산란계 표준체중 → 30·60·90·120일령 중요사항 ──────────────────────────
+// 산란계 프로그램에 품종을 고르면 그 품종 사양매뉴얼의 표준체중을 30·60·90·120일령 중요사항에 넣는다(사용자 요청).
+// 문구는 「⚖️ 표준체중 …」 한 조각으로 넣고, 품종을 바꾸면 그 조각만 바꾸며, 산란계가 아니게 되면 그 조각만 뺀다
+// (직접 적은 다른 내용은 건드리지 않는다 — 원충검사 문구와 같은 방식).
+const LAYER_WEIGHT_DAYS = [30, 60, 90, 120];
+const LAYER_WEIGHT_RE = /^⚖️\s*표준체중/;
+function layerWeightNoteText(speciesKey, breedKey, day) {
+  if (speciesKey !== 'layer' || !LAYER_WEIGHT_DAYS.includes(day)) return '';
+  const w = layerStdWeightAtDay(breedKey, day);
+  return w ? `⚖️ 표준체중 ${w.weight.toLocaleString()}g (${w.breedName} ${w.week}주령)` : '';
+}
+// text가 있으면 표준체중 조각을 그 문구로 넣거나 바꾸고, 없으면(빈 문자열) 조각을 뺀다.
+// keepExisting: 이미 표준체중 조각이 있으면 그대로 둔다(편집 화면을 열 때 — 직접 고쳐 둔 값을 덮지 않게).
+function withLayerWeight(note, text, keepExisting) {
+  const parts = String(note || '').split(' / ').map(x => x.trim()).filter(Boolean);
+  const has = parts.some(x => LAYER_WEIGHT_RE.test(x));
+  if (keepExisting && has) return String(note || '');
+  const rest = parts.filter(x => !LAYER_WEIGHT_RE.test(x));
+  return (text ? [...rest, text] : rest).join(' / ');
+}
+// 편집 화면(투약 프로그램 등록·편집) 지금 값 기준의 표준체중 문구.
+function programFormLayerWeightText(day) {
+  return layerWeightNoteText(speciesKeyOf(document.getElementById('p-species')?.value), document.getElementById('p-breed')?.value || '', day);
+}
+// 편집 화면의 30·60·90·120일령 줄에 표준체중 문구를 맞춘다. addOnly: 표를 처음 그릴 때(편집·복제로 열기,
+// 사육 기간을 늘릴 때)는 빠진 것만 채운다. 품종·축종을 바꿀 때(addOnly=false)는 바꾸거나 빼고,
+// 빼고 나서 아무 내용도 없게 된 줄은 줄째 뺀다.
+function syncLayerWeightNotes(addOnly) {
+  const n = parseInt(document.getElementById('p-duration')?.value) || 30;
+  LAYER_WEIGHT_DAYS.forEach(day => {
+    const text = day <= n ? programFormLayerWeightText(day) : '';
+    if (text && !document.getElementById(`day-row-${day}`)) ensureProgramDayRow(day);
+    const noteEl = document.getElementById(`day-note-${day}`);
+    if (!noteEl) return;
+    if (addOnly && !text) return;
+    const next = withLayerWeight(noteEl.value, text, addOnly);
+    if (next !== noteEl.value) noteEl.value = next;
+    if (!text && !programDayRowHasInput(day)) { document.getElementById(`day-row-${day}`)?.remove(); updateProgramDayRowsEmpty(); }
+  });
+}
+
 // 저장된 프로그램의 일령 배열에 적용한다(일령 계획 변경 모달에서 1일령을 바꿀 때). 기간 밖 일령은 넣지 않고,
 // 빼고 나서 약품·백신·비고가 모두 빈 일령은 항목째 뺀다(saveProgram()과 같은 규칙).
 function applyCocciTestToDays(days, duration, on) {
@@ -147,7 +228,7 @@ function dayDrugPillsHtml(d) {
   return (d?.drugs || []).length ? d.drugs.map(x => `<span class="drug-pill">${x.name}</span>`).join(' ') : '<span style="color:var(--text-muted)">-</span>';
 }
 function dayVaccinePillHtml(d) {
-  return d?.vaccine ? `<span class="vaccine-pill">💉 ${d.vaccine.name}</span>` : '<span style="color:var(--text-muted)">-</span>';
+  return d?.vaccine ? `<span class="vaccine-pill${isInjectVaccine(d.vaccine, d.note) ? ' inject' : ''}">💉 ${d.vaccine.name}</span>` : '<span style="color:var(--text-muted)">-</span>';
 }
 // 입추일 기준 일령 N일차의 실제 날짜 (day=1이 입추일). UTC로만 계산해 로컬 타임존에 따른
 // 하루 밀림 없이 안전하게 문자열 그대로 더한다.
@@ -191,7 +272,7 @@ function refDayCellHtml(d) {
   const drugs = dayDrugLabel(d);
   if (drugs) parts.push(`<span style="color:var(--accent);font-weight:600">${drugs}</span>`);
   const vac = dayVaccineLabel(d);
-  if (vac) parts.push(`<span style="color:var(--green);font-weight:600">💉 ${vac}</span>`);
+  if (vac) parts.push(`<span style="color:${isInjectVaccine(d.vaccine, d.note) ? 'var(--red)' : 'var(--green)'};font-weight:600">💉 ${vac}</span>`);
   if (d.note) parts.push(`<span style="color:var(--text-secondary)">${d.note}</span>`);
   return parts.length ? parts.join('<br>') : '<span style="color:var(--text-muted)">-</span>';
 }
@@ -303,7 +384,8 @@ function getVaccineOptions(selectedId, allowed) {
     opts += `<optgroup label="${s}">`;
     bySpecies[s].forEach(v => {
       const sel = v.id === selectedId ? ' selected' : '';
-      opts += `<option value="${v.id}" data-name="${v.name}" data-method="${v.method||''}" data-dilution="${v.dilution||''}"${sel}>${v.name}</option>`;
+      const inj = INJECT_VACCINE_RE.test(`${v.name} ${v.method || ''}`);  // 선택지는 이름·접종방법만으로 표시
+      opts += `<option value="${v.id}" data-name="${v.name}" data-method="${v.method||''}" data-dilution="${v.dilution||''}"${inj ? ' class="opt-inject"' : ''}${sel}>${v.name}${inj && v.method ? ` (${v.method})` : ''}</option>`;
     });
     opts += `</optgroup>`;
   });
@@ -322,6 +404,7 @@ function onProgramFarmChange() {
     const cur = sel.value;
     sel.innerHTML = getVaccineOptions(cur, allowed);
     sel.value = cur;
+    paintDayVaccine(i);
   }
   applyProgramBreedDefault();
   applyProgramAutoName();
@@ -478,6 +561,7 @@ function onVaccineSelectChange(dayNum) {
   customWrap.style.display = isCustom ? '' : 'none';
   if (isCustom) document.getElementById(`day-vaccine-text-${dayNum}`)?.focus();
   updateDayNote(dayNum);
+  paintDayVaccine(dayNum);
   if (dayNum === 1) syncCocciTestNotes(false);
 }
 
@@ -530,7 +614,11 @@ function updateDayNote(dayNum) {
   }
   // 14·21일령은 약품을 바꿔 비고를 다시 짜도 원충검사 문구가 남아야 한다.
   if (COCCI_TEST_DAYS.includes(dayNum) && programDay1IsCocciVaccine()) notes.push(COCCI_TEST_TEXT);
+  // 30·60·90·120일령: 산란계 표준체중 문구도 남긴다.
+  const wText = programFormLayerWeightText(dayNum);
+  if (wText) notes.push(wText);
   noteEl.value = notes.join(' / ');
+  paintDayVaccine(dayNum);
 }
 
 // 약품 슬롯 추가/삭제
@@ -629,16 +717,17 @@ function buildProgramDayRow(i, ex) {
         ${getVaccineOptions(isCustomV ? '__custom__' : (exVaccine?.vaccineId || ''), allowedVac)}
       </select>
       <div id="day-vaccine-custom-${i}" style="display:${isCustomV?'':'none'};margin-top:3px">
-        <input type="text" id="day-vaccine-text-${i}" value="${isCustomV?(exVaccine.name||''):''}" placeholder="직접 입력"${i === 1 ? ' oninput="syncCocciTestNotes(false)"' : ''}
+        <input type="text" id="day-vaccine-text-${i}" value="${isCustomV?(exVaccine.name||''):''}" placeholder="직접 입력" oninput="paintDayVaccine(${i})${i === 1 ? ';syncCocciTestNotes(false)' : ''}"
           style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit">
       </div>
     </td>
     <td class="prog-env-col" id="day-env-${i}" style="display:none;background:var(--bg);border:1px solid var(--border);padding:6px 8px;vertical-align:top;font-size:11px;line-height:1.5"></td>
     <td style="border:1px solid var(--border);padding:6px 8px;vertical-align:top">
       <textarea id="day-note-${i}" rows="2" placeholder="약품 선택시 자동입력. 직접 수정 가능"
-        oninput="this.dataset.manualEdit='1'"
+        oninput="this.dataset.manualEdit='1';paintDayVaccine(${i})"
         style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit;resize:vertical;min-height:48px">${exNote}</textarea>
     </td>`;
+  paintVaccineInputs(tr.querySelector(`#day-vaccine-sel-${i}`), tr.querySelector(`#day-vaccine-text-${i}`), tr.querySelector(`#day-note-${i}`));
   return tr;
 }
 
@@ -670,6 +759,8 @@ function generateDayRows(existingDays) {
   updateProgramEnvColumn();
   // 1일령이 에반트인 프로그램을 편집·복제로 열면 14·21일령 검사 문구가 빠져 있던 것도 채운다(이 기능 전에 만든 프로그램).
   syncCocciTestNotes(true);
+  // 산란계+품종이면 30·60·90·120일령 표준체중 문구(빠진 것만).
+  syncLayerWeightNotes(true);
 }
 
 // 일령 줄을 일령 순서 자리에 넣는다(이미 있으면 그 줄을 돌려준다).
@@ -730,6 +821,8 @@ function onProgramDurationChange() {
   }
   over.forEach(d => document.getElementById(`day-row-${d}`)?.remove());
   updateProgramDayRowsEmpty();
+  // 사육 기간을 늘렸으면 새로 들어온 표준체중 일령(60·90·120 등)을 채운다.
+  syncLayerWeightNotes(true);
 }
 
 // ─── 축종/품종 → 일령별 목표 온·습도 ───────────────────────────────────────
@@ -767,6 +860,7 @@ function populateProgramBreedSelect(species, selectedBreed) {
 function onProgramSpeciesChange() {
   populateProgramBreedSelect(document.getElementById('p-species').value, '');
   updateProgramEnvColumn();
+  syncLayerWeightNotes(false);
 }
 
 function onProgramBreedChange() {
@@ -777,6 +871,7 @@ function onProgramBreedChange() {
   hint.textContent = breed ? `출처: ${breed.source}` : '';
   hint.style.display = breed ? '' : 'none';
   updateProgramEnvColumn();
+  syncLayerWeightNotes(false);
 }
 
 // 온·습도 칸은 품종이 선택됐을 때만 보이게 하고, 각 일령 행에 해당 구간 값을 채운다.
@@ -1075,6 +1170,7 @@ function onDpVaccineChange() {
   custom.style.display = isCustom ? '' : 'none';
   if (isCustom) document.getElementById('dp-vaccine-text')?.focus();
   updateDpNote();
+  paintDpVaccine();
 }
 
 // 프로그램 편집 모달의 updateDayNote()와 같은 규칙으로 중요사항을 자동 조합한다.
@@ -1101,7 +1197,14 @@ function updateDpNote() {
     const prog = load('programs').find(p => p.id === programId);
     if (isCoccidiosisVaccine((prog?.days || []).find(x => x.day === 1)?.vaccine)) notes.push(COCCI_TEST_TEXT);
   }
+  // 30·60·90·120일령: 산란계 프로그램이면 표준체중 문구를 함께 둔다(편집 모달과 같은 규칙).
+  if (LAYER_WEIGHT_DAYS.includes(day)) {
+    const prog = load('programs').find(p => p.id === programId);
+    const wText = prog && day <= (prog.duration || 0) ? layerWeightNoteText(speciesKeyOf(prog.species), prog.breed || '', day) : '';
+    if (wText) notes.push(wText);
+  }
   noteEl.value = notes.join(' / ');
+  paintDpVaccine();
 }
 
 // 어느 입추일을 기준으로 날짜를 보여줄지는 부르는 화면이 정해서 넘긴다.
@@ -1151,6 +1254,7 @@ function openDayPlanModal(programId, day, placementDate) {
   noteEl.value = d?.note || '';
   if (noteEl.value) noteEl.dataset.manualEdit = '1';
   else delete noteEl.dataset.manualEdit;
+  paintDpVaccine();
 
   openModal('modal-day-plan');
 }

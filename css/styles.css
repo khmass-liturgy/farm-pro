@@ -238,7 +238,7 @@ table tr:hover td { background: var(--bg); }
 .tbl-wrap table tbody tr:hover td,
 .schedule-table tbody tr:hover td,
 .drug-result-table tbody tr:hover td { background: var(--row-hover); }
-/* 줄을 눌러 바로 편집하는 목록(출하전검사·이동승인서·산란성계 출하대장·입력대장·처방전; 줄에 class="row-click").
+/* 줄을 눌러 바로 편집하는 목록(출하전검사·이동승인서·산란성계 출하대장·입력대장·처방전·약품 등록; 줄에 class="row-click").
    마우스를 올린 줄의 색은 바로 위 :hover 규칙이 이미 주므로 여기서는 손가락 커서만 더한다. */
 .tbl-wrap table tbody tr.row-click { cursor: pointer; }
 
@@ -384,6 +384,10 @@ table tr:hover td { background: var(--bg); }
   padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; margin: 1px;
   white-space: nowrap;
 }
+/* 주사로 놓는 백신(주사·근육주사·천자·점안): 붉은 글자 — js/programs.js isInjectVaccine() */
+.vaccine-pill.inject { color: var(--red); background: var(--red-bg); font-weight: 700; }
+.vacc-inject-input { color: var(--red) !important; font-weight: 700; }
+option.opt-inject { color: #c62828; font-weight: 700; }
 
 /* 축산산지시세 카드 (대시보드) */
 .livestock-price-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
@@ -613,7 +617,8 @@ body { display: block !important; height: auto !important; overflow: visible !im
    내용이 많으면 두 장으로 나뉘므로 표 한 줄·아래 상자는 장 사이에서 잘리지 않게 한다. */
 .prog-print .print-header h1 { font-size: 18pt; }
 .prog-print .print-header .ph-meta { font-size: 11pt; flex-wrap: wrap; gap: 4pt 18pt; }
-.prog-print .print-info-grid { grid-template-columns: 2.4fr 1fr 1.1fr 0.8fr 1.2fr; }
+.prog-print .print-info-grid { grid-template-columns: 2.6fr 1fr 1.6fr 1.3fr; }
+.prog-print .vacc-inject { color: #c62828 !important; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .prog-print .print-info-cell { padding: 4pt 6pt; }
 .prog-print .print-info-cell .lbl { font-size: 9pt; }
 .prog-print .print-info-cell .val { font-size: 11pt; }

@@ -65,6 +65,31 @@ function interpolateRow(rows, week){
   return out;
 }
 
+// 산란계 품종 매뉴얼의 표준체중(g)을 일령으로 찾는다. 매뉴얼은 주령 끝 기준 값이라 일령 ÷ 7을 주령으로 보고
+// 앞뒤 주령 값을 선형보간한다(예: 30일령 = 4.3주령). 육성표(rearing)와 산란표(production)를 이어 붙여 보간해서
+// 17→18주령처럼 두 표가 갈리는 곳에서도 값이 끊기지 않는다. 품종 데이터가 없거나 체중이 비어 있으면 null.
+function layerStdWeightAtDay(breedKey, day) {
+  const breed = CONSULT_BREEDS.layer.breeds[breedKey];
+  if (!breed || !(day > 0)) return null;
+  const series = [
+    ...breed.data.rearing.map(r => [r[0], r[1]]),
+    ...breed.data.production.map(r => [r[0], r[2]]),
+  ].filter(r => r[1] != null).sort((a, b) => a[0] - b[0]);
+  if (!series.length) return null;
+  const week = day / 7;
+  let lo = null, hi = null;
+  for (const r of series) {
+    if (r[0] <= week) lo = r;
+    if (r[0] >= week && !hi) hi = r;
+  }
+  let weight;
+  if (!lo) weight = hi[1];
+  else if (!hi) weight = lo[1];
+  else if (hi[0] === lo[0]) weight = lo[1];
+  else weight = lo[1] + (hi[1] - lo[1]) * (week - lo[0]) / (hi[0] - lo[0]);
+  return { weight: Math.round(weight), week: Math.round(week * 10) / 10, breedName: breed.name };
+}
+
 // ── 축종/품종 메타 ───────────────────────────────────────────────────────────
 const CONSULT_BREEDS = {
   broiler: {
