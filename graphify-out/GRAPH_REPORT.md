@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-28)
 
 ## Corpus Check
-- 48 files · ~151,074 words
+- 48 files · ~151,390 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1186 nodes · 2369 edges · 59 communities (54 shown, 5 thin omitted)
+- 1187 nodes · 2370 edges · 59 communities (54 shown, 5 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 33 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b8484506`
+- Built from commit: `d62095c3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -77,10 +77,10 @@
 2. `renderDrugStatements()` - 21 edges
 3. `sms-relay — 알리고 고정 IP 중계 서버` - 19 edges
 4. `vetEntriesForYm()` - 16 edges
-5. `renderPrograms()` - 15 edges
-6. `vetDefaultYm()` - 15 edges
-7. `openDrugStatementModal()` - 15 edges
-8. `saveDrugStatement()` - 15 edges
+5. `vetDefaultYm()` - 15 edges
+6. `openDrugStatementModal()` - 15 edges
+7. `saveDrugStatement()` - 15 edges
+8. `renderPrograms()` - 15 edges
 9. `kakaoSendFarms()` - 12 edges
 10. `kakaoSendPrintPages()` - 12 edges
 
@@ -200,7 +200,7 @@ Cohesion: 0.17
 Nodes (16): handleKakaoImg(), handlePage(), http, PAGES_ALLOWED, pagesCache, sendJson(), server, byteLength() (+8 more)
 
 ### Community 26 - "schedule.js"
-Cohesion: 0.38
+Cohesion: 0.33
 Nodes (9): computeEvantTargets(), isCoccidiosisVaccine(), jumpToEvantSchedule(), jumpToFarmSchedule(), loadScheduleForFarm(), populateScheduleSelects(), renderEvantCard(), renderScheduleAlerts() (+1 more)
 
 ### Community 27 - "googleDrive.js"
@@ -313,12 +313,14 @@ Nodes (3): buildProgramPrintHtml(), fitPrintHtmlToPages(), printProgram()
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 274 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 275 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
+- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `print.js`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
@@ -331,5 +333,3 @@ _Questions this graph is uniquely positioned to answer:_
   _Cohesion score 0.083710407239819 - nodes in this community are weakly interconnected._
 - **Should `movePermitBulk.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09390243902439024 - nodes in this community are weakly interconnected._
-- **Should `vetReport.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06906906906906907 - nodes in this community are weakly interconnected._

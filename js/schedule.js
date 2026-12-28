@@ -142,27 +142,52 @@ function renderScheduleView() {
   // 실적(투약/미투약) 칸은 쓰지 않아 뺐다 — 계획(약품·백신·온습도·중요사항)만 보여준다.
   const envCls = showEnv ? ' with-env' : '';
 
+  // 계획(약품·백신·중요사항)이 있는 일령만 줄로 보여준다(사용자 요청 — 예전에는 1일령부터 끝까지 전부 그려
+  // 빈 줄이 대부분이었다). 오늘이 계획 없는 일령이면 어디쯤인지 알 수 있게 「오늘」 표시 줄 하나만 끼워 넣는다.
+  // 계획이 없는 일령에 새로 넣을 때는 표 위 「일령 계획 추가」로 그 일령의 계획 변경 창을 연다.
+  const planned = (prog.days || [])
+    .filter(d => d.day >= 1 && d.day <= prog.duration && ((d.drugs && d.drugs.length) || d.vaccine || d.note))
+    .sort((a, b) => a.day - b.day);
+  const showDays = planned.map(d => d.day);
+  const todayInRange = dayAge != null && dayAge >= 1 && dayAge <= prog.duration;
+  if (todayInRange && !showDays.includes(dayAge)) showDays.push(dayAge);
+  showDays.sort((a, b) => a - b);
+
   let rows = '';
-  for (let i = 1; i <= prog.duration; i++) {
-    const d = prog.days.find(x => x.day === i);
-    const hasData = d && ((d.drugs && d.drugs.length) || d.vaccine || d.note);
+  for (const i of showDays) {
+    const d = planned.find(x => x.day === i) || null;
     const isToday = dayAge != null && i === dayAge;
     const isUpcoming = dayAge != null && i > dayAge && i <= dayAge + DUE_SOON_HORIZON_DAYS;
     const rowClass = isToday ? 'today' : (isUpcoming ? 'upcoming' : '');
+    if (!d) {
+      // 계획 없는 오늘: 한 줄짜리 표시만(눌러서 오늘 계획을 넣을 수 있게 버튼은 둔다).
+      rows += `<div class="program-day-row${envCls} today sched-today-empty">
+        <div class="program-cell num">${i}일 (오늘)<div style="font-size:10px;color:var(--text-secondary);font-weight:400">${programDayDateShort(refPlacementDate, i)}</div></div>
+        <div class="program-cell" style="grid-column:2 / -2;color:var(--text-secondary);font-size:12px;align-self:center">오늘은 계획된 투약·백신이 없습니다.</div>
+        <div class="program-cell" style="text-align:center">
+          <button class="btn btn-outline btn-sm" onclick="openDayPlanModal('${prog.id}',${i},'${refPlacementDate || ''}')" title="${i}일령에 계획을 넣습니다">추가</button>
+        </div>
+      </div>`;
+      continue;
+    }
     const env = showEnv ? programEnvFor(prog, i) : null;
-    rows += `<div class="program-day-row${envCls} ${rowClass}" style="${rowClass ? '' : 'background:' + (hasData ? 'var(--bg-card)' : 'var(--bg)')}">
+    rows += `<div class="program-day-row${envCls} ${rowClass}" style="${rowClass ? '' : 'background:var(--bg-card)'}">
       <div class="program-cell num">${i}일${isToday ? ' (오늘)' : ''}<div style="font-size:10px;color:var(--text-secondary);font-weight:400">${programDayDateShort(refPlacementDate, i)}</div></div>
-      <div class="program-cell">${(d && d.drugs && d.drugs.length) ? dayDrugPillsHtml(d) : ''}</div>
-      <div class="program-cell">${(d && d.vaccine) ? dayVaccinePillHtml(d) : ''}</div>
+      <div class="program-cell">${(d.drugs && d.drugs.length) ? dayDrugPillsHtml(d) : ''}</div>
+      <div class="program-cell">${d.vaccine ? dayVaccinePillHtml(d) : ''}</div>
       ${showEnv ? `<div class="program-cell" style="text-align:center;font-size:11px;line-height:1.4;white-space:nowrap">
         <span style="color:var(--accent);font-weight:700">${env ? env.tRange : '-'}</span><br>
         <span style="color:var(--text-secondary)">${env ? env.rhRange : '-'}</span>
       </div>` : ''}
-      <div class="program-cell" style="color:var(--text-secondary);font-size:11px">${d?.note||''}</div>
+      <div class="program-cell" style="color:var(--text-secondary);font-size:11px">${d.note || ''}</div>
       <div class="program-cell" style="text-align:center">
         <button class="btn btn-outline btn-sm" onclick="openDayPlanModal('${prog.id}',${i},'${refPlacementDate || ''}')" title="${i}일령의 투약 프로그램 계획을 고칩니다">변경</button>
       </div>
     </div>`;
+  }
+  if (!planned.length) {
+    rows += `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:12px;line-height:1.7">
+      이 프로그램에는 아직 계획된 일령이 없습니다.<br>위의 <strong>일령</strong> 칸에 숫자를 넣고 <strong>＋ 일령 계획 추가</strong>를 누르거나, 「투약 프로그램」 편집에서 일령을 추가하세요.</div>`;
   }
 
   document.getElementById('schedule-view').innerHTML = `
@@ -171,9 +196,17 @@ function renderScheduleView() {
         <div>
           <div class="card-title">${prog.name}</div>
           <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">
-            🏘️ ${prog.farmName}${farm?' · '+farm.address:''} &nbsp;|&nbsp; 총 ${prog.duration}일령 프로그램
+            🏘️ ${prog.farmName}${farm?' · '+farm.address:''} &nbsp;|&nbsp; 총 ${prog.duration}일령 프로그램 · ${planned.length ? `계획 있는 일령 ${planned.length}개만 표시` : '아직 계획된 일령 없음'}${dayAge != null ? ` · 오늘 ${dayAge}일령` : ''}
           </div>
         </div>
+      </div>
+      <div class="sched-add-day-bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px">
+        <label for="sched-add-day" style="font-size:12px;font-weight:600">일령</label>
+        <input id="sched-add-day" type="number" min="1" max="${prog.duration}" inputmode="numeric" placeholder="예) 10"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();scheduleAddDayPlan('${prog.id}','${refPlacementDate || ''}');}"
+          style="width:90px;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:13px;font-family:inherit;background:var(--bg-card)">
+        <button class="btn btn-primary btn-sm" onclick="scheduleAddDayPlan('${prog.id}','${refPlacementDate || ''}')">＋ 일령 계획 추가</button>
+        <span class="text-muted" style="font-size:11px">표에 없는 일령에 투약·백신을 넣을 때 씁니다</span>
       </div>
       ${prog.focus ? `<div style="padding:8px 12px;background:var(--amber-bg);border-radius:6px;font-size:12px;color:var(--amber);margin-bottom:14px">⚠️ <strong>중점 관리사항:</strong> ${prog.focus}</div>` : ''}
       <div style="border:1px solid var(--border);border-radius:8px;overflow-x:auto">
@@ -191,4 +224,20 @@ function renderScheduleView() {
         <strong>투약 관리 포인트:</strong><br>${prog.notes}</div>` : ''}
       ${buildFeedSection(prog)}
     </div>`;
+}
+
+// 투약 일정 표 위 「일령 계획 추가」: 표에 없는(계획이 없는) 일령의 계획 변경 창을 연다.
+// 이미 계획이 있는 일령을 적으면 그 일령의 계획 변경 창이 열린다(같은 창).
+function scheduleAddDayPlan(programId, placementDate) {
+  const prog = load('programs').find(p => p.id === programId);
+  if (!prog) return;
+  const input = document.getElementById('sched-add-day');
+  const day = parseInt(input?.value, 10);
+  if (!Number.isFinite(day) || day < 1 || day > prog.duration) {
+    alert(`일령을 1~${prog.duration} 사이 숫자로 넣어주세요. (이 프로그램의 사육 기간은 ${prog.duration}일령입니다)`);
+    input?.focus();
+    return;
+  }
+  input.value = '';
+  openDayPlanModal(programId, day, placementDate);
 }
