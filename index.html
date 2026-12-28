@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261224b">
+<link rel="stylesheet" href="css/styles.css?v=20261228a">
 </head>
 <body>
 
@@ -1545,7 +1545,7 @@
       </div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>사육 기간 (일령) <span class="text-muted">(산란계 등 장기 프로그램은 500까지)</span></label><input id="p-duration" type="number" value="30" min="1" max="500" onchange="generateDayRows()"></div>
+      <div class="form-group"><label>사육 기간 (일령) <span class="text-muted">(산란계 등 장기 프로그램은 500까지)</span></label><input id="p-duration" type="number" value="30" min="1" max="500" onchange="onProgramDurationChange()"></div>
       <div class="form-group"><label>입추일 <span class="text-muted">(선택, 입력하면 일령별 날짜가 자동 계산됨)</span></label><input id="p-placement-date" type="date" min="1900-01-01" max="2999-12-31" onchange="updateProgramDayDates(); applyProgramAutoName();"></div>
     </div>
     <div class="form-row">
@@ -1572,7 +1572,15 @@
     </div>
     <div class="form-group"><label>중점 관리사항</label><input id="p-focus" placeholder="예) 콕시듐증, 괴사성장염 예방"></div>
     <hr class="divider">
-    <div style="font-size:13px; font-weight:700; margin-bottom:10px; color:var(--text-primary);">일령별 투약 계획</div>
+    <div style="font-size:13px; font-weight:700; margin-bottom:6px; color:var(--text-primary);">일령별 투약 계획 <span style="font-weight:400; font-size:12px; color:var(--text-muted);">(필요한 일령만 추가해서 넣습니다)</span></div>
+    <!-- 일령 추가: 필요한 일령만 줄로 만든다(js/programs.js addProgramDayFromInput). 쉼표로 여러 개도 된다. -->
+    <div class="prog-add-day-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:8px;">
+      <label for="p-add-day" style="font-size:12px; font-weight:600;">일령</label>
+      <input id="p-add-day" type="text" inputmode="numeric" placeholder="예) 7  또는  1, 7, 14" style="width:170px; border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:13px; font-family:inherit; background:var(--bg-card);"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();addProgramDayFromInput();}">
+      <button type="button" class="btn btn-primary btn-sm" onclick="addProgramDayFromInput()">＋ 일령 추가</button>
+      <span class="text-muted" style="font-size:11px;">줄 왼쪽 × 로 그 일령을 뺄 수 있습니다</span>
+    </div>
     <div style="overflow-x:auto;">
       <table style="width:100%; font-size:12px; border-collapse:collapse; table-layout:fixed;">
         <colgroup>
@@ -2396,7 +2404,7 @@
 <script src="js/masterdata.js?v=20261223a"></script>
 <script src="js/rxProducts.js?v=20261223a"></script>
 <script src="js/drugSearch.js?v=20261117a"></script>
-<script src="js/programs.js?v=20261223b"></script>
+<script src="js/programs.js?v=20261228a"></script>
 <script src="js/batches.js?v=20261224a"></script>
 <script src="js/medicationLog.js?v=20261224a"></script>
 <script src="js/prescriptions.js?v=20261223a"></script>
@@ -2414,7 +2422,7 @@
 <script src="js/schedule.js?v=20261110b"></script>
 <script src="js/dashboard.js?v=20261223a"></script>
 <script src="js/reports.js?v=20261015a"></script>
-<script src="js/print.js?v=20261111b"></script>
+<script src="js/print.js?v=20261228a"></script>
 <script src="js/backup.js?v=20261211a"></script>
 <script src="js/weather.js?v=20261224a"></script>
 <script src="js/app.js?v=20261224a"></script>

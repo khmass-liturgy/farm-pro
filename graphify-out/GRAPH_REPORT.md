@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-24)
+# Graph Report - farm-pro  (2026-12-28)
 
 ## Corpus Check
-- 48 files · ~150,067 words
+- 48 files · ~151,074 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1177 nodes · 2346 edges · 53 communities (48 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
+- 1186 nodes · 2369 edges · 59 communities (54 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 33 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `af2b162b`
+- Built from commit: `b8484506`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -65,6 +65,12 @@
 - paddleOcr.js
 - sms-relay — 알리고 고정 IP 중계 서버
 - weather.js
+- generateDayRows
+- renderPrograms
+- buildProgramDayRow
+- programBatchHouseLabel
+- openProgramModal
+- print.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `dstRunOcr()` - 22 edges
@@ -87,11 +93,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (53 total, 5 thin omitted)
+## Communities (59 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
-Cohesion: 0.05
-Nodes (78): buildProgramPrintHtml(), fitPrintHtmlToOnePage(), printProgram(), addDpDrugSlot(), addDrugSlot(), addFeedSlot(), allowedVaccineSpecies(), applyCocciTestToDays() (+70 more)
+Cohesion: 0.11
+Nodes (23): addFeedSlot(), applyCocciTestToDays(), applyProgramAutoName(), COCCI_TEST_DAYS, collectDpDrugs(), dayDrugLabel(), dayVaccineLabel(), editingDayPlan (+15 more)
 
 ### Community 1 - "drugSearch.js"
 Cohesion: 0.07
@@ -281,6 +287,30 @@ Nodes (19): 10. Supabase 시크릿 갱신, 11. 최종 테스트, 1. VM 생성, 2
 Cohesion: 0.12
 Nodes (39): ANOM_MD_START, anomCompute(), anomDoy(), anomLoadClimatology(), anomLoadEnsemble(), anomMean(), anomPct(), anomRunBg() (+31 more)
 
+### Community 53 - "generateDayRows"
+Cohesion: 0.15
+Nodes (17): addProgramDayFromInput(), dayPlanHasContent(), ensureProgramDayRow(), generateDayRows(), onDrugSelectChange(), onProgramBreedChange(), onProgramDurationChange(), onVaccineSelectChange() (+9 more)
+
+### Community 54 - "renderPrograms"
+Cohesion: 0.18
+Nodes (17): buildFeedSection(), dayDrugPillsHtml(), dayVaccinePillHtml(), deleteProgram(), filteredPrograms(), kakaoSendSelectedPrograms(), programAgeInfo(), programBreedName() (+9 more)
+
+### Community 55 - "buildProgramDayRow"
+Cohesion: 0.21
+Nodes (14): addDpDrugSlot(), addDrugSlot(), allowedVaccineSpecies(), applyProgramBreedDefault(), buildProgramDayRow(), currentProgramFarmType(), dpDrugSlotHtml(), getDrugOptions() (+6 more)
+
+### Community 56 - "programBatchHouseLabel"
+Cohesion: 0.38
+Nodes (7): collectFeedSlots(), existingProgramBatch(), populateFarmFilter(), programBatchHouseLabel(), saveProgram(), syncProgramBatch(), updateProgramBatchHint()
+
+### Community 57 - "openProgramModal"
+Cohesion: 0.33
+Nodes (6): duplicateProgram(), farmBreedDefault(), onProgramSpeciesChange(), openProgramModal(), populateFarmSelect(), populateProgramBreedSelect()
+
+### Community 58 - "print.js"
+Cohesion: 0.83
+Nodes (3): buildProgramPrintHtml(), fitPrintHtmlToPages(), printProgram()
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 274 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
@@ -292,7 +322,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.05201292976785189 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.10541310541310542 - nodes in this community are weakly interconnected._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**

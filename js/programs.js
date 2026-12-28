@@ -242,6 +242,7 @@ function openProgramModal(id, source) {
   document.getElementById('p-notes').value = prog?.notes || '';
   document.getElementById('p-feed-memo').value = prog?.feedMemo || '';
   generateDayRows(prog?.days);
+  document.getElementById('p-add-day').value = '';
   initFeedSlots(prog?.feedItems || []);
   openModal('modal-program');
   if (isDup) document.getElementById('p-placement-date').focus();
@@ -492,7 +493,10 @@ function programDay1IsCocciVaccine() {
 function syncCocciTestNotes(addOnly) {
   const on = programDay1IsCocciVaccine();
   if (addOnly && !on) return;
+  const maxDay = parseInt(document.getElementById('p-duration')?.value) || 30;
   COCCI_TEST_DAYS.forEach(day => {
+    // 일령 줄은 필요한 것만 있으므로, 에반트면 검사 일령 줄이 없을 때 만들어 넣는다.
+    if (on && day <= maxDay && !document.getElementById(`day-row-${day}`)) ensureProgramDayRow(day);
     const noteEl = document.getElementById(`day-note-${day}`);
     if (!noteEl) return;
     const next = withCocciTest(noteEl.value, on);
@@ -560,77 +564,172 @@ function removeDrugSlot(dayNum, slotIdx) {
   updateDayNote(dayNum);
 }
 
+// ─── 일령별 계획 표 ─────────────────────────────────────────────────────
+// 예전에는 1일령부터 사육기간 끝까지 모든 줄을 그려서(육계 30~40줄, 산란계는 수백 줄) 편집이 길고 무거웠다.
+// 지금은 계획이 있는 일령만 줄로 보여주고, 표 위의 「일령 추가」로 필요한 일령만 넣는다(사용자 요청).
+// 줄 id(day-row-N)와 칸 id(day-drug-sel-N-… 등)는 그대로라 저장·자동입력·검색은 예전 코드가 그대로 쓴다 —
+// 없는 일령은 칸이 없으니 저장할 때 자연히 빠진다.
+function dayPlanHasContent(d) {
+  return !!(d && ((d.drugs && d.drugs.length) || d.vaccine || (d.note && d.note.trim())));
+}
+
+// 일령 한 줄(<tr>)을 만든다. ex: 그 일령에 저장돼 있던 계획(없으면 빈 줄).
+function buildProgramDayRow(i, ex) {
+  const allowedVac = allowedVaccineSpecies(currentProgramFarmType());
+  const exDrugs = ex?.drugs || [];
+  const exVaccine = ex?.vaccine || null;
+  const exNote = ex?.note || '';
+
+  let slotsHtml = '';
+  const initialCount = exDrugs.length || 1;
+  for (let s = 0; s < initialCount; s++) {
+    const dEntry = exDrugs[s] || null;
+    const isCustom = !!(dEntry && !dEntry.drugId);
+    // 직접입력 칸은 select 아래에 전체폭으로 놓는다. select와 나란히 두면 좁은
+    // 약품 열에서 반칸씩 나눠 가져 글자를 못 넣는다(백신·사료·계사동과 같은 구조).
+    slotsHtml += `
+      <div id="drug-slot-${i}-${s}" style="${s>0?'margin-top:3px':''}">
+        <div style="display:flex;align-items:center;gap:4px">
+          <select id="day-drug-sel-${i}-${s}" onchange="onDrugSelectChange(${i},${s})"
+            style="flex:1;min-width:0;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit;background:var(--bg-card)">
+            ${getDrugOptions(isCustom ? '__custom__' : (dEntry?.drugId || ''))}
+          </select>
+          ${s>0?`<button onclick="removeDrugSlot(${i},${s})" title="삭제"
+            style="flex:none;background:var(--red-bg);color:var(--red);border:none;border-radius:4px;padding:2px 6px;cursor:pointer;font-size:13px;line-height:1">×</button>`:''}
+        </div>
+        <div id="day-drug-custom-${i}-${s}" style="display:${isCustom?'':'none'};margin-top:3px">
+          <input type="text" id="day-drug-text-${i}-${s}" value="${isCustom?(dEntry.name||''):''}" placeholder="약품명 직접 입력"
+            style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit">
+        </div>
+      </div>`;
+  }
+
+  const isCustomV = !!(exVaccine && !exVaccine.vaccineId);
+  const placementDate = document.getElementById('p-placement-date').value;
+
+  const tr = document.createElement('tr');
+  tr.id = `day-row-${i}`;
+  tr.dataset.day = i;
+  tr.innerHTML = `
+    <td style="text-align:center;font-weight:700;color:var(--accent);background:var(--bg);border:1px solid var(--border);vertical-align:top;padding-top:10px">${i}
+      <div><button type="button" onclick="removeProgramDayRow(${i})" title="${i}일령 줄 빼기"
+        style="margin-top:6px;background:var(--red-bg);color:var(--red);border:none;border-radius:4px;padding:1px 6px;cursor:pointer;font-size:12px;line-height:1.2;font-family:inherit">×</button></div></td>
+    <td id="day-date-${i}" style="text-align:center;color:var(--text-secondary);font-size:11px;background:var(--bg);border:1px solid var(--border);vertical-align:top;padding-top:10px">${programDayDateShort(placementDate, i)}</td>
+    <td class="prog-ref-col" id="day-ref-${i}" style="display:${progRefDays?'':'none'};background:var(--bg);border:1px solid var(--border);padding:6px 8px;vertical-align:top;font-size:11px;line-height:1.5">${progRefDays ? refDayCellHtml(progRefDays.find(d => d.day === i)) : ''}</td>
+    <td style="border:1px solid var(--border);padding:6px 8px;vertical-align:top">
+      <div id="day-drug-slots-${i}" data-slots="${initialCount}">${slotsHtml}</div>
+      <button onclick="addDrugSlot(${i})"
+        style="margin-top:4px;background:var(--accent-light);color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;font-family:inherit">
+        + 약품추가
+      </button>
+    </td>
+    <td style="border:1px solid var(--border);padding:6px 8px;vertical-align:top">
+      <select id="day-vaccine-sel-${i}" onchange="onVaccineSelectChange(${i})"
+        style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit;background:var(--bg-card)">
+        ${getVaccineOptions(isCustomV ? '__custom__' : (exVaccine?.vaccineId || ''), allowedVac)}
+      </select>
+      <div id="day-vaccine-custom-${i}" style="display:${isCustomV?'':'none'};margin-top:3px">
+        <input type="text" id="day-vaccine-text-${i}" value="${isCustomV?(exVaccine.name||''):''}" placeholder="직접 입력"${i === 1 ? ' oninput="syncCocciTestNotes(false)"' : ''}
+          style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit">
+      </div>
+    </td>
+    <td class="prog-env-col" id="day-env-${i}" style="display:none;background:var(--bg);border:1px solid var(--border);padding:6px 8px;vertical-align:top;font-size:11px;line-height:1.5"></td>
+    <td style="border:1px solid var(--border);padding:6px 8px;vertical-align:top">
+      <textarea id="day-note-${i}" rows="2" placeholder="약품 선택시 자동입력. 직접 수정 가능"
+        oninput="this.dataset.manualEdit='1'"
+        style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit;resize:vertical;min-height:48px">${exNote}</textarea>
+    </td>`;
+  return tr;
+}
+
+function programDayRowsEmptyHtml() {
+  return `<tr id="day-rows-empty"><td colspan="7" style="border:1px solid var(--border);padding:18px;text-align:center;color:var(--text-muted);font-size:12px;line-height:1.7">
+    아직 넣은 일령이 없습니다.<br>위의 <strong>일령</strong> 칸에 숫자(예: 1, 7, 14)를 넣고 <strong>＋ 일령 추가</strong>를 누르면 그 일령 줄이 생깁니다.</td></tr>`;
+}
+function updateProgramDayRowsEmpty() {
+  const tbody = document.getElementById('day-rows-body');
+  const hasRows = !!tbody.querySelector('tr[data-day]');
+  const empty = document.getElementById('day-rows-empty');
+  if (hasRows && empty) empty.remove();
+  if (!hasRows && !empty) tbody.insertAdjacentHTML('beforeend', programDayRowsEmptyHtml());
+}
+
+// 표를 처음 그린다(편집·복제·새 등록으로 열 때). 계획이 있는 일령만 줄로 만든다.
 function generateDayRows(existingDays) {
   const n = parseInt(document.getElementById('p-duration').value) || 30;
   const tbody = document.getElementById('day-rows-body');
-  const allowedVac = allowedVaccineSpecies(currentProgramFarmType());
   tbody.innerHTML = '';
-  for (let i = 1; i <= n; i++) {
-    const ex = existingDays ? existingDays.find(d => d.day === i) : null;
-    const exDrugs = ex?.drugs || [];
-    const exVaccine = ex?.vaccine || null;
-    const exNote = ex?.note || '';
-
-    let slotsHtml = '';
-    const initialCount = exDrugs.length || 1;
-    for (let s = 0; s < initialCount; s++) {
-      const dEntry = exDrugs[s] || null;
-      const isCustom = !!(dEntry && !dEntry.drugId);
-      // 직접입력 칸은 select 아래에 전체폭으로 놓는다. select와 나란히 두면 좁은
-      // 약품 열에서 반칸씩 나눠 가져 글자를 못 넣는다(백신·사료·계사동과 같은 구조).
-      slotsHtml += `
-        <div id="drug-slot-${i}-${s}" style="${s>0?'margin-top:3px':''}">
-          <div style="display:flex;align-items:center;gap:4px">
-            <select id="day-drug-sel-${i}-${s}" onchange="onDrugSelectChange(${i},${s})"
-              style="flex:1;min-width:0;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit;background:var(--bg-card)">
-              ${getDrugOptions(isCustom ? '__custom__' : (dEntry?.drugId || ''))}
-            </select>
-            ${s>0?`<button onclick="removeDrugSlot(${i},${s})" title="삭제"
-              style="flex:none;background:var(--red-bg);color:var(--red);border:none;border-radius:4px;padding:2px 6px;cursor:pointer;font-size:13px;line-height:1">×</button>`:''}
-          </div>
-          <div id="day-drug-custom-${i}-${s}" style="display:${isCustom?'':'none'};margin-top:3px">
-            <input type="text" id="day-drug-text-${i}-${s}" value="${isCustom?(dEntry.name||''):''}" placeholder="약품명 직접 입력"
-              style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit">
-          </div>
-        </div>`;
-    }
-
-    const isCustomV = !!(exVaccine && !exVaccine.vaccineId);
-    const placementDate = document.getElementById('p-placement-date').value;
-
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td style="text-align:center;font-weight:700;color:var(--accent);background:var(--bg);border:1px solid var(--border);vertical-align:top;padding-top:10px">${i}</td>
-      <td id="day-date-${i}" style="text-align:center;color:var(--text-secondary);font-size:11px;background:var(--bg);border:1px solid var(--border);vertical-align:top;padding-top:10px">${programDayDateShort(placementDate, i)}</td>
-      <td class="prog-ref-col" id="day-ref-${i}" style="display:${progRefDays?'':'none'};background:var(--bg);border:1px solid var(--border);padding:6px 8px;vertical-align:top;font-size:11px;line-height:1.5">${progRefDays ? refDayCellHtml(progRefDays.find(d => d.day === i)) : ''}</td>
-      <td style="border:1px solid var(--border);padding:6px 8px;vertical-align:top">
-        <div id="day-drug-slots-${i}" data-slots="${initialCount}">${slotsHtml}</div>
-        <button onclick="addDrugSlot(${i})"
-          style="margin-top:4px;background:var(--accent-light);color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;font-family:inherit">
-          + 약품추가
-        </button>
-      </td>
-      <td style="border:1px solid var(--border);padding:6px 8px;vertical-align:top">
-        <select id="day-vaccine-sel-${i}" onchange="onVaccineSelectChange(${i})"
-          style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit;background:var(--bg-card)">
-          ${getVaccineOptions(isCustomV ? '__custom__' : (exVaccine?.vaccineId || ''), allowedVac)}
-        </select>
-        <div id="day-vaccine-custom-${i}" style="display:${isCustomV?'':'none'};margin-top:3px">
-          <input type="text" id="day-vaccine-text-${i}" value="${isCustomV?(exVaccine.name||''):''}" placeholder="직접 입력"${i === 1 ? ' oninput="syncCocciTestNotes(false)"' : ''}
-            style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit">
-        </div>
-      </td>
-      <td class="prog-env-col" id="day-env-${i}" style="display:none;background:var(--bg);border:1px solid var(--border);padding:6px 8px;vertical-align:top;font-size:11px;line-height:1.5"></td>
-      <td style="border:1px solid var(--border);padding:6px 8px;vertical-align:top">
-        <textarea id="day-note-${i}" rows="2" placeholder="약품 선택시 자동입력. 직접 수정 가능"
-          oninput="this.dataset.manualEdit='1'"
-          style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:11px;font-family:inherit;resize:vertical;min-height:48px">${exNote}</textarea>
-      </td>`;
-    tbody.appendChild(tr);
-  }
+  // 복제 화면에서는 원본에 계획이 있던 일령도 줄을 만들어 원본 열과 나란히 비교할 수 있게 한다.
+  const days = new Set();
+  (existingDays || []).forEach(d => { if (dayPlanHasContent(d) && d.day >= 1 && d.day <= n) days.add(d.day); });
+  (progRefDays || []).forEach(d => { if (dayPlanHasContent(d) && d.day >= 1 && d.day <= n) days.add(d.day); });
+  [...days].sort((x, y) => x - y).forEach(i => {
+    tbody.appendChild(buildProgramDayRow(i, (existingDays || []).find(d => d.day === i) || null));
+  });
+  updateProgramDayRowsEmpty();
   updateProgramEnvColumn();
   // 1일령이 에반트인 프로그램을 편집·복제로 열면 14·21일령 검사 문구가 빠져 있던 것도 채운다(이 기능 전에 만든 프로그램).
   syncCocciTestNotes(true);
+}
+
+// 일령 줄을 일령 순서 자리에 넣는다(이미 있으면 그 줄을 돌려준다).
+function ensureProgramDayRow(day) {
+  const existing = document.getElementById(`day-row-${day}`);
+  if (existing) return existing;
+  const tbody = document.getElementById('day-rows-body');
+  const tr = buildProgramDayRow(day, null);
+  const after = [...tbody.querySelectorAll('tr[data-day]')].find(r => Number(r.dataset.day) > day);
+  tbody.insertBefore(tr, after || null);
+  updateProgramDayRowsEmpty();
+  updateProgramEnvColumn();
+  return tr;
+}
+
+// 표 위 「＋ 일령 추가」: 적은 일령(쉼표로 여러 개도 가능, 예: 1, 7, 14)의 줄을 만들고 첫 줄로 스크롤한다.
+function addProgramDayFromInput() {
+  const input = document.getElementById('p-add-day');
+  const n = parseInt(document.getElementById('p-duration').value) || 30;
+  const nums = String(input.value || '').split(/[\s,，、]+/).map(x => parseInt(x, 10)).filter(x => Number.isFinite(x));
+  if (!nums.length) { alert('추가할 일령을 숫자로 넣어주세요. (예: 7 또는 1, 7, 14)'); input.focus(); return; }
+  const bad = nums.filter(x => x < 1 || x > n);
+  if (bad.length) { alert(`일령은 1~${n} 사이여야 합니다(사육 기간 ${n}일령). 사육 기간을 늘리려면 위의 「사육 기간」을 먼저 바꿔주세요.\n범위를 벗어난 값: ${bad.join(', ')}`); input.focus(); return; }
+  const rows = [...new Set(nums)].sort((x, y) => x - y).map(ensureProgramDayRow);
+  input.value = '';
+  const first = rows[0];
+  first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  rows.forEach(r => { r.classList.add('day-row-flash'); setTimeout(() => r.classList.remove('day-row-flash'), 1600); });
+  first.querySelector('select')?.focus({ preventScroll: true });
+}
+
+// 줄의 × : 그 일령 계획을 뺀다. 내용이 있으면 한 번 묻는다.
+function programDayRowHasInput(day) {
+  const row = document.getElementById(`day-row-${day}`);
+  if (!row) return false;
+  if ([...row.querySelectorAll('select')].some(sel => sel.value)) return true;
+  return [...row.querySelectorAll('input[type="text"], textarea')].some(el => el.value.trim());
+}
+function removeProgramDayRow(day) {
+  const row = document.getElementById(`day-row-${day}`);
+  if (!row) return;
+  if (programDayRowHasInput(day) && !confirm(`${day}일령에 넣은 약품·백신·비고를 빼시겠습니까?\n(저장해야 실제로 반영됩니다)`)) return;
+  row.remove();
+  updateProgramDayRowsEmpty();
+  if (day === 1) syncCocciTestNotes(false);
+}
+
+// 사육 기간을 바꾸면: 예전에는 표를 통째로 다시 그려 입력 중이던 내용이 사라졌다.
+// 지금은 줄은 그대로 두고, 새 사육 기간을 넘는 일령 줄만 뺀다(내용이 있으면 먼저 묻는다).
+function onProgramDurationChange() {
+  const input = document.getElementById('p-duration');
+  const n = parseInt(input.value) || 30;
+  const over = [...document.querySelectorAll('#day-rows-body tr[data-day]')].map(r => Number(r.dataset.day)).filter(d => d > n);
+  const withInput = over.filter(programDayRowHasInput);
+  if (withInput.length && !confirm(`사육 기간을 ${n}일령으로 줄이면 ${withInput.join(', ')}일령에 넣은 계획이 빠집니다. 계속할까요?`)) {
+    input.value = Math.max(...over);
+    return;
+  }
+  over.forEach(d => document.getElementById(`day-row-${d}`)?.remove());
+  updateProgramDayRowsEmpty();
 }
 
 // ─── 축종/품종 → 일령별 목표 온·습도 ───────────────────────────────────────
