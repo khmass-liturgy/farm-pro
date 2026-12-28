@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-28)
 
 ## Corpus Check
-- 48 files · ~152,290 words
+- 48 files · ~152,692 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1199 nodes · 2409 edges · 61 communities (56 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 33 edges (avg confidence: 0.85)
+- 1205 nodes · 2419 edges · 61 communities (56 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 34 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bc1db78e`
+- Built from commit: `3c17fb6a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -70,7 +70,7 @@
 - buildProgramDayRow
 - programBatchHouseLabel
 - isInjectVaccine
-- viewProgram
+- print.js
 - updateDpNote
 - updateDayNote
 
@@ -79,10 +79,10 @@
 2. `renderDrugStatements()` - 21 edges
 3. `sms-relay — 알리고 고정 IP 중계 서버` - 19 edges
 4. `vetEntriesForYm()` - 16 edges
-5. `renderPrograms()` - 15 edges
-6. `vetDefaultYm()` - 15 edges
-7. `openDrugStatementModal()` - 15 edges
-8. `saveDrugStatement()` - 15 edges
+5. `vetDefaultYm()` - 15 edges
+6. `openDrugStatementModal()` - 15 edges
+7. `saveDrugStatement()` - 15 edges
+8. `renderPrograms()` - 15 edges
 9. `kakaoSendFarms()` - 12 edges
 10. `kakaoSendPrintPages()` - 12 edges
 
@@ -99,7 +99,7 @@
 
 ### Community 0 - "programs.js"
 Cohesion: 0.11
-Nodes (22): addFeedSlot(), applyCocciTestToDays(), applyProgramAutoName(), COCCI_TEST_DAYS, collectDpDrugs(), duplicateProgram(), editingDayPlan, farmBreedDefault() (+14 more)
+Nodes (24): addDpDrugSlot(), addDrugSlot(), addFeedSlot(), applyCocciTestToDays(), COCCI_TEST_DAYS, collectDpDrugs(), dpDrugSlotHtml(), duplicateProgram() (+16 more)
 
 ### Community 1 - "drugSearch.js"
 Cohesion: 0.07
@@ -162,8 +162,8 @@ Cohesion: 0.11
 Nodes (18): SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, jobs, send, name, on, schedule (+10 more)
 
 ### Community 16 - "masterdata.js"
-Cohesion: 0.16
-Nodes (14): collectDrugTypes(), deleteDrug(), deleteFeed(), deleteVaccine(), DRUG_TYPE_BASE, openDrugModal(), populateDrugTypeFilter(), populateDrugTypeSelect() (+6 more)
+Cohesion: 0.13
+Nodes (20): collectDrugTypes(), compareDrugs(), deleteDrug(), deleteFeed(), deleteVaccine(), DRUG_SORT_KEYS, DRUG_TYPE_BASE, drugSort (+12 more)
 
 ### Community 17 - "vetOfficeInfo"
 Cohesion: 0.33
@@ -294,12 +294,12 @@ Cohesion: 0.23
 Nodes (15): addProgramDayFromInput(), dayPlanHasContent(), ensureProgramDayRow(), generateDayRows(), onProgramBreedChange(), onProgramDurationChange(), onProgramSpeciesChange(), programDayRowHasInput() (+7 more)
 
 ### Community 54 - "renderPrograms"
-Cohesion: 0.21
-Nodes (12): buildProgramPrintHtml(), fitPrintHtmlToPages(), printProgram(), dayDrugPillsHtml(), deleteProgram(), filteredPrograms(), kakaoSendSelectedPrograms(), programAgeInfo() (+4 more)
+Cohesion: 0.18
+Nodes (16): buildFeedSection(), dayDrugPillsHtml(), deleteProgram(), filteredPrograms(), kakaoSendSelectedPrograms(), programAgeInfo(), programBreedName(), programEffectiveBreed() (+8 more)
 
 ### Community 55 - "buildProgramDayRow"
-Cohesion: 0.21
-Nodes (14): addDpDrugSlot(), addDrugSlot(), allowedVaccineSpecies(), applyProgramBreedDefault(), buildProgramDayRow(), currentProgramFarmType(), dpDrugSlotHtml(), getDrugOptions() (+6 more)
+Cohesion: 0.24
+Nodes (12): allowedVaccineSpecies(), applyProgramAutoName(), applyProgramBreedDefault(), buildProgramDayRow(), currentProgramFarmType(), getVaccineOptions(), onProgramFarmChange(), openDayPlanModal() (+4 more)
 
 ### Community 56 - "programBatchHouseLabel"
 Cohesion: 0.38
@@ -309,9 +309,9 @@ Nodes (7): collectFeedSlots(), existingProgramBatch(), populateFarmFilter(), pro
 Cohesion: 0.29
 Nodes (8): dayDrugLabel(), dayVaccineLabel(), dayVaccinePillHtml(), dayVaccinePrintHtml(), injectByParts(), isInjectVaccine(), paintVaccineInputs(), refDayCellHtml()
 
-### Community 58 - "viewProgram"
-Cohesion: 0.43
-Nodes (7): buildFeedSection(), programBreedName(), programEffectiveBreed(), programEnvFor(), programHasEnv(), programSpeciesName(), viewProgram()
+### Community 58 - "print.js"
+Cohesion: 0.83
+Nodes (3): buildProgramPrintHtml(), fitPrintHtmlToPages(), printProgram()
 
 ### Community 59 - "updateDpNote"
 Cohesion: 0.33
@@ -323,23 +323,23 @@ Nodes (6): onDrugSelectChange(), onVaccineSelectChange(), paintDayVaccine(), pro
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 277 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 279 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`?**
-  _High betweenness centrality (0.000) - this node is a cross-community bridge._
+- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `print.js`?**
+  _High betweenness centrality (0.002) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.11076923076923077 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
+- **Why does `buildProgramPrintHtml()` connect `print.js` to `renderPrograms`?**
+  _High betweenness centrality (0.002) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06801346801346801 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
   _Cohesion score 0.083710407239819 - nodes in this community are weakly interconnected._
-- **Should `movePermitBulk.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09390243902439024 - nodes in this community are weakly interconnected._

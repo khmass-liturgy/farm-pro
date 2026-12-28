@@ -89,6 +89,48 @@ async function deleteDrug(id) {
   try { await deleteRow('drugs', id); } catch (e) { alert('삭제 실패: ' + e.message); return; }
   renderDrugs();
 }
+// 약품 목록 정렬(사용자 요청): 약품명·분류·성분명·휴약기간 열 제목을 누르면 그 기준으로 정렬하고,
+// 같은 제목을 한 번 더 누르면 오름차순↔내림차순이 바뀐다. 값이 비어 있는 약품은 방향과 상관없이 맨 아래에 둔다.
+// 정렬 상태는 이 화면을 쓰는 동안만 기억한다(새로고침하면 등록 순서로 돌아간다).
+const drugSort = { key: null, dir: 1 };
+const DRUG_SORT_KEYS = ['name', 'type', 'ingredient', 'withdrawal'];
+function sortDrugsBy(key) {
+  if (drugSort.key === key) drugSort.dir = -drugSort.dir;
+  else { drugSort.key = key; drugSort.dir = 1; }
+  renderDrugs();
+}
+// 휴약기간은 「3일」「16일」처럼 적혀 있어 글자 순서로 하면 16일이 2일보다 앞에 온다 — 숫자로 바꿔 비교한다.
+function drugSortValue(d, key) {
+  if (key === 'withdrawal') {
+    const m = String(d.withdrawal || '').match(/\d+(\.\d+)?/);
+    return m ? Number(m[0]) : null;
+  }
+  const v = String(d[key] || '').trim();
+  return v || null;
+}
+function compareDrugs(a, b) {
+  const { key, dir } = drugSort;
+  const va = drugSortValue(a, key), vb = drugSortValue(b, key);
+  if (va == null && vb == null) return String(a.name || '').localeCompare(String(b.name || ''), 'ko', { numeric: true });
+  if (va == null) return 1;
+  if (vb == null) return -1;
+  const c = typeof va === 'number' && typeof vb === 'number'
+    ? va - vb
+    : String(va).localeCompare(String(vb), 'ko', { numeric: true });
+  return c * dir || String(a.name || '').localeCompare(String(b.name || ''), 'ko', { numeric: true });
+}
+function updateDrugSortHeaders() {
+  DRUG_SORT_KEYS.forEach(k => {
+    const th = document.getElementById(`drug-th-${k}`);
+    if (!th) return;
+    const active = drugSort.key === k;
+    th.classList.toggle('active', active);
+    const ind = th.querySelector('.sort-ind');
+    if (ind) ind.textContent = active ? (drugSort.dir === 1 ? '▲' : '▼') : '⇅';
+    th.title = active ? `${drugSort.dir === 1 ? '오름차순' : '내림차순'} 정렬 중 — 누르면 방향이 바뀝니다` : '눌러서 정렬';
+  });
+}
+
 function renderDrugs() {
   populateDrugTypeFilter();
   const q = document.getElementById('drug-search')?.value||'';
@@ -97,6 +139,8 @@ function renderDrugs() {
     searchMatchAny([d.name, d.ingredient], q) &&
     (!ft || d.type === ft)
   );
+  if (drugSort.key) drugs = drugs.slice().sort(compareDrugs);
+  updateDrugSortHeaders();
   const tbody = document.getElementById('drug-tbody');
   const empty = document.getElementById('drug-empty');
   const typeColors = { '항생제':'badge-blue', '콕시듐제':'badge-green', '영양제':'badge-amber', '소독제':'badge-teal', '성장촉진제':'badge-purple', '대사촉진제':'badge-red', '기타':'badge-red' };
@@ -174,8 +218,9 @@ function renderVaccines() {
   const speciesColors = { '육계':'badge-blue', '산란계':'badge-red', '공통':'badge-purple' };
   if (!vaccines.length) { tbody.innerHTML=''; empty.style.display=''; return; }
   empty.style.display='none';
+  // 행 어디를 눌러도 편집 창이 바로 열린다(약품 등록과 같은 방식). 삭제 버튼은 행 클릭으로 번지지 않게 막는다.
   tbody.innerHTML = vaccines.map(v => `
-    <tr>
+    <tr class="row-click" onclick="openVaccineModal('${v.id}')" title="눌러서 편집">
       <td><strong>${v.name}</strong></td>
       <td><span class="badge ${speciesColors[v.species||'공통']||'badge-purple'}">${v.species||'공통'}</span></td>
       <td>${v.maker||'-'}</td>
@@ -186,8 +231,8 @@ function renderVaccines() {
       <td>${v.dilution||'-'}</td>
       <td style="color:var(--text-secondary)">${v.notes||'-'}</td>
       <td><div class="flex-gap">
-        <button class="btn btn-outline btn-sm" onclick="openVaccineModal('${v.id}')">편집</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteVaccine('${v.id}')">삭제</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openVaccineModal('${v.id}')">편집</button>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteVaccine('${v.id}')">삭제</button>
       </div></td>
     </tr>`).join('');
 }
@@ -246,8 +291,9 @@ function renderFeeds() {
   const typeColors = {'영양제·비타민':'badge-amber','성장촉진제':'badge-purple','항곰팡이제':'badge-red','소화효소제':'badge-green','유산균·프로바이오틱':'badge-teal','면역증강제':'badge-blue','콕시듐예방':'badge-green','기타':'badge-blue'};
   if (!feeds.length) { tbody.innerHTML=''; empty.style.display=''; return; }
   empty.style.display='none';
+  // 행 어디를 눌러도 편집 창이 바로 열린다(약품 등록과 같은 방식). 삭제 버튼은 행 클릭으로 번지지 않게 막는다.
   tbody.innerHTML = feeds.map(f => `
-    <tr>
+    <tr class="row-click" onclick="openFeedModal('${f.id}')" title="눌러서 편집">
       <td><strong>${f.name}</strong></td>
       <td><span class="badge ${typeColors[f.type]||'badge-blue'}">${f.type}</span></td>
       <td style="color:var(--text-secondary)">${f.ingredient||'-'}</td>
@@ -256,8 +302,8 @@ function renderFeeds() {
       <td style="color:var(--text-secondary)">${f.maker||'-'}</td>
       <td style="color:var(--text-secondary)">${f.notes||'-'}</td>
       <td><div class="flex-gap">
-        <button class="btn btn-outline btn-sm" onclick="openFeedModal('${f.id}')">편집</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteFeed('${f.id}')">삭제</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openFeedModal('${f.id}')">편집</button>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteFeed('${f.id}')">삭제</button>
       </div></td>
     </tr>`).join('');
 }

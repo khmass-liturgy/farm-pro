@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261228b">
+<link rel="stylesheet" href="css/styles.css?v=20261228c">
 </head>
 <body>
 
@@ -879,7 +879,12 @@
           <table>
             <thead>
               <tr>
-                <th>약품명</th><th>분류</th><th>성분명</th><th>용량/투약방법</th><th>휴약기간</th><th>적응증</th><th>비고</th><th>관리</th>
+                <th id="drug-th-name" class="sort-th" onclick="sortDrugsBy('name')">약품명<span class="sort-ind">⇅</span></th>
+                <th id="drug-th-type" class="sort-th" onclick="sortDrugsBy('type')">분류<span class="sort-ind">⇅</span></th>
+                <th id="drug-th-ingredient" class="sort-th" onclick="sortDrugsBy('ingredient')">성분명<span class="sort-ind">⇅</span></th>
+                <th>용량/투약방법</th>
+                <th id="drug-th-withdrawal" class="sort-th" onclick="sortDrugsBy('withdrawal')">휴약기간<span class="sort-ind">⇅</span></th>
+                <th>적응증</th><th>비고</th><th>관리</th>
               </tr>
             </thead>
             <tbody id="drug-tbody"></tbody>
@@ -2401,7 +2406,7 @@
 <script src="js/sms.js?v=20261223b"></script>
 <script src="js/kakao.js?v=20261222b"></script>
 <script src="js/pbPremium.js?v=20261110a"></script>
-<script src="js/masterdata.js?v=20261228b"></script>
+<script src="js/masterdata.js?v=20261228d"></script>
 <script src="js/rxProducts.js?v=20261223a"></script>
 <script src="js/drugSearch.js?v=20261117a"></script>
 <script src="js/programs.js?v=20261228b"></script>

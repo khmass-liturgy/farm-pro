@@ -238,9 +238,15 @@ table tr:hover td { background: var(--bg); }
 .tbl-wrap table tbody tr:hover td,
 .schedule-table tbody tr:hover td,
 .drug-result-table tbody tr:hover td { background: var(--row-hover); }
-/* 줄을 눌러 바로 편집하는 목록(출하전검사·이동승인서·산란성계 출하대장·입력대장·처방전·약품 등록; 줄에 class="row-click").
+/* 줄을 눌러 바로 편집하는 목록(출하전검사·이동승인서·산란성계 출하대장·입력대장·처방전·약품 등록·백신 관리·사료첨가제; 줄에 class="row-click").
    마우스를 올린 줄의 색은 바로 위 :hover 규칙이 이미 주므로 여기서는 손가락 커서만 더한다. */
 .tbl-wrap table tbody tr.row-click { cursor: pointer; }
+/* 열 제목을 눌러 정렬하는 표(약품 등록 — js/masterdata.js sortDrugsBy). 정렬 중인 열은 화살표를 진하게. */
+th.sort-th { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sort-th:hover { color: var(--accent); }
+th.sort-th .sort-ind { margin-left: 4px; font-size: 10px; opacity: .35; }
+th.sort-th.active { color: var(--accent); }
+th.sort-th.active .sort-ind { opacity: 1; }
 
 /* 배지 */
 .badge {
