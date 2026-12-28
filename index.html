@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261228c">
+<link rel="stylesheet" href="css/styles.css?v=20261228d">
 </head>
 <body>
 
@@ -1006,14 +1006,6 @@
         <input class="search-input" id="feed-search" placeholder="🔍  제품명, 성분 검색 (초성 가능)" oninput="renderFeeds()">
         <select id="feed-filter-type" onchange="renderFeeds()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
           <option value="">전체 분류</option>
-          <option value="영양제·비타민">영양제·비타민</option>
-          <option value="성장촉진제">성장촉진제</option>
-          <option value="항곰팡이제">항곰팡이제</option>
-          <option value="소화효소제">소화효소제</option>
-          <option value="유산균·프로바이오틱">유산균·프로바이오틱</option>
-          <option value="면역증강제">면역증강제</option>
-          <option value="콕시듐예방">콕시듐예방</option>
-          <option value="기타">기타</option>
         </select>
       </div>
       <div class="card">
@@ -1021,7 +1013,13 @@
           <table>
             <thead>
               <tr>
-                <th>제품명</th><th>분류</th><th>성분/특성</th><th>표준 첨가량</th><th>첨가 시기</th><th>제조사</th><th>비고</th><th>관리</th>
+                <th id="feed-th-name" class="sort-th" onclick="sortFeedsBy('name')">제품명<span class="sort-ind">⇅</span></th>
+                <th id="feed-th-type" class="sort-th" onclick="sortFeedsBy('type')">분류<span class="sort-ind">⇅</span></th>
+                <th id="feed-th-ingredient" class="sort-th" onclick="sortFeedsBy('ingredient')">성분/특성<span class="sort-ind">⇅</span></th>
+                <th id="feed-th-dose" class="sort-th" onclick="sortFeedsBy('dose')">표준 첨가량<span class="sort-ind">⇅</span></th>
+                <th id="feed-th-period" class="sort-th" onclick="sortFeedsBy('period')">첨가 시기<span class="sort-ind">⇅</span></th>
+                <th id="feed-th-maker" class="sort-th" onclick="sortFeedsBy('maker')">제조사<span class="sort-ind">⇅</span></th>
+                <th>비고</th><th>관리</th>
               </tr>
             </thead>
             <tbody id="feed-tbody"></tbody>
@@ -1491,16 +1489,10 @@
         </div>
       </div>
       <div class="form-group"><label>분류 *</label>
-        <select id="fd-type">
-          <option value="영양제·비타민">영양제·비타민</option>
-          <option value="성장촉진제">성장촉진제</option>
-          <option value="항곰팡이제">항곰팡이제</option>
-          <option value="소화효소제">소화효소제</option>
-          <option value="유산균·프로바이오틱">유산균·프로바이오틱</option>
-          <option value="면역증강제">면역증강제</option>
-          <option value="콕시듐예방">콕시듐예방</option>
-          <option value="기타">기타</option>
-        </select>
+        <select id="fd-type" onchange="onFeedTypeChange()"></select>
+        <div id="fd-type-custom" style="display:none;margin-top:6px">
+          <input id="fd-type-custom-input" placeholder="새 분류명 직접 입력">
+        </div>
       </div>
     </div>
     <div id="fd-name-search-results"></div>
@@ -2406,7 +2398,7 @@
 <script src="js/sms.js?v=20261223b"></script>
 <script src="js/kakao.js?v=20261222b"></script>
 <script src="js/pbPremium.js?v=20261110a"></script>
-<script src="js/masterdata.js?v=20261228d"></script>
+<script src="js/masterdata.js?v=20261228e"></script>
 <script src="js/rxProducts.js?v=20261223a"></script>
 <script src="js/drugSearch.js?v=20261117a"></script>
 <script src="js/programs.js?v=20261228b"></script>

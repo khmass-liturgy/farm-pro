@@ -89,45 +89,63 @@ async function deleteDrug(id) {
   try { await deleteRow('drugs', id); } catch (e) { alert('삭제 실패: ' + e.message); return; }
   renderDrugs();
 }
-// 약품 목록 정렬(사용자 요청): 약품명·분류·성분명·휴약기간 열 제목을 누르면 그 기준으로 정렬하고,
-// 같은 제목을 한 번 더 누르면 오름차순↔내림차순이 바뀐다. 값이 비어 있는 약품은 방향과 상관없이 맨 아래에 둔다.
+// 목록 정렬(사용자 요청): 열 제목을 누르면 그 기준으로 정렬하고, 같은 제목을 한 번 더 누르면
+// 오름차순↔내림차순이 바뀐다. 값이 비어 있는 항목은 방향과 상관없이 맨 아래에 둔다.
 // 정렬 상태는 이 화면을 쓰는 동안만 기억한다(새로고침하면 등록 순서로 돌아간다).
-const drugSort = { key: null, dir: 1 };
-const DRUG_SORT_KEYS = ['name', 'type', 'ingredient', 'withdrawal'];
-function sortDrugsBy(key) {
-  if (drugSort.key === key) drugSort.dir = -drugSort.dir;
-  else { drugSort.key = key; drugSort.dir = 1; }
-  renderDrugs();
+// 약품 등록(drug-th-*)과 사료첨가제(feed-th-*)가 같은 규칙을 쓴다.
+const listSorts = {
+  drug: { key: null, dir: 1, keys: ['name', 'type', 'ingredient', 'withdrawal'], render: () => renderDrugs() },
+  feed: { key: null, dir: 1, keys: ['name', 'type', 'ingredient', 'dose', 'period', 'maker'], render: () => renderFeeds() },
+};
+function sortListBy(list, key) {
+  const st = listSorts[list];
+  if (st.key === key) st.dir = -st.dir;
+  else { st.key = key; st.dir = 1; }
+  st.render();
 }
-// 휴약기간은 「3일」「16일」처럼 적혀 있어 글자 순서로 하면 16일이 2일보다 앞에 온다 — 숫자로 바꿔 비교한다.
-function drugSortValue(d, key) {
-  if (key === 'withdrawal') {
-    const m = String(d.withdrawal || '').match(/\d+(\.\d+)?/);
-    return m ? Number(m[0]) : null;
+function sortDrugsBy(key) { sortListBy('drug', key); }
+function sortFeedsBy(key) { sortListBy('feed', key); }
+function firstNumber(text) {
+  const m = String(text || '').match(/\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+// 정렬에 쓸 값. 휴약기간은 「3일」「16일」처럼 적혀 있어 글자 순서로 하면 16일이 2일보다 앞에 온다 — 숫자로 비교한다.
+// 표준 첨가량은 「사료 1톤당 1kg」「사료톤당 2키로」처럼 적혀 있어 「톤당」 뒤의 숫자(없으면 첫 숫자)로 비교한다.
+function listSortValue(list, row, key) {
+  if (list === 'drug' && key === 'withdrawal') return firstNumber(row.withdrawal);
+  if (list === 'feed' && key === 'dose') {
+    const m = String(row.dose || '').match(/톤당\s*(\d+(\.\d+)?)/);
+    const n = m ? Number(m[1]) : firstNumber(row.dose);
+    if (n != null) return n;
   }
-  const v = String(d[key] || '').trim();
+  const v = String(row[key] || '').trim();
   return v || null;
 }
-function compareDrugs(a, b) {
-  const { key, dir } = drugSort;
-  const va = drugSortValue(a, key), vb = drugSortValue(b, key);
-  if (va == null && vb == null) return String(a.name || '').localeCompare(String(b.name || ''), 'ko', { numeric: true });
-  if (va == null) return 1;
-  if (vb == null) return -1;
-  const c = typeof va === 'number' && typeof vb === 'number'
-    ? va - vb
-    : String(va).localeCompare(String(vb), 'ko', { numeric: true });
-  return c * dir || String(a.name || '').localeCompare(String(b.name || ''), 'ko', { numeric: true });
+function sortListRows(list, rows) {
+  const { key, dir } = listSorts[list];
+  if (!key) return rows;
+  const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko', { numeric: true });
+  return rows.slice().sort((a, b) => {
+    const va = listSortValue(list, a, key), vb = listSortValue(list, b, key);
+    if (va == null && vb == null) return byName(a, b);
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    const c = typeof va === 'number' && typeof vb === 'number'
+      ? va - vb
+      : String(va).localeCompare(String(vb), 'ko', { numeric: true });
+    return c * dir || byName(a, b);
+  });
 }
-function updateDrugSortHeaders() {
-  DRUG_SORT_KEYS.forEach(k => {
-    const th = document.getElementById(`drug-th-${k}`);
+function updateListSortHeaders(list) {
+  const st = listSorts[list];
+  st.keys.forEach(k => {
+    const th = document.getElementById(`${list}-th-${k}`);
     if (!th) return;
-    const active = drugSort.key === k;
+    const active = st.key === k;
     th.classList.toggle('active', active);
     const ind = th.querySelector('.sort-ind');
-    if (ind) ind.textContent = active ? (drugSort.dir === 1 ? '▲' : '▼') : '⇅';
-    th.title = active ? `${drugSort.dir === 1 ? '오름차순' : '내림차순'} 정렬 중 — 누르면 방향이 바뀝니다` : '눌러서 정렬';
+    if (ind) ind.textContent = active ? (st.dir === 1 ? '▲' : '▼') : '⇅';
+    th.title = active ? `${st.dir === 1 ? '오름차순' : '내림차순'} 정렬 중 — 누르면 방향이 바뀝니다` : '눌러서 정렬';
   });
 }
 
@@ -139,8 +157,8 @@ function renderDrugs() {
     searchMatchAny([d.name, d.ingredient], q) &&
     (!ft || d.type === ft)
   );
-  if (drugSort.key) drugs = drugs.slice().sort(compareDrugs);
-  updateDrugSortHeaders();
+  drugs = sortListRows('drug', drugs);
+  updateListSortHeaders('drug');
   const tbody = document.getElementById('drug-tbody');
   const empty = document.getElementById('drug-empty');
   const typeColors = { '항생제':'badge-blue', '콕시듐제':'badge-green', '영양제':'badge-amber', '소독제':'badge-teal', '성장촉진제':'badge-purple', '대사촉진제':'badge-red', '기타':'badge-red' };
@@ -238,6 +256,35 @@ function renderVaccines() {
 }
 
 // ─── 사료첨가제 관리 ──────────────────────────────────────────────────────
+// 사료첨가제 분류: 기본 분류 + 이미 등록된 제품이 쓰고 있는 분류(직접 입력으로 추가된 것 포함)를 합쳐 보여준다.
+// 약품 분류와 같은 방식이라 새 분류는 별도 테이블 없이 "그 분류로 저장된 제품이 있다"는 것으로 선택지에 남는다.
+const FEED_TYPE_BASE = ['영양제·비타민','성장촉진제','항곰팡이제','소화효소제','유산균·프로바이오틱','면역증강제','콕시듐예방','기타'];
+function collectFeedTypes() {
+  const used = load('feeds').map(f => f.type).filter(Boolean);
+  const extra = [...new Set(used)].filter(t => !FEED_TYPE_BASE.includes(t)).sort();
+  return [...FEED_TYPE_BASE, ...extra];
+}
+function populateFeedTypeSelect(selectedType) {
+  const sel = document.getElementById('fd-type');
+  sel.innerHTML = collectFeedTypes().map(t => `<option value="${t}"${t===selectedType?' selected':''}>${t}</option>`).join('')
+    + `<option value="__custom__">✏️ 직접 입력</option>`;
+  document.getElementById('fd-type-custom').style.display = 'none';
+  document.getElementById('fd-type-custom-input').value = '';
+}
+function onFeedTypeChange() {
+  const custom = document.getElementById('fd-type').value === '__custom__';
+  document.getElementById('fd-type-custom').style.display = custom ? '' : 'none';
+  if (custom) document.getElementById('fd-type-custom-input').focus();
+}
+function populateFeedTypeFilter() {
+  const sel = document.getElementById('feed-filter-type');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">전체 분류</option>' + collectFeedTypes().map(t =>
+    `<option value="${t}"${t===cur?' selected':''}>${t}</option>`
+  ).join('');
+}
+
 function openFeedModal(id) {
   editingId.feed = id || null;
   const f = id ? load('feeds').find(x => x.id === id) : null;
@@ -245,21 +292,23 @@ function openFeedModal(id) {
   // 표준 첨가량은 "사료 1톤당 N kg" 선택지로 고정돼 있다. 예전에 자유 입력으로
   // 저장된 값(예: '사료톤당 2kg')은 목록에 없으므로 임시 option으로 살려둔다.
   ensureSelectOption(document.getElementById('fd-dose'), f ? (f.dose||'') : '');
-  ensureSelectOption(document.getElementById('fd-type'), f ? (f.type||'') : '');
-  ['name','type','ingredient','maker','dose','period','effect','notes'].forEach(k => {
+  ['name','ingredient','maker','dose','period','effect','notes'].forEach(k => {
     const el = document.getElementById('fd-'+k);
     if(el) el.value = f ? (f[k]||'') : '';
   });
-  if(f) document.getElementById('fd-type').value = f.type||'영양제·비타민';
+  populateFeedTypeSelect(f ? (f.type || '영양제·비타민') : '영양제·비타민');
   document.getElementById('fd-name-search-results').innerHTML = '';
   openModal('modal-feed');
 }
 async function saveFeed() {
   const name = document.getElementById('fd-name').value.trim();
   if (!name) { alert('제품명은 필수입니다.'); return; }
+  const typeSel = document.getElementById('fd-type').value;
+  const type = typeSel === '__custom__' ? document.getElementById('fd-type-custom-input').value.trim() : typeSel;
+  if (!type) { alert('분류를 선택하거나 직접 입력해주세요.'); return; }
   const data = {
     name,
-    type: document.getElementById('fd-type').value,
+    type,
     ingredient: document.getElementById('fd-ingredient').value.trim(),
     maker: document.getElementById('fd-maker').value.trim(),
     dose: document.getElementById('fd-dose').value.trim(),
@@ -280,12 +329,15 @@ async function deleteFeed(id) {
   renderFeeds();
 }
 function renderFeeds() {
+  populateFeedTypeFilter();
   const q = document.getElementById('feed-search')?.value||'';
   const ft = document.getElementById('feed-filter-type')?.value||'';
   let feeds = load('feeds').filter(f =>
     searchMatchAny([f.name, f.ingredient], q) &&
     (!ft || f.type === ft)
   );
+  feeds = sortListRows('feed', feeds);
+  updateListSortHeaders('feed');
   const tbody = document.getElementById('feed-tbody');
   const empty = document.getElementById('feed-empty');
   const typeColors = {'영양제·비타민':'badge-amber','성장촉진제':'badge-purple','항곰팡이제':'badge-red','소화효소제':'badge-green','유산균·프로바이오틱':'badge-teal','면역증강제':'badge-blue','콕시듐예방':'badge-green','기타':'badge-blue'};

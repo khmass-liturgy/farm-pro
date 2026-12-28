@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-28)
 
 ## Corpus Check
-- 48 files · ~152,692 words
+- 48 files · ~152,974 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1205 nodes · 2419 edges · 61 communities (56 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 34 edges (avg confidence: 0.85)
+- 1212 nodes · 2434 edges · 61 communities (56 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 33 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3c17fb6a`
+- Built from commit: `6ba509e6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -162,8 +162,8 @@ Cohesion: 0.11
 Nodes (18): SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, jobs, send, name, on, schedule (+10 more)
 
 ### Community 16 - "masterdata.js"
-Cohesion: 0.13
-Nodes (20): collectDrugTypes(), compareDrugs(), deleteDrug(), deleteFeed(), deleteVaccine(), DRUG_SORT_KEYS, DRUG_TYPE_BASE, drugSort (+12 more)
+Cohesion: 0.11
+Nodes (27): collectDrugTypes(), collectFeedTypes(), deleteDrug(), deleteFeed(), deleteVaccine(), DRUG_TYPE_BASE, FEED_TYPE_BASE, firstNumber() (+19 more)
 
 ### Community 17 - "vetOfficeInfo"
 Cohesion: 0.33
@@ -330,13 +330,13 @@ Nodes (6): onDrugSelectChange(), onVaccineSelectChange(), paintDayVaccine(), pro
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `print.js`?**
-  _High betweenness centrality (0.002) - this node is a cross-community bridge._
+  _High betweenness centrality (0.000) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
 - **Why does `buildProgramPrintHtml()` connect `print.js` to `renderPrograms`?**
-  _High betweenness centrality (0.002) - this node is a cross-community bridge._
+  _High betweenness centrality (0.000) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
