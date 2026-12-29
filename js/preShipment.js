@@ -203,6 +203,8 @@ function renderPreShipments() {
   const editBtn = document.getElementById('ps-edit-btn');
   const deleteBtn = document.getElementById('ps-delete-btn');
   if (printBtn) printBtn.disabled = psSelectedIds.size === 0;
+  const pdfBtn = document.getElementById('ps-pdf-btn');
+  if (pdfBtn) pdfBtn.disabled = psSelectedIds.size === 0;
   if (kakaoBtn) kakaoBtn.disabled = psSelectedIds.size === 0;
   if (editBtn) editBtn.disabled = psSelectedIds.size !== 1;
   if (deleteBtn) deleteBtn.disabled = psSelectedIds.size === 0;

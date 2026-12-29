@@ -455,6 +455,7 @@
           <div class="flex-gap">
             <button class="btn btn-outline btn-sm" onclick="openNcExcelModal()" title="발급대장과 건별 서식을 엑셀로 저장 (체크한 건이 있으면 그 건만, 없으면 방문일 구간)">📊 엑셀 출력</button>
             <button class="btn btn-primary btn-sm" id="nc-print-btn" onclick="printSelectedNecropsies()" disabled>🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="nc-pdf-btn" onclick="pdfFromPrint(this, pdfDatedName('부검소견서'), printSelectedNecropsies)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)" disabled>📥 PDF</button>
             <button class="btn btn-kakao btn-sm" id="nc-kakao-btn" onclick="kakaoSendSelectedNecropsies()" title="체크한 소견서를 출력(인쇄) 모양 그대로 이미지로 만들어 카카오톡으로 보냅니다" disabled>💛 카톡 발송</button>
             <button class="btn btn-outline btn-sm" id="nc-edit-btn" onclick="editSelectedNecropsy()" disabled>편집</button>
             <button class="btn btn-danger btn-sm" id="nc-delete-btn" onclick="deleteSelectedNecropsies()" disabled>삭제</button>
@@ -501,6 +502,7 @@
           <div class="flex-gap">
             <button class="btn btn-outline btn-sm" onclick="openPsExcelModal()" title="채취일 구간을 정해 시료채취 결과 기록대장(서식 1) 엑셀로 저장">📊 엑셀 출력</button>
             <button class="btn btn-primary btn-sm" id="ps-print-btn" onclick="printSelectedPreShipments()" disabled>🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="ps-pdf-btn" onclick="pdfFromPrint(this, pdfDatedName('출하전검사'), printSelectedPreShipments)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)" disabled>📥 PDF</button>
             <button class="btn btn-kakao btn-sm" id="ps-kakao-btn" onclick="kakaoSendSelectedPreShipments()" title="체크한 서식을 출력(인쇄) 모양 그대로 이미지로 만들어 카카오톡으로 보냅니다" disabled>💛 카톡 발송</button>
             <button class="btn btn-outline btn-sm" id="ps-edit-btn" onclick="editSelectedPreShipment()" disabled>편집</button>
             <button class="btn btn-danger btn-sm" id="ps-delete-btn" onclick="deleteSelectedPreShipments()" disabled>삭제</button>
@@ -589,6 +591,7 @@
           <div class="card-title">산란성계 출하대장 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·카톡 발송·삭제는 체크박스로 골라 하세요(여러 건 가능)</span></div>
           <div class="flex-gap">
             <button class="btn btn-primary btn-sm" id="hs-print-btn" onclick="printSelectedHenShipments()" disabled>🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="hs-pdf-btn" onclick="pdfFromPrint(this, pdfDatedName('산란성계출하대장'), printSelectedHenShipments)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)" disabled>📥 PDF</button>
             <button class="btn btn-kakao btn-sm" id="hs-kakao-btn" onclick="kakaoSendSelectedHenShipments()" title="체크한 출하대장을 출력(인쇄) 모양 그대로 이미지로 만들어 카카오톡으로 보냅니다" disabled>💛 카톡 발송</button>
             <button class="btn btn-outline btn-sm" id="hs-edit-btn" onclick="editSelectedHenShipment()" disabled>편집</button>
             <button class="btn btn-danger btn-sm" id="hs-delete-btn" onclick="deleteSelectedHenShipments()" disabled>삭제</button>
@@ -659,6 +662,7 @@
           <div class="flex-gap">
             <input type="month" id="vetwork-month" onchange="renderVetWorkReportSummary()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
             <button class="btn btn-primary btn-sm" onclick="printVetWorkReport()">🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, pdfMonthName('근무상황보고서', 'vetwork-month'), printVetWorkReport)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)">📥 PDF</button>
           </div>
         </div>
         <p class="text-muted" id="vetwork-summary"></p>
@@ -678,6 +682,7 @@
             <button class="btn btn-primary btn-sm" onclick="printVetInvoice('both')" title="여비·활동수당 두 장을 한 번에">🖨️ 둘 다 인쇄</button>
             <button class="btn btn-outline btn-sm" onclick="printVetInvoice('travel')">🖨️ 여비 청구서</button>
             <button class="btn btn-outline btn-sm" onclick="printVetInvoice('activity')">🖨️ 활동수당 청구서</button>
+            <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, pdfMonthName('여비·활동수당청구서', 'vetinvoice-month'), printVetInvoice, 'both')" title="여비·활동수당 청구서 두 장을 PDF 파일 하나로 저장">📥 PDF(둘 다)</button>
           </div>
         </div>
         <p class="text-muted" id="vetinvoice-summary"></p>
@@ -693,6 +698,7 @@
           <div class="flex-gap">
             <input type="month" id="vetpatrol-month" onchange="renderVetPatrolSummary()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
             <button class="btn btn-primary btn-sm" onclick="printVetPatrol()">🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, pdfMonthName('예찰내역', 'vetpatrol-month'), printVetPatrol)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)">📥 PDF</button>
           </div>
         </div>
         <p class="text-muted" id="vetpatrol-summary"></p>
@@ -710,6 +716,7 @@
           <div class="card-title">예찰일지 <span class="text-muted" style="font-weight:400;font-size:12px">— 체크박스로 골라 한 번에 인쇄하세요(방문 건마다 한 쪽)</span></div>
           <div class="flex-gap">
             <button class="btn btn-primary btn-sm" id="vetdiary-print-btn" onclick="printSelectedVetDiary()" disabled>🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="vetdiary-pdf-btn" onclick="pdfFromPrint(this, pdfMonthName('예찰일지', 'vetdiary-month'), printSelectedVetDiary)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)" disabled>📥 PDF</button>
           </div>
         </div>
         <div id="vet-saved-diary"></div>
@@ -739,6 +746,7 @@
           <div class="flex-gap">
             <input type="month" id="vettrip-month" onchange="renderVetTripSummary()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
             <button class="btn btn-primary btn-sm" onclick="printVetTrip()">🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, pdfMonthName('출장일지', 'vettrip-month'), printVetTrip)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)">📥 PDF</button>
           </div>
         </div>
         <p class="text-muted" id="vettrip-summary"></p>
@@ -760,6 +768,8 @@
             <input type="file" id="vetdaily-bulk-file" accept="image/*" multiple style="display:none" onchange="onVetDailyBulkFiles(this)">
             <button class="btn btn-primary btn-sm" id="vetdaily-print-btn" onclick="printSelectedVetDaily()" disabled>🖨️ 선택 인쇄</button>
             <button class="btn btn-outline btn-sm" onclick="printAllVetDaily()">🖨️ 한 달 전체 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="vetdaily-pdf-btn" onclick="pdfFromPrint(this, pdfMonthName('일자별근무내용', 'vetdaily-month'), printSelectedVetDaily)" title="체크한 방문일을 PDF 파일로 저장" disabled>📥 선택 PDF</button>
+            <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, pdfMonthName('일자별근무내용', 'vetdaily-month'), printAllVetDaily)" title="한 달 전체를 PDF 파일로 저장">📥 한 달 전체 PDF</button>
           </div>
         </div>
         <div id="vetdaily-bulk-status" class="text-muted" style="font-size:12px;padding:0 16px"></div>
@@ -804,6 +814,7 @@
           <div class="card-title">처방전 발급 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·삭제는 체크박스로 골라 하세요(여러 건 가능)</span></div>
           <div class="flex-gap">
             <button class="btn btn-primary btn-sm" id="rx-print-btn" onclick="printSelectedRxPrescriptions()" disabled>🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="rx-pdf-btn" onclick="pdfFromPrint(this, pdfDatedName('처방전'), printSelectedRxPrescriptions)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)" disabled>📥 PDF</button>
             <button class="btn btn-outline btn-sm" id="rx-edit-btn" onclick="editSelectedRxPrescription()" disabled>편집</button>
             <button class="btn btn-danger btn-sm" id="rx-delete-btn" onclick="deleteSelectedRxPrescriptions()" disabled>삭제</button>
           </div>
@@ -2406,22 +2417,22 @@
 <script src="js/programs.js?v=20261229a"></script>
 <script src="js/batches.js?v=20261224a"></script>
 <script src="js/medicationLog.js?v=20261224a"></script>
-<script src="js/prescriptions.js?v=20261223a"></script>
-<script src="js/preShipment.js?v=20261223a"></script>
+<script src="js/prescriptions.js?v=20261229a"></script>
+<script src="js/preShipment.js?v=20261229a"></script>
 <script src="js/paddleOcr.js?v=20261222a"></script>
 <script src="js/drugStatements.js?v=20261222b"></script>
 <script src="js/movePermit.js?v=20261223a"></script>
 <script src="js/movePermitBulk.js?v=20261221a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
-<script src="js/henShipment.js?v=20261223a"></script>
-<script src="js/necropsyReport.js?v=20261223a"></script>
-<script src="js/vetReport.js?v=20261223a"></script>
-<script src="js/clinicalAssessment.js?v=20261223a"></script>
-<script src="js/rodentControl.js?v=20261223a"></script>
+<script src="js/henShipment.js?v=20261229a"></script>
+<script src="js/necropsyReport.js?v=20261229a"></script>
+<script src="js/vetReport.js?v=20261229a"></script>
+<script src="js/clinicalAssessment.js?v=20261229a"></script>
+<script src="js/rodentControl.js?v=20261229a"></script>
 <script src="js/schedule.js?v=20261228a"></script>
 <script src="js/dashboard.js?v=20261223a"></script>
 <script src="js/reports.js?v=20261015a"></script>
-<script src="js/print.js?v=20261229a"></script>
+<script src="js/print.js?v=20261229b"></script>
 <script src="js/backup.js?v=20261211a"></script>
 <script src="js/weather.js?v=20261224a"></script>
 <script src="js/app.js?v=20261224a"></script>

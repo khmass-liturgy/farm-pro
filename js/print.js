@@ -67,14 +67,20 @@ async function printProgram(id) {
   setTimeout(() => window.print(), 200);
 }
 
-// ─── 투약 프로그램 PDF 파일로 저장 ─────────────────────────────────────────
+// ─── 서식을 PDF 파일로 저장(앱이 직접 만든다) ─────────────────────────────────
 // 휴대폰에서 「인쇄 → PDF로 저장」을 하면 휴대폰 다크 모드(안드로이드 크롬·삼성 인터넷)가 인쇄 서식의
 // 바탕색 칸(표 머리글·줄무늬·일령 칸)을 어둡게 바꿔 검은 칸으로 찍는 일이 있었다(사용자 보고).
 // 그래서 브라우저 인쇄를 거치지 않고 앱이 직접 PDF 파일을 만든다: 인쇄 서식을 숨은 iframe에 그려
 // html2canvas로 그림을 뜨고(그림은 다크 모드가 바꾸지 못한다) jsPDF로 A4에 붙인다(이동승인서 PDF 저장과 같은 방식).
-// 한 장을 넘으면 표의 줄 경계에서 끊고, 다음 장 맨 위에 표 머리글을 다시 그린다(브라우저 인쇄와 같은 모양).
-const PROG_PDF_MM = { width: 190, height: 277, margin: 10 };   // A4 210×297mm에서 여백 10mm씩
-async function buildProgramPdf(prog) {
+//  - .print-page 하나가 PDF 한 장에서 시작한다(인쇄의 「한 건 = 한 장」과 같다).
+//  - 한 장보다 조금(12%까지) 넘치면 살짝 줄여 한 장에 넣는다(fitPrintHtmlToPages와 같은 기준).
+//  - 그보다 길면 줄이지 않고 여러 장으로 나눈다. 끊는 자리는 표의 줄 경계를 먼저 찾고, 글자 줄·그림은
+//    절대 가로지르지 않는다. 표 중간에서 새 장이 시작되면 그 표의 머리글(thead)을 맨 위에 다시 그린다.
+const PDF_PAGE_MM = { width: 190, height: 277, margin: 10 };   // A4 210×297mm에서 여백 10mm씩
+const PDF_ONE_PAGE_SLACK = 1.12;
+const PDF_MAX_CANVAS_PX = 14e6;   // 휴대폰(특히 아이폰) 캔버스 한도(약 1,600만 화소) 아래로 그림 배율을 맞춘다
+
+async function buildPrintPdf(html, onProgress) {
   await Promise.all(MP_PDF_LIBS.map(mpLoadScript));
   const css = await kakaoPrintCss();
   const frame = document.createElement('iframe');
@@ -86,66 +92,170 @@ async function buildProgramPdf(prog) {
     doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="color-scheme" content="only light"><base href="${document.baseURI}"><style>${css}</style></head><body style="margin:0;background:#fff"><div id="print-area" style="width:190mm;max-width:none;margin:0"></div></body></html>`);
     doc.close();
     const area = doc.getElementById('print-area');
-    area.innerHTML = buildProgramPrintHtml(prog);
+    area.innerHTML = html;
+    await Promise.race([
+      Promise.all([...area.querySelectorAll('img')].map(img => img.complete ? null : new Promise(res => { img.onload = img.onerror = res; }))),
+      new Promise(res => setTimeout(res, 20000)),
+    ]);
     if (doc.fonts?.ready) await doc.fonts.ready;
-    const page = area.querySelector('.print-page');
-    const canvas = await window.html2canvas(page, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-    const k = canvas.width / page.getBoundingClientRect().width;          // CSS px → 그림 px
-    const pxPerMm = canvas.width / PROG_PDF_MM.width;
-    const pageH = Math.floor(PROG_PDF_MM.height * pxPerMm);
-    const top0 = page.getBoundingClientRect().top;
-    const y = el => (el.getBoundingClientRect().top - top0) * k;
-    const yb = el => (el.getBoundingClientRect().bottom - top0) * k;
-    // 끊어도 되는 자리: 표 각 줄의 아래, 표·안내문·아래 상자의 위/아래.
-    const cuts = new Set([canvas.height]);
-    page.querySelectorAll('.print-table tbody tr').forEach(tr => cuts.add(Math.round(yb(tr))));
-    [...page.children].forEach(el => { cuts.add(Math.round(y(el))); cuts.add(Math.round(yb(el))); });
-    const cutList = [...cuts].filter(c => c > 0 && c <= canvas.height).sort((a, b) => a - b);
-    const table = page.querySelector('.print-table');
-    const thead = table?.querySelector('thead');
-    const headTop = thead ? Math.round(y(thead)) : 0, headBottom = thead ? Math.round(yb(thead)) : 0;
-    const tableBottom = table ? Math.round(yb(table)) : 0;
-
+    let pages = [...area.querySelectorAll('.print-page')].filter(el => !el.parentElement.closest('.print-page'));
+    if (!pages.length) pages = [area];
     const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-    let start = 0, first = true;
-    while (start < canvas.height - 2) {
-      // 표 중간에서 시작하는 장이면 맨 위에 머리글을 다시 그린다.
-      const repeatHead = !first && thead && start > headBottom && start < tableBottom;
-      const headH = repeatHead ? headBottom - headTop : 0;
-      const limit = start + pageH - headH;
-      let end = canvas.height;
-      if (limit < canvas.height) {
-        end = cutList.filter(c => c > start + 20 && c <= limit).pop() || limit;   // 줄 경계가 없으면 그 자리에서 자른다
-      }
-      const slice = document.createElement('canvas');
-      slice.width = canvas.width; slice.height = headH + (end - start);
-      const ctx = slice.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, slice.width, slice.height);
-      if (headH) ctx.drawImage(canvas, 0, headTop, canvas.width, headH, 0, 0, canvas.width, headH);
-      ctx.drawImage(canvas, 0, start, canvas.width, end - start, 0, headH, canvas.width, end - start);
-      if (!first) pdf.addPage();
-      pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', PROG_PDF_MM.margin, PROG_PDF_MM.margin, PROG_PDF_MM.width, slice.height / pxPerMm);
-      start = end; first = false;
+    let first = true;
+    for (let i = 0; i < pages.length; i++) {
+      if (onProgress) onProgress(i + 1, pages.length);
+      await addPrintPageToPdf(pdf, pages[i], first);
+      first = false;
     }
     return pdf;
   } finally { frame.remove(); }
 }
-function programPdfFileName(prog) {
-  return `투약프로그램_${String(prog.name || prog.farmName || '').replace(/[\\/:*?"<>|]/g, '_').trim() || '프로그램'}.pdf`;
+
+async function addPrintPageToPdf(pdf, page, first) {
+  const doc = page.ownerDocument;
+  const box = page.getBoundingClientRect();
+  // 도장처럼 서식 밖으로 조금 삐져나온 것도 잘리지 않게 담는다.
+  let right = box.right, bottom = box.bottom;
+  page.querySelectorAll('*').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) { right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
+  });
+  const cssW = Math.ceil(right - box.left), cssH = Math.ceil(bottom - box.top);
+  const scale = Math.max(1, Math.min(2, Math.sqrt(PDF_MAX_CANVAS_PX / (cssW * cssH))));
+  const canvas = await window.html2canvas(page, { scale, backgroundColor: '#ffffff', useCORS: true, width: cssW, height: cssH });
+  const k = canvas.width / cssW;                        // CSS px → 그림 px
+  const pxPerMm = canvas.width / PDF_PAGE_MM.width;     // 그림 폭을 인쇄 폭(190mm)에 맞춘다
+  const pageH = Math.floor(PDF_PAGE_MM.height * pxPerMm);
+  const addImage = (cv, w, h) => {
+    if (!first) pdf.addPage();
+    first = false;
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', PDF_PAGE_MM.margin + (PDF_PAGE_MM.width - w) / 2, PDF_PAGE_MM.margin, w, h);
+  };
+
+  // 한 장(조금 넘치면 살짝 줄여서)
+  if (canvas.height <= pageH * PDF_ONE_PAGE_SLACK) {
+    const shrink = Math.min(1, pageH / canvas.height);
+    addImage(canvas, PDF_PAGE_MM.width * shrink, canvas.height / pxPerMm * shrink);
+    return;
+  }
+
+  // 여러 장: 끊어도 되는 자리를 모은다.
+  const y = v => Math.round((v - box.top) * k);
+  const solid = [];   // 가로지르면 안 되는 것(글자 줄, 그림)의 [위, 아래]
+  const walker = doc.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+  const range = doc.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.nodeValue.trim()) continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) if (r.height) solid.push([y(r.top), y(r.bottom)]);
+  }
+  page.querySelectorAll('img, svg, canvas').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.height) solid.push([y(r.top), y(r.bottom)]);
+  });
+  const crosses = c => solid.some(([a, b]) => a < c - 1 && b > c + 1);
+  const rowCuts = new Set();   // 표의 줄 경계·서식 덩어리 경계(먼저 쓴다)
+  page.querySelectorAll('tr').forEach(tr => rowCuts.add(y(tr.getBoundingClientRect().bottom)));
+  [...page.children].forEach(el => { const r = el.getBoundingClientRect(); rowCuts.add(y(r.top)); rowCuts.add(y(r.bottom)); });
+  const lineCuts = new Set();  // 글자 줄 사이(줄 경계가 없을 때)
+  solid.forEach(([a, b]) => { lineCuts.add(a - 1); lineCuts.add(b + 1); });
+  const pick = (set, lo, hi) => {
+    let best = 0;
+    for (const c of set) if (c > lo && c <= hi && c > best && !crosses(c)) best = c;
+    return best;
+  };
+  const heads = [...page.querySelectorAll('table')].map(t => {
+    const th = t.tHead;
+    if (!th) return null;
+    return { top: y(th.getBoundingClientRect().top), bottom: y(th.getBoundingClientRect().bottom), end: y(t.getBoundingClientRect().bottom) };
+  }).filter(Boolean);
+
+  let start = 0;
+  while (start < canvas.height - 2) {
+    // 표 중간에서 시작하는 장이면 맨 위에 그 표의 머리글을 다시 그린다.
+    const head = start > 0 ? heads.filter(h => start >= h.bottom && start < h.end - 2).pop() : null;
+    const headH = head ? head.bottom - head.top : 0;
+    const limit = start + pageH - headH;
+    let end = canvas.height;
+    if (limit < canvas.height) {
+      const fill = start + (pageH - headH) * 0.6;   // 장이 너무 비지 않게, 되도록 60% 이상 채운 자리에서 끊는다
+      end = pick(rowCuts, fill, limit) || pick(lineCuts, fill, limit)
+        || pick(rowCuts, start + 20, limit) || pick(lineCuts, start + 20, limit) || limit;
+    }
+    const slice = document.createElement('canvas');
+    slice.width = canvas.width; slice.height = headH + (end - start);
+    const ctx = slice.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, slice.width, slice.height);
+    if (headH) ctx.drawImage(canvas, 0, head.top, canvas.width, headH, 0, 0, canvas.width, headH);
+    ctx.drawImage(canvas, 0, start, canvas.width, end - start, 0, headH, canvas.width, end - start);
+    addImage(slice, PDF_PAGE_MM.width, slice.height / pxPerMm);
+    start = end;
+  }
 }
-async function downloadProgramPdf(id, btn) {
-  const prog = load('programs').find(p => p.id === id);
-  if (!prog) return;
+
+// PDF 파일 이름: 「서식명_YYMMDD」(오늘) / 「서식명_YYYY-MM」(달을 고르는 보고서)
+function pdfDatedName(base) {
+  const d = new Date();
+  return `${base}_${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+}
+function pdfMonthName(base, monthInputId) {
+  const ym = document.getElementById(monthInputId)?.value || '';
+  return ym ? `${base}_${ym}` : pdfDatedName(base);
+}
+// onclick='...' 안에 넣을 이름 조각(따옴표·꺾쇠는 뺀다)
+function pdfAttrText(v) {
+  return String(v || '').replace(/['"\\<>&`]/g, '');
+}
+function pdfSafeName(name) {
+  return String(name || '').replace(/[\\/:*?"<>|]/g, '_').trim() || '서식';
+}
+
+async function savePrintHtmlAsPdf(html, name, btn) {
   const label = btn?.textContent;
   if (btn) { btn.disabled = true; btn.textContent = 'PDF 만드는 중…'; }
   try {
-    const pdf = await buildProgramPdf(prog);
-    pdf.save(programPdfFileName(prog));
+    const pdf = await buildPrintPdf(html, (i, n) => { if (btn && n > 1) btn.textContent = `PDF 만드는 중 ${i}/${n}`; });
+    pdf.save(pdfSafeName(name) + '.pdf');
   } catch (e) {
     alert('PDF 저장 실패: ' + (e?.message || e));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = label; }
   }
+}
+
+// 기존 인쇄 함수(printXxx)를 그대로 써서 PDF로 저장한다: 인쇄 함수들은 모두 #print-area를 채운 뒤
+// window.print()를 부르므로, 그 순간만 window.print를 가로채 인쇄 창 대신 그 내용으로 PDF를 만든다.
+// 그래서 PDF 내용은 항상 인쇄와 똑같다(서식마다 PDF용 코드를 따로 두지 않는다). 인쇄 함수가 체크한 건이
+// 없다는 등의 안내를 띄우고 인쇄하지 않고 끝나면 PDF도 만들지 않는다.
+let pdfFromPrintBusy = false;
+async function pdfFromPrint(btn, name, printFn, ...args) {
+  if (pdfFromPrintBusy) return;
+  pdfFromPrintBusy = true;
+  const realPrint = window.print;
+  let resolvePrinted;
+  const printed = new Promise(res => { resolvePrinted = res; });
+  window.print = () => resolvePrinted(true);
+  try {
+    await printFn(...args);
+    const ok = await Promise.race([printed, new Promise(res => setTimeout(() => res(false), 3000))]);
+    window.print = realPrint;
+    if (!ok) return;
+    await savePrintHtmlAsPdf(document.getElementById('print-area').innerHTML, name, btn);
+  } catch (e) {
+    alert('PDF 저장 실패: ' + (e?.message || e));
+  } finally {
+    window.print = realPrint;
+    pdfFromPrintBusy = false;
+  }
+}
+
+function programPdfFileName(prog) {
+  return `투약프로그램_${prog.name || prog.farmName || ''}`;
+}
+async function downloadProgramPdf(id, btn) {
+  const prog = load('programs').find(p => p.id === id);
+  if (!prog) return;
+  return savePrintHtmlAsPdf(buildProgramPrintHtml(prog), programPdfFileName(prog), btn);
 }
 
 // 투약 프로그램 인쇄 서식(.print-page, 내용이 많으면 인쇄 때 두 장으로 나뉜다) — 인쇄와 카톡 발송(서식 이미지)이 같이 쓴다.

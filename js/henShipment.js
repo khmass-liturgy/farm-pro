@@ -92,6 +92,8 @@ function renderHenShipments() {
   const editBtn = document.getElementById('hs-edit-btn');
   const deleteBtn = document.getElementById('hs-delete-btn');
   if (printBtn) printBtn.disabled = hsSelectedIds.size === 0;
+  const pdfBtn = document.getElementById('hs-pdf-btn');
+  if (pdfBtn) pdfBtn.disabled = hsSelectedIds.size === 0;
   if (kakaoBtn) kakaoBtn.disabled = hsSelectedIds.size === 0;
   if (editBtn) editBtn.disabled = hsSelectedIds.size !== 1;
   if (deleteBtn) deleteBtn.disabled = hsSelectedIds.size === 0;

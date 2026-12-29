@@ -286,6 +286,7 @@ function renderRodentAssessments() {
       <td><span class="badge ${rodentGradeBadge(r.grade)}">${r.grade}</span></td>
       <td><div class="flex-gap">
         <button class="btn btn-primary btn-sm" onclick="printRodentReport('${r.id}')" title="최종 컨설팅 보고서 인쇄">🖨️ 보고서</button>
+        <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, '구서관리보고서_${pdfAttrText(r.farmName)}_${String(r.assessedAt || '').slice(0, 10)}', printRodentReport, '${r.id}')" title="보고서를 PDF 파일로 바로 저장">📥 PDF</button>
         <button class="btn btn-outline btn-sm" onclick="openRodentModal('${r.id}')">편집</button>
         <button class="btn btn-danger btn-sm" onclick="deleteRodentAssessment('${r.id}')">삭제</button>
       </div></td>

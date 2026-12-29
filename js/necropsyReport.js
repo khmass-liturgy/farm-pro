@@ -105,6 +105,7 @@ function renderNecropsyReports() {
 
   const setDisabled = (id, v) => { const el = document.getElementById(id); if (el) el.disabled = v; };
   setDisabled('nc-print-btn', ncSelectedIds.size === 0);
+  setDisabled('nc-pdf-btn', ncSelectedIds.size === 0);
   setDisabled('nc-kakao-btn', ncSelectedIds.size === 0);
   setDisabled('nc-edit-btn', ncSelectedIds.size !== 1);
   setDisabled('nc-delete-btn', ncSelectedIds.size === 0);

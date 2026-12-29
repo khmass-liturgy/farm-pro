@@ -258,6 +258,8 @@ function renderPrescriptions() {
   const editBtn = document.getElementById('rx-edit-btn');
   const deleteBtn = document.getElementById('rx-delete-btn');
   if (printBtn) printBtn.disabled = rxSelectedIds.size === 0;
+  const pdfBtn = document.getElementById('rx-pdf-btn');
+  if (pdfBtn) pdfBtn.disabled = rxSelectedIds.size === 0;
   if (editBtn) editBtn.disabled = rxSelectedIds.size !== 1;
   if (deleteBtn) deleteBtn.disabled = rxSelectedIds.size === 0;
 

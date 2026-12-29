@@ -896,6 +896,8 @@ function renderVetDiaryList() {
 
   const printBtn = document.getElementById('vetdiary-print-btn');
   if (printBtn) printBtn.disabled = vetDiarySelectedIds.size === 0;
+  const pdfBtn = document.getElementById('vetdiary-pdf-btn');
+  if (pdfBtn) pdfBtn.disabled = vetDiarySelectedIds.size === 0;
 
   const tbody = document.getElementById('vetdiary-tbody');
   const empty = document.getElementById('vetdiary-empty');
@@ -1150,6 +1152,8 @@ function renderVetDaily() {
   renderVetSavedPanel('daily', monthEl.value);
   vetDailySelectedIds.forEach(id => { if (!liveIds.has(id)) vetDailySelectedIds.delete(id); });
   document.getElementById('vetdaily-print-btn').disabled = vetDailySelectedIds.size === 0;
+  const dailyPdfBtn = document.getElementById('vetdaily-pdf-btn');
+  if (dailyPdfBtn) dailyPdfBtn.disabled = vetDailySelectedIds.size === 0;
   const tbody = document.getElementById('vetdaily-tbody');
   const empty = document.getElementById('vetdaily-empty');
   const checkAll = document.getElementById('vetdaily-check-all');
@@ -1184,6 +1188,7 @@ function renderVetDaily() {
       <td><div class="flex-gap">
         <button class="btn btn-outline btn-sm" onclick="openVetPhotoModal('${e.id}')">📷 사진</button>
         <button class="btn btn-primary btn-sm" onclick="printVetDaily(['${e.id}'])">🖨️ 인쇄</button>
+        <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, '일자별근무내용_${e.visitDate}', printVetDaily, ['${e.id}'])" title="PDF 파일로 바로 저장">📥 PDF</button>
       </div></td>
     </tr>`).join('');
 }

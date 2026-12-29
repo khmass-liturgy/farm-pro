@@ -391,6 +391,7 @@ function renderClinicalAssessments() {
       <td><span class="badge ${gradeBadgeClass(r.grade)}">${r.grade}</span>${r.urgentFlags?.length ? ' 🚨' : ''}</td>
       <td><div class="flex-gap">
         <button class="btn btn-primary btn-sm" onclick="printVisitReport('${r.farmId}','${r.assessedAt}')" title="이 농장·이 날짜의 모든 평가를 리포트로 인쇄">🖨️ 리포트</button>
+        <button class="btn btn-outline btn-sm" onclick="pdfFromPrint(this, '임상평가리포트_${pdfAttrText(r.farmName)}_${String(r.assessedAt || '').slice(0, 10)}', printVisitReport, '${r.farmId}', '${r.assessedAt}')" title="리포트를 PDF 파일로 바로 저장">📥 PDF</button>
         <button class="btn btn-outline btn-sm" onclick="openClinicalModal('${r.id}')">편집</button>
         <button class="btn btn-danger btn-sm" onclick="deleteClinicalAssessment('${r.id}')">삭제</button>
       </div></td>
