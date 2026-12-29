@@ -1108,6 +1108,7 @@ function viewProgram(id) {
   `;
   document.querySelector('#modal-prog-view .modal-footer').innerHTML = `
     <button class="btn btn-outline" onclick="closeModal('modal-prog-view')">닫기</button>
+    <button class="btn btn-outline" onclick="downloadProgramPdf('${id}', this)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)">📥 PDF 저장</button>
     <button class="btn btn-primary" onclick="printProgram('${id}')">🖨️ A4 인쇄</button>
   `;
   openModal('modal-prog-view');
@@ -1463,6 +1464,7 @@ function renderPrograms() {
         <div class="flex-gap">
           <button class="btn btn-outline btn-sm" onclick="viewProgram('${p.id}')">📋 상세보기</button>
           <button class="btn btn-primary btn-sm" onclick="printProgram('${p.id}')">🖨️ 인쇄</button>
+          <button class="btn btn-outline btn-sm" onclick="downloadProgramPdf('${p.id}', this)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)">📥 PDF</button>
           <button class="btn btn-outline btn-sm" onclick="duplicateProgram('${p.id}')" title="이 프로그램을 그대로 복사해 새 회차로 등록">📄 복제</button>
           <button class="btn btn-outline btn-sm" onclick="openProgramModal('${p.id}')">편집</button>
           <button class="btn btn-danger btn-sm" onclick="deleteProgram('${p.id}')">삭제</button>
