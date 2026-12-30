@@ -1,5 +1,6 @@
 // ─── 네비게이션 / 부팅 ──────────────────────────────────────────────────────
 const PAGE_TITLES = {
+  home: '일령 · 출하전검사',
   dashboard: '대시보드',
   'pb-polcon': '가금컨설팅',
   preshipment: '출하전검사',
@@ -32,7 +33,10 @@ const PAGE_TITLES = {
   feeds: '사료첨가제 관리',
   backup: '백업 / 복원',
 };
+const START_PAGE_BTN = `<button class="btn btn-outline" onclick="openStartPageModal()" title="앱을 켤 때 처음 보여줄 화면">⚙️ 시작 화면</button>`;
 const PAGE_ACTIONS = {
+  home: START_PAGE_BTN + `<button class="btn btn-primary" onclick="openPreShipmentModal()">+ 출하전검사 작성</button>`,
+  dashboard: START_PAGE_BTN,
   farms: `<button class="btn btn-outline" onclick="exportFarmsExcel()">📤 엑셀로 내보내기</button><button class="btn btn-primary" onclick="openFarmModal()">+ 농장 추가</button>`,
   programs: `<button class="btn btn-primary" onclick="openProgramModal()">+ 프로그램 추가</button>`,
   batches: `<button class="btn btn-primary" onclick="openBatchModal()">+ 입추 등록</button>`,
@@ -55,6 +59,48 @@ const PAGE_ACTIONS = {
 };
 
 let currentPage = 'dashboard';
+
+// ─── 시작 화면 ──────────────────────────────────────────────────────────────
+// 앱을 켤 때 처음 여는 화면. 기기(브라우저)마다 localStorage에 둔다 — 폰은 일령·출하전검사, PC는 대시보드처럼
+// 따로 고를 수 있게. 값: 'home' | 'dashboard' | 'last'(마지막에 보던 화면) | 메뉴 이름(PAGE_TITLES의 키).
+// 처음(설정 안 함)은 'home'.
+const START_PAGE_KEY = 'start_page';
+const LAST_PAGE_KEY = 'last_page';
+// 시작 화면으로 고를 수 없는 화면: 다른 화면에서 대상을 골라 들어오는 상세 화면.
+const START_PAGE_EXCLUDE = new Set(['batch-detail']);
+function startPageValid(name) { return !!name && !START_PAGE_EXCLUDE.has(name) && (PAGE_TITLES[name] || pbpmCategoryOf(name)) && !!document.getElementById(PB_TABS[name] ? 'page-pb' : pbpmCategoryOf(name) ? 'page-pbpm' : 'page-' + name); }
+function getStartPageSetting() { try { return localStorage.getItem(START_PAGE_KEY) || 'home'; } catch (_) { return 'home'; } }
+function resolveStartPage() {
+  let v = getStartPageSetting();
+  if (v === 'last') { try { v = localStorage.getItem(LAST_PAGE_KEY) || 'home'; } catch (_) { v = 'home'; } }
+  return startPageValid(v) ? v : 'home';
+}
+function openStartPageModal() {
+  const v = getStartPageSetting();
+  const other = document.getElementById('start-page-other');
+  other.innerHTML = Object.entries(PAGE_TITLES)
+    .filter(([k]) => !['home', 'dashboard'].includes(k) && startPageValid(k))
+    .map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+  const kind = ['home', 'dashboard', 'last'].includes(v) ? v : 'other';
+  if (kind === 'other') other.value = v;
+  document.querySelectorAll('input[name="start-page"]').forEach(r => { r.checked = r.value === kind; });
+  openModal('modal-start-page');
+}
+function saveStartPage() {
+  const kind = document.querySelector('input[name="start-page"]:checked')?.value || 'home';
+  const v = kind === 'other' ? document.getElementById('start-page-other').value : kind;
+  try { localStorage.setItem(START_PAGE_KEY, v); } catch (_) { alert('이 브라우저에는 설정을 저장할 수 없습니다(사생활 보호 모드 등).'); return; }
+  closeModal('modal-start-page');
+  const label = v === 'last' ? '마지막에 보던 화면' : (PAGE_TITLES[v] || v);
+  alert(`다음부터 앱을 켜면 「${label}」 화면이 먼저 나옵니다.`);
+}
+
+// 출하전검사 목록 묶음(#ps-panel)을 지금 여는 화면 쪽으로 옮긴다(시작 화면 ↔ 출하전검사 화면이 같은 목록을 쓴다).
+function placePsPanel(name) {
+  const panel = document.getElementById('ps-panel');
+  const slot = document.getElementById(name === 'home' ? 'home-ps-slot' : 'page-preshipment');
+  if (panel && slot && panel.parentElement !== slot) slot.prepend(panel);
+}
 
 // ─── 사이드바 접기/펼치기 ────────────────────────────────────────────────
 // 가금컨설팅·데이터·시스템은 매일 들어가는 곳이 아니라 기본으로 접어둔다.
@@ -123,6 +169,8 @@ function closeMobileNav() {
 
 function showPage(name) {
   currentPage = name;
+  if (startPageValid(name)) { try { localStorage.setItem(LAST_PAGE_KEY, name); } catch (_) { /* 저장 못 해도 동작엔 지장 없음 */ } }
+  if (name === 'home' || name === 'preshipment') placePsPanel(name);
   document.body.classList.add('mobile-nav-open');
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
@@ -139,6 +187,7 @@ function showPage(name) {
   document.getElementById('topbar-title').textContent = PAGE_TITLES[name] || (pbpmCat ? '유료서비스 · ' + pbpmCat.name : name);
   document.getElementById('topbar-actions').innerHTML = PAGE_ACTIONS[name] || '';
   if (name === 'dashboard') renderDashboard();
+  if (name === 'home') { renderFarmDayAgeCard('home-farm-age'); populatePsFarmFilter(); renderPreShipments(); }
   if (name === 'farms') renderFarms();
   if (name === 'programs') { populateFarmFilter(); renderPrograms(); }
   if (name === 'batches') renderBatches();
@@ -523,7 +572,7 @@ async function boot() {
     alert('데이터를 불러오지 못했습니다. js/config.js의 Supabase 설정을 확인하세요.\n' + e.message);
     return;
   }
-  showPage('dashboard');
+  showPage(resolveStartPage());
 }
 
 boot();

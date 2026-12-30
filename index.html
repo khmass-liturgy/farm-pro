@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261230c">
+<link rel="stylesheet" href="css/styles.css?v=20261230e">
 </head>
 <body>
 
@@ -23,7 +23,10 @@
   </div>
   <div class="sidebar-section" data-group="main">
     <div class="sidebar-section-label">메인</div>
-    <div class="sidebar-item active" onclick="showPage('dashboard')">
+    <div class="sidebar-item" onclick="showPage('home')">
+      <span class="icon">🏠</span> 일령 · 출하전검사
+    </div>
+    <div class="sidebar-item" onclick="showPage('dashboard')">
       <span class="icon">📊</span> 대시보드
     </div>
     <div class="sidebar-item" onclick="openSmsModal()">
@@ -202,6 +205,9 @@
       <div class="sidebar-item" onclick="showPage('backup')">
         <span class="icon">💾</span> 백업/복원
       </div>
+      <div class="sidebar-item" onclick="openStartPageModal()">
+        <span class="icon">⚙️</span> 시작 화면 설정
+      </div>
     </div>
   </div>
   <div class="sidebar-footer">
@@ -227,6 +233,16 @@
   <div class="content" id="content">
 
     <!-- 대시보드 -->
+    <!-- 시작 화면: 대시보드의 농장별 일령 + 공수의 업무 › 출하전검사 목록을 한 화면에.
+         출하전검사 목록(#ps-panel)은 복사하지 않고 이 화면을 열 때 이쪽으로 옮겨 온다(js/app.js placePsPanel) —
+         검색·기간·인쇄·카톡 버튼이 같은 것이라 출하전검사 화면과 똑같이 동작한다. -->
+    <div id="page-home" class="page">
+      <div id="home-farm-age"></div>
+      <div class="home-section-title">🔬 출하전검사 <span class="text-muted">공수의 업무 › 출하전검사와 같은 목록입니다</span></div>
+      <div id="home-ps-slot"></div>
+      <p class="text-muted mt-16" style="font-size:12px">앱을 켤 때 처음 나오는 화면은 「⚙️ 시작 화면」(위 오른쪽, 또는 메뉴 › 시스템 › 시작 화면 설정)에서 바꿀 수 있습니다.</p>
+    </div>
+
     <div id="page-dashboard" class="page active">
       <div class="grid-4 mb-16 farm-stats" id="dash-farm-stats"></div>
       <div class="grid-4 mb-16 dash-stats-3" id="dash-stats"></div>
@@ -488,6 +504,7 @@
 
     <!-- 공수의 업무: 출하전검사 (AI 시료채취 내역서) -->
     <div id="page-preshipment" class="page">
+      <div id="ps-panel">
       <div class="search-bar">
         <input class="search-input" id="ps-search" placeholder="🔍  농장명, 축주명 검색 (초성 가능)" oninput="renderPreShipments()">
         <select id="ps-filter-farm" onchange="renderPreShipments()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
@@ -531,6 +548,7 @@
         AI-출하전검사.xlsx의 「의뢰서식」과 같은 항목으로 입력하고, 인쇄하면 같은 배치의 A4 시료채취 내역서가 나옵니다.
         시료채취자·의뢰기관은 기본값으로 채워지며 건별로 고칠 수 있습니다.
       </p>
+      </div>
     </div>
 
     <!-- 공수의 업무: 이동승인서 발급 -->
@@ -2392,6 +2410,28 @@
   </div>
 </div>
 
+<!-- 모달: 시작 화면 설정 (js/app.js, 이 기기 브라우저에 저장) -->
+<div class="modal-bg" id="modal-start-page">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ 시작 화면 설정</div>
+      <button class="modal-close" onclick="closeModal('modal-start-page')">✕</button>
+    </div>
+    <p class="text-muted mb-16">앱을 켜거나 새로 고칠 때 처음 보여줄 화면을 고르세요. 이 기기(브라우저)마다 따로 저장됩니다.</p>
+    <div class="start-page-opts">
+      <label class="start-page-opt"><input type="radio" name="start-page" value="home"> <span><strong>🏠 일령 · 출하전검사</strong><br><span class="text-muted">농장별 일령과 출하전검사 목록을 한 화면에</span></span></label>
+      <label class="start-page-opt"><input type="radio" name="start-page" value="dashboard"> <span><strong>📊 대시보드</strong><br><span class="text-muted">농장 요약·일령·사양표준·환경·시세 카드</span></span></label>
+      <label class="start-page-opt"><input type="radio" name="start-page" value="last"> <span><strong>↩️ 마지막에 보던 화면</strong><br><span class="text-muted">앱을 닫기 전에 보던 메뉴로 다시 엽니다</span></span></label>
+      <label class="start-page-opt"><input type="radio" name="start-page" value="other"> <span><strong>📋 다른 메뉴</strong>
+        <select id="start-page-other" onchange="document.querySelector('input[name=start-page][value=other]').checked = true"></select></span></label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-start-page')">취소</button>
+      <button class="btn btn-primary" onclick="saveStartPage()">저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- 모달: 공수의 보고서 — 사무실 정보(민감정보, DB에만 저장) -->
 <div class="modal-bg" id="modal-vet-office-info">
   <div class="modal">
@@ -2583,11 +2623,11 @@
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>
 <script src="js/schedule.js?v=20261228a"></script>
-<script src="js/dashboard.js?v=20261223a"></script>
+<script src="js/dashboard.js?v=20261230e"></script>
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261229b"></script>
 <script src="js/backup.js?v=20261230a"></script>
 <script src="js/weather.js?v=20261224a"></script>
-<script src="js/app.js?v=20261230a"></script>
+<script src="js/app.js?v=20261230e"></script>
 </body>
 </html>

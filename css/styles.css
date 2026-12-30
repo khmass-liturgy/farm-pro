@@ -1083,3 +1083,12 @@ tr.dst-bal-hist td { background:var(--bg); font-size:12px; }
 
 /* 투약 프로그램 편집: 「일령 추가」로 방금 생긴(또는 이미 있던) 줄을 잠깐 강조 */
 #day-rows-body tr.day-row-flash td { background: #fff6cc !important; transition: background .3s; }
+
+/* 시작 화면 「일령 · 출하전검사」 (index.html #page-home) · 시작 화면 설정 모달 */
+.home-section-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; font-size: 15px; font-weight: 700; }
+.home-section-title .text-muted { font-size: 12px; font-weight: 400; }
+.start-page-opts { display: flex; flex-direction: column; gap: 8px; }
+.start-page-opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: 400 !important; line-height: 1.5; }
+.start-page-opt input[type="radio"] { width: auto !important; margin-top: 4px; }
+.start-page-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-light); }
+.start-page-opt select { margin-top: 6px; width: 100%; }

@@ -87,8 +87,9 @@ function computeFarmDayAges() {
 
 const SPECIES_BADGE = { '육계': 'badge-blue', '삼계': 'badge-green', '산란계': 'badge-red', '종계': 'badge-teal', '토종닭': 'badge-amber', '오리': 'badge-teal', '기타': 'badge-purple' };
 
-function renderFarmDayAgeCard() {
-  const el = document.getElementById('dash-farm-age');
+// targetId: 대시보드(dash-farm-age)와 시작 화면 「일령 · 출하전검사」(home-farm-age)가 같은 카드를 그린다.
+function renderFarmDayAgeCard(targetId = 'dash-farm-age') {
+  const el = document.getElementById(targetId);
   if (!el) return;
   const { sections, hiddenBroilers } = computeFarmDayAges();
   // 표는 구역마다 같은 3열(농장·일령·입추일). 폰에서는 표가 옆으로 스크롤되므로 핵심인 "농장"과 "일령"이 앞에 온다.
