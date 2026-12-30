@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261230a">
+<link rel="stylesheet" href="css/styles.css?v=20261230c">
 </head>
 <body>
 
@@ -619,7 +619,7 @@
       </div>
       <p class="text-muted mt-16">
         「가축전염병 예방법 시행규칙 [별지 제5호의2서식] 가축(닭ㆍ오리)의 입식 사전 신고서」 양식(앞쪽 신고서 + 뒤쪽 소독·방역시설 점검표)으로 A4 두 장이 나옵니다.
-        농장을 고르면 신고인 정보와 그 농장의 지난 신고 내용(시설 규모·출하처·점검표)이 자동으로 채워지고, 신고인 서명은 작성 화면의 서명칸에 손가락으로 받습니다.
+        농장을 고르면 신고인 정보와 그 농장의 지난 신고 내용(시설 규모·출하처·점검표)이 자동으로 채워지고, 신고인 서명은 작성 화면의 서명칸에 손가락으로 받거나, 「🔴 도장」을 골라 신고인 이름으로 만든 도장을 찍을 수 있습니다.
       </p>
     </div>
 
@@ -2136,18 +2136,26 @@
 
     <div class="pr-sec">신고인 서명</div>
     <div class="form-row">
-      <div class="form-group"><label>서명란에 찍을 신고인 이름</label><input id="pr-signer"></div>
+      <div class="form-group"><label>서명란에 찍을 신고인 이름</label><input id="pr-signer" oninput="onPrSignerInput()"></div>
       <div class="form-group"><label>제출처 <span class="text-muted">(○○시장 귀하)</span></label><input id="pr-recipient"></div>
     </div>
-    <div class="pr-sig-wrap">
+    <div class="pr-chips pr-sign-mode">
+      <label class="pr-chip"><input type="radio" name="pr-sign-mode" value="sign" onchange="setPrSignMode('sign')"> ✍️ 손 서명</label>
+      <label class="pr-chip"><input type="radio" name="pr-sign-mode" value="seal" onchange="setPrSignMode('seal')"> 🔴 도장</label>
+    </div>
+    <div class="pr-sig-wrap" id="pr-sig-draw">
       <canvas id="pr-sig-canvas" class="pr-sig-canvas" aria-label="신고인 서명칸"></canvas>
       <div class="pr-sig-guide">여기에 손가락(또는 마우스)으로 서명하세요</div>
     </div>
+    <div class="pr-seal-box" id="pr-seal-box" hidden>
+      <div class="pr-seal-paper"><span class="pr-seal-hint">(서명 또는 인)</span><img id="pr-seal-img" class="pr-seal-img" alt="도장 미리보기" hidden></div>
+      <div class="pr-seal-help">신고인 이름으로 도장을 만들었습니다.<br>이름을 고치면 도장도 바로 바뀝니다.</div>
+    </div>
     <div class="pr-sig-bar">
       <span id="pr-sig-state" class="pr-sig-state"></span>
-      <button type="button" class="btn btn-outline btn-sm" onclick="clearPrSignature()">🧽 지우기</button>
+      <button type="button" class="btn btn-outline btn-sm" id="pr-sig-clear" onclick="clearPrSignature()">🧽 지우기</button>
     </div>
-    <div class="text-muted" style="font-size:11px;margin-top:4px">서명은 앞쪽 「(서명 또는 인)」과 뒤쪽 개인정보 동의서 서명란 두 곳에 같이 찍힙니다.</div>
+    <div class="text-muted" style="font-size:11px;margin-top:4px">서명(또는 도장)은 앞쪽 「(서명 또는 인)」과 뒤쪽 개인정보 동의서 서명란 두 곳에 같이 찍힙니다.</div>
 
     <div class="modal-footer pr-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-placement-report')">취소</button>
@@ -2547,7 +2555,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261230a"></script>
+<script src="js/supabaseClient.js?v=20261230c"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2570,7 +2578,7 @@
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
 <script src="js/henShipment.js?v=20261229a"></script>
 <script src="js/necropsyReport.js?v=20261229a"></script>
-<script src="js/placementReport.js?v=20261230b"></script>
+<script src="js/placementReport.js?v=20261230c"></script>
 <script src="js/vetReport.js?v=20261229a"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>

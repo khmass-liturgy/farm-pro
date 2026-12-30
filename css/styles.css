@@ -601,6 +601,13 @@ option.opt-inject { color: #c62828; font-weight: 700; }
 .pr-sig-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
 .pr-sig-state { font-size: 12px; color: var(--text-secondary); }
 .pr-sig-state.ok { color: #1a7f37; font-weight: 700; }
+.pr-sign-mode { margin-bottom: 8px; }
+.pr-seal-box { display: flex; align-items: center; gap: 16px; padding: 12px 14px; background: #fff; border: 2px dashed #9aa5b1; border-radius: 10px; }
+.pr-seal-box[hidden], .pr-sig-bar .btn[hidden] { display: none; }
+.pr-seal-paper { position: relative; flex: none; width: 140px; height: 120px; display: flex; align-items: center; justify-content: center; }
+.pr-seal-hint { font-size: 13px; color: #555; }
+.pr-seal-img { position: absolute; left: 50%; top: 50%; width: 104px; height: 104px; margin: -52px 0 0 -52px; opacity: .9; }
+.pr-seal-help { font-size: 12px; color: #555; line-height: 1.6; }
 /* 입식신고 모달은 버튼이 4개라 휴대폰 폭에서 넘친다 — 줄바꿈을 허용한다. */
 .modal-footer.pr-footer { flex-wrap: wrap; }
 
@@ -937,6 +944,7 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .pr-sign-slot { position: relative; display: inline-block; vertical-align: middle; }
 .pr-sign-hint { font-size: 8pt; color: #555; }
 .pr-sig-img { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.pr-sig-img.seal { opacity: .9; }
 .pr-to { font-size: 11pt; margin: 1mm 0; }
 .pr-to b { font-size: 13pt; }
 .pr-attach > td { font-size: 8.5pt; vertical-align: middle; padding: 3.2mm 2.4mm; }

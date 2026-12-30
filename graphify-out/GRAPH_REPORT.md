@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-30)
 
 ## Corpus Check
-- 49 files · ~160,817 words
+- 49 files · ~162,275 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1279 nodes · 2578 edges · 61 communities (56 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.85)
+- 1287 nodes · 2602 edges · 61 communities (56 shown, 5 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 40 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5dffb69f`
+- Built from commit: `69109a08`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -89,10 +89,10 @@
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
   CLAUDE.md → js/kakao.js
-- `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
-  js/programs.js → js/print.js
 - `buildPrintPdf()` --indirect_call--> `mpLoadScript()`  [INFERRED]
   js/print.js → js/movePermitBulk.js
+- `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
+  js/programs.js → js/print.js
 
 ## Import Cycles
 - None detected.
@@ -101,7 +101,7 @@
 
 ### Community 0 - "programs.js"
 Cohesion: 0.11
-Nodes (24): addDpDrugSlot(), addDrugSlot(), addFeedSlot(), applyCocciTestToDays(), COCCI_TEST_DAYS, collectDpDrugs(), dpDrugSlotHtml(), duplicateProgram() (+16 more)
+Nodes (22): addFeedSlot(), applyCocciTestToDays(), applyProgramAutoName(), COCCI_TEST_DAYS, collectDpDrugs(), duplicateProgram(), editingDayPlan, farmBreedDefault() (+14 more)
 
 ### Community 1 - "drugSearch.js"
 Cohesion: 0.07
@@ -116,8 +116,8 @@ Cohesion: 0.08
 Nodes (50): buildMovePermitFrameHtml(), buildMovePermitHtml(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit(), MP_BREED_BY_SPECIES (+42 more)
 
 ### Community 4 - "movePermitBulk.js"
-Cohesion: 0.07
-Nodes (52): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), downloadSelectedMovePermitsPdf(), getGmailAccessToken(), issueMpBulk() (+44 more)
+Cohesion: 0.06
+Nodes (53): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), downloadSelectedMovePermitsPdf(), getGmailAccessToken(), issueMpBulk() (+45 more)
 
 ### Community 5 - "vetReport.js"
 Cohesion: 0.07
@@ -296,12 +296,12 @@ Cohesion: 0.23
 Nodes (15): addProgramDayFromInput(), dayPlanHasContent(), ensureProgramDayRow(), generateDayRows(), onProgramBreedChange(), onProgramDurationChange(), onProgramSpeciesChange(), programDayRowHasInput() (+7 more)
 
 ### Community 54 - "renderPrograms"
-Cohesion: 0.18
-Nodes (16): buildFeedSection(), dayDrugPillsHtml(), deleteProgram(), filteredPrograms(), kakaoSendSelectedPrograms(), programAgeInfo(), programBreedName(), programEffectiveBreed() (+8 more)
+Cohesion: 0.20
+Nodes (15): buildFeedSection(), dayDrugPillsHtml(), deleteProgram(), filteredPrograms(), programAgeInfo(), programBreedName(), programEffectiveBreed(), programEnvFor() (+7 more)
 
 ### Community 55 - "buildProgramDayRow"
-Cohesion: 0.24
-Nodes (12): allowedVaccineSpecies(), applyProgramAutoName(), applyProgramBreedDefault(), buildProgramDayRow(), currentProgramFarmType(), getVaccineOptions(), onProgramFarmChange(), openDayPlanModal() (+4 more)
+Cohesion: 0.21
+Nodes (14): addDpDrugSlot(), addDrugSlot(), allowedVaccineSpecies(), applyProgramBreedDefault(), buildProgramDayRow(), currentProgramFarmType(), dpDrugSlotHtml(), getDrugOptions() (+6 more)
 
 ### Community 56 - "programBatchHouseLabel"
 Cohesion: 0.38
@@ -312,8 +312,8 @@ Cohesion: 0.29
 Nodes (8): dayDrugLabel(), dayVaccineLabel(), dayVaccinePillHtml(), dayVaccinePrintHtml(), injectByParts(), isInjectVaccine(), paintVaccineInputs(), refDayCellHtml()
 
 ### Community 58 - "placementReport.js"
-Cohesion: 0.08
-Nodes (53): addPrScheduleRow(), buildPlacementReportHtml(), buildPlacementReportPages(), clearPrSignature(), copySelectedPlacementReport(), deleteSelectedPlacementReports(), editSelectedPlacementReport(), kakaoSendSelectedPlacementReports() (+45 more)
+Cohesion: 0.07
+Nodes (61): addPrScheduleRow(), buildPlacementReportHtml(), buildPlacementReportPages(), clearPrSignature(), copySelectedPlacementReport(), deleteSelectedPlacementReports(), editSelectedPlacementReport(), kakaoSendSelectedPlacementReports() (+53 more)
 
 ### Community 59 - "updateDpNote"
 Cohesion: 0.33
@@ -331,17 +331,17 @@ Nodes (6): onDrugSelectChange(), onVaccineSelectChange(), paintDayVaccine(), pro
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
+- **Why does `kakaoSendSelectedPrograms()` connect `movePermitBulk.js` to `programs.js`, `renderPrograms`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
-- **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
-  _High betweenness centrality (0.004) - this node is a cross-community bridge._
+  _Cohesion score 0.11076923076923077 - nodes in this community are weakly interconnected._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06801346801346801 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
   _Cohesion score 0.083710407239819 - nodes in this community are weakly interconnected._
+- **Should `movePermitBulk.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.06453634085213032 - nodes in this community are weakly interconnected._

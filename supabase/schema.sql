@@ -608,6 +608,10 @@ create table if not exists placement_reports (
   updated_at timestamptz not null default now()
 );
 
+-- sign_mode: 'sign'(손 서명) | 'seal'(도장 — 신고인 이름으로 만든 빨간 도장 그림). null은 예전 건(=손 서명).
+-- 어느 쪽이든 그림은 signature에 PNG로 들어가고, 인쇄 때 「(서명 또는 인)」 위에 겹쳐 찍힌다.
+alter table placement_reports add column if not exists sign_mode text;
+
 create index if not exists idx_placement_reports_farm_id on placement_reports(farm_id);
 create index if not exists idx_placement_reports_report_date on placement_reports(report_date);
 

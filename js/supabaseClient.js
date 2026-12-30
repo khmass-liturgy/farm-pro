@@ -357,7 +357,7 @@ const TABLES = {
         disinfect_ok: o.disinfectOk !== false, quarantine_ok: o.quarantineOk !== false, working_ok: o.workingOk !== false,
         checklist: o.checklist && typeof o.checklist === 'object' ? o.checklist : {},
         report_date: o.reportDate, recipient: o.recipient || null,
-        signer_name: o.signerName || null, signature: o.signature || null,
+        signer_name: o.signerName || null, signature: o.signature || null, sign_mode: o.signMode || null,
         created_by_email: o.createdByEmail || null,
       };
     },
@@ -375,7 +375,7 @@ const TABLES = {
         disinfectOk: r.disinfect_ok, quarantineOk: r.quarantine_ok, workingOk: r.working_ok,
         checklist: r.checklist || {},
         reportDate: r.report_date, recipient: r.recipient,
-        signerName: r.signer_name, signature: r.signature,
+        signerName: r.signer_name, signature: r.signature, signMode: r.sign_mode || (r.signature ? 'sign' : null),
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
     },

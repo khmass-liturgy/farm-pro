@@ -159,7 +159,7 @@ function renderPlacementReports() {
       <td>${r.placementCount != null ? Number(r.placementCount).toLocaleString() + '수' : '-'}</td>
       <td style="font-size:12px">${prEsc(prScheduleText(r) || '-')}</td>
       <td style="font-size:12px">${prEsc(r.supplierRep || '-')}</td>
-      <td style="text-align:center">${r.signature ? '<span class="badge badge-green">서명</span>' : '<span class="text-muted" style="font-size:11px">없음</span>'}</td>
+      <td style="text-align:center">${!r.signature ? '<span class="text-muted" style="font-size:11px">없음</span>' : r.signMode === 'seal' ? '<span class="badge badge-red">도장</span>' : '<span class="badge badge-green">서명</span>'}</td>
     </tr>`).join('');
 }
 
@@ -400,7 +400,10 @@ function openPlacementReportModal(id, copyFromId) {
   if (!id) onPrFarmChange(false);
   else document.getElementById('pr-farm-info').textContent = '';
   openModal('modal-placement-report');
-  prSigReset(rec?.signature || null);
+  // 서명 방식: 편집·복제는 그 건을 따르고, 새 건은 마지막으로 쓴 방식(이 기기 기준).
+  const mode = src ? (src.signMode === 'seal' ? 'seal' : 'sign') : (localStorage.getItem('prSignMode') === 'seal' ? 'seal' : 'sign');
+  prSigReset(mode === 'seal' ? null : (rec?.signature || null));
+  setPrSignMode(mode);
 }
 
 function prCollect() {
@@ -430,12 +433,14 @@ function prCollect() {
     reportDate: v('pr-report-date'),
     recipient: v('pr-recipient'),
     signerName: v('pr-signer'),
-    signature: prSigExport(),
+    signMode: prSignMode,
+    signature: prSignMode === 'seal' ? prMakeSealDataUrl(v('pr-signer')) : prSigExport(),
   };
 }
 
 // after: '' | 'pdf' | 'print' — 저장한 다음 바로 PDF 저장 / 인쇄까지 한다.
 async function savePlacementReport(after) {
+  if (prSignMode === 'seal') await prLoadSealFont(prSealName(document.getElementById('pr-signer').value));
   const data = prCollect();
   if (!data.farmId || !data.reportDate) { alert('농장과 신고일은 필수입니다.'); return; }
   if (!data.farmName) { alert('농장명을 입력하세요.'); return; }
@@ -445,6 +450,7 @@ async function savePlacementReport(after) {
     if (editingId.placementReport) saved = await updateRow('placementReports', editingId.placementReport, data);
     else saved = await insertRow('placementReports', data);
   } catch (e) { alert('저장 실패: ' + e.message); return; }
+  try { localStorage.setItem('prSignMode', prSignMode); } catch (_) {}
   editingId.placementReport = null;
   closeModal('modal-placement-report');
   populatePrFarmFilter();
@@ -546,6 +552,12 @@ function prSigRedraw() {
 function prSigUpdateState() {
   const el = document.getElementById('pr-sig-state');
   if (!el) return;
+  if (prSignMode === 'seal') {
+    const has = !!prSealName(document.getElementById('pr-signer')?.value);
+    el.textContent = has ? '✓ 도장 — 앞쪽·뒤쪽 「(서명 또는 인)」 위에 찍힙니다' : '위 「서명란에 찍을 신고인 이름」을 넣으면 그 이름으로 도장이 만들어집니다';
+    el.className = has ? 'pr-sig-state ok' : 'pr-sig-state';
+    return;
+  }
   const has = prSig.strokes.length || prSig.baseUrl;
   el.textContent = has ? '✓ 서명됨' : '서명 없음 — 비워 두면 서명칸이 빈 채로 인쇄되어 직접 서명·날인할 수 있습니다';
   el.className = has ? 'pr-sig-state ok' : 'pr-sig-state';
@@ -593,15 +605,134 @@ function prPngSize(dataUrl) {
   } catch (_) { return null; }
 }
 
+// ─── 도장 ──────────────────────────────────────────────────────────────────
+// 신고인 이름으로 빨간 원형 도장 그림(PNG)을 만든다. 2자는 세로, 3자는 성을 오른쪽에 크게 + 이름 두 자를
+// 왼쪽에 세로로, 4자 이상은 오른쪽 줄부터 위→아래로 읽는 전통 배치. 글자는 칸을 채우게 늘리고 획을 고르게
+// 굵혀 인장처럼 보이게 하며, 잉크 빈틈·얼룩은 이름을 씨앗으로 만들어 같은 이름이면 늘 같은 도장이 나온다.
+// 글꼴은 나눔명조 ExtraBold(구글 폰트, 필요한 글자만 받음) → 기기의 명조 순. 그림을 PNG로 저장해 두므로
+// 인쇄·PDF·카톡은 어느 기기에서 열어도 같은 도장이 찍힌다.
+const PR_SEAL_FONT = '"Nanum Myeongjo","Batang","AppleMyungjo","Noto Serif KR","Noto Serif CJK KR",serif';
+const PR_SEAL_COLOR = '#c8161e';
+function prSealName(name) { return String(name || '').replace(/[^\p{L}]/gu, '').slice(0, 6); }
+function prSeededRandom(str) {
+  let h = 1779033703 ^ str.length;
+  for (const ch of str) { h = Math.imul(h ^ ch.codePointAt(0), 3432918353); h = (h << 13) | (h >>> 19); }
+  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+function prSealCells(n, x, y, w, h, gap) {
+  const col = (cx, cw, k) => Array.from({ length: k }, (_, i) => ({ x: cx, y: y + i * (h + gap) / k, w: cw, h: (h + gap) / k - gap }));
+  if (n <= 2) return col(x, w, n);
+  const right = n === 3 ? 1 : Math.ceil(n / 2), cw = (w - gap) / 2;
+  return [...col(x + cw + gap, cw, right), ...col(x, cw, n - right)];
+}
+function prMakeSealDataUrl(name, opt = {}) {
+  const chars = [...prSealName(name)];
+  if (!chars.length) return null;
+  const S = 320, c = document.createElement('canvas'); c.width = c.height = S;
+  const ctx = c.getContext('2d');
+  const rnd = prSeededRandom(chars.join(''));
+  const cx = S / 2, cy = S / 2, R = S / 2 - 4, ring = S * (opt.ring || 0.06);
+  ctx.fillStyle = PR_SEAL_COLOR;
+  // 테두리 — 아주 조금 울퉁불퉁한 고리(바깥 원 − 안쪽 원)
+  const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+  const rr = (base, a) => base + S * (0.004 * Math.sin(3 * a + ph[0]) + 0.003 * Math.sin(5 * a + ph[1]) + 0.002 * Math.sin(11 * a + ph[2]));
+  ctx.beginPath();
+  for (let i = 0; i <= 180; i++) { const a = i / 180 * Math.PI * 2, r = rr(R, a); ctx[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  for (let i = 180; i >= 0; i--) { const a = i / 180 * Math.PI * 2, r = rr(R - ring, a + 1); ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  ctx.fill('evenodd');
+  // 글자 — 칸을 꽉 채우게 늘려 그린다(인장 글씨처럼). 지나친 찌그러짐은 maxStretch로 막고,
+  // 명조의 가는 가로획이 묻히지 않게 글자 층을 사방으로 조금씩 겹쳐 찍어 획을 고르게 굵힌다.
+  const Ri = R - ring - S * 0.03, side = Ri * (opt.box || 1.5), gap = S * 0.04;
+  const g = document.createElement('canvas'); g.width = g.height = S;
+  const gx = g.getContext('2d');
+  const F = 200; gx.font = `800 ${F}px ${PR_SEAL_FONT}`; gx.textBaseline = 'alphabetic'; gx.textAlign = 'left'; gx.fillStyle = PR_SEAL_COLOR;
+  prSealCells(chars.length, cx - side / 2, cy - side / 2, side, side, gap).forEach((cell, i) => {
+    const m = gx.measureText(chars[i]);
+    const L = m.actualBoundingBoxLeft, gw = L + m.actualBoundingBoxRight, A = m.actualBoundingBoxAscent, gh = A + m.actualBoundingBoxDescent;
+    let sx = cell.w / gw, sy = cell.h / gh;
+    const maxStretch = opt.maxStretch || 1.7;
+    if (sx / sy > maxStretch) sx = sy * maxStretch; else if (sy / sx > maxStretch) sy = sx * maxStretch;
+    const dx = cell.x + (cell.w - gw * sx) / 2, dy = cell.y + (cell.h - gh * sy) / 2;
+    gx.save(); gx.translate(dx, dy); gx.scale(sx, sy); gx.fillText(chars[i], L, A); gx.restore();
+  });
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, Ri + S * 0.012, 0, Math.PI * 2); ctx.clip();
+  const t = S * (opt.bold ?? 0.0055);
+  for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; ctx.drawImage(g, t * Math.cos(a), t * Math.sin(a)); }
+  ctx.drawImage(g, 0, 0);
+  ctx.restore();
+  // 잉크 — 작은 빈틈과 옅은 얼룩(이름마다 같은 모양)
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 70; i++) {
+    const a = rnd() * 6.283, d = Math.sqrt(rnd()) * R, r = S * (0.0015 + rnd() * rnd() * 0.006);
+    ctx.globalAlpha = 0.25 + rnd() * 0.45;
+    ctx.beginPath(); ctx.arc(cx + d * Math.cos(a), cy + d * Math.sin(a), r, 0, 6.283); ctx.fill();
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = rnd() * 6.283, d = rnd() * R * 0.8, r = S * (0.08 + rnd() * 0.1);
+    const g = ctx.createRadialGradient(cx + d * Math.cos(a), cy + d * Math.sin(a), 0, cx + d * Math.cos(a), cy + d * Math.sin(a), r);
+    g.addColorStop(0, 'rgba(0,0,0,' + (0.12 + rnd() * 0.12) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  // 색은 한 가지로, 투명도는 16단계로 맞춰 PNG를 작게(약 30KB → 서명 칸 하나에 충분한 해상도).
+  const id = ctx.getImageData(0, 0, S, S), px = id.data;
+  for (let k = 0; k < px.length; k += 4) { px[k] = 200; px[k + 1] = 22; px[k + 2] = 30; px[k + 3] = Math.round(px[k + 3] / 17) * 17; }
+  ctx.putImageData(id, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+let prSignMode = 'sign';
+
+function prLoadSealFont(text) {
+  let css = document.getElementById('pr-seal-font-css');
+  if (!css) {
+    css = document.createElement('link');
+    css.id = 'pr-seal-font-css'; css.rel = 'stylesheet';
+    css.href = 'https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@800&display=swap';
+    document.head.appendChild(css);
+  }
+  const sheet = css.sheet ? Promise.resolve() : new Promise(r => { css.addEventListener('load', r, { once: true }); css.addEventListener('error', r, { once: true }); });
+  const load = sheet.then(() => document.fonts.load('800 48px "Nanum Myeongjo"', text || '가')).catch(() => {});
+  return Promise.race([load, new Promise(r => setTimeout(r, 3000))]); // 못 받으면 기기 글꼴로 그린다
+}
+
+function setPrSignMode(mode) {
+  prSignMode = mode === 'seal' ? 'seal' : 'sign';
+  document.querySelectorAll('input[name="pr-sign-mode"]').forEach(r => { r.checked = r.value === prSignMode; });
+  document.getElementById('pr-sig-draw').hidden = prSignMode === 'seal';
+  document.getElementById('pr-seal-box').hidden = prSignMode !== 'seal';
+  document.getElementById('pr-sig-clear').hidden = prSignMode === 'seal';
+  if (prSignMode === 'seal') prRenderSealPreview();
+  else requestAnimationFrame(prSigRedraw); // 숨겨져 있던 캔버스는 폭이 0이었다
+  prSigUpdateState();
+}
+
+let prSealTimer = null;
+function onPrSignerInput() {
+  if (prSignMode !== 'seal') return;
+  clearTimeout(prSealTimer);
+  prSealTimer = setTimeout(prRenderSealPreview, 150);
+}
+
+async function prRenderSealPreview() {
+  const name = document.getElementById('pr-signer').value;
+  const img = document.getElementById('pr-seal-img');
+  const draw = () => { const url = prMakeSealDataUrl(name); img.hidden = !url; if (url) img.src = url; prSigUpdateState(); };
+  draw(); // 글꼴을 받기 전에도 바로 보여 주고, 받으면 다시 그린다
+  await prLoadSealFont(prSealName(name));
+  if (prSignMode === 'seal' && document.getElementById('pr-signer').value === name) draw();
+}
+
 // ─── A4 인쇄 서식 ──────────────────────────────────────────────────────────
-// 「(서명 또는 인)」 위에 서명 이미지를 겹쳐 놓는다(과거 신고서에서 서명 그림을 붙이던 자리).
+// 「(서명 또는 인)」 위에 서명(또는 도장) 그림을 겹쳐 놓는다(과거 신고서에서 서명 그림을 붙이던 자리).
 function prSignSlot(rec) {
   const size = rec.signature ? prPngSize(rec.signature) : null;
   let img = '';
   if (rec.signature) {
-    let h = 13, w = size ? h * size.w / size.h : 30;
+    let h = rec.signMode === 'seal' ? 14 : 13, w = size ? h * size.w / size.h : 30;
     if (w > 34) { h = h * 34 / w; w = 34; }
-    img = `<img class="pr-sig-img" src="${prEsc(rec.signature)}" alt="" style="width:${w.toFixed(1)}mm;height:${h.toFixed(1)}mm;margin-left:${(-w / 2).toFixed(1)}mm;margin-top:${(-h / 2).toFixed(1)}mm">`;
+    img = `<img class="pr-sig-img${rec.signMode === 'seal' ? ' seal' : ''}" src="${prEsc(rec.signature)}" alt="" style="width:${w.toFixed(1)}mm;height:${h.toFixed(1)}mm;margin-left:${(-w / 2).toFixed(1)}mm;margin-top:${(-h / 2).toFixed(1)}mm">`;
   }
   return `<span class="pr-sign-slot"><span class="pr-sign-hint">(서명 또는 인)</span>${img}</span>`;
 }
