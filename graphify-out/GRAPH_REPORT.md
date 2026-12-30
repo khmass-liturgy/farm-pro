@@ -1,7 +1,7 @@
 # Graph Report - farm-pro  (2026-12-30)
 
 ## Corpus Check
-- 49 files · ~165,886 words
+- 49 files · ~165,917 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ca151891`
+- Built from commit: `90a646e4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -337,13 +337,13 @@ Nodes (16): dstBinarize(), dstDetectRotation(), dstDetectRotationPaddle(), dstDr
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
-  _High betweenness centrality (0.004) - this node is a cross-community bridge._
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
 - **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
-  _High betweenness centrality (0.004) - this node is a cross-community bridge._
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**

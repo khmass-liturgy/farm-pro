@@ -484,6 +484,7 @@ async function savePlacementReport(after) {
 // 캔버스 크기가 바뀌어도 획이 사라지지 않게). 편집으로 열면 저장된 서명 이미지를 바탕에 깔아 두고,
 // 「지우기」를 누르기 전까지는 그대로 다시 저장한다(새 획을 그으면 그 위에 덧그린 그림으로 저장).
 const prSig = { strokes: [], cur: null, base: null, baseUrl: null };
+const PR_SIG_LINE = 5.5; // 손 서명 선 굵기(px)
 
 function prSigCanvas() { return document.getElementById('pr-sig-canvas'); }
 
@@ -549,7 +550,9 @@ function prSigRedraw() {
     ctx.drawImage(b, (w - b.width * s) / 2, (h - b.height * s) / 2, b.width * s, b.height * s);
   }
   ctx.strokeStyle = '#111';
-  ctx.lineWidth = 2.6;
+  // 서명칸(높이 170px)에 쓴 서명이 인쇄에선 높이 13mm 안팎으로 줄어든다. 2.6px이면 0.3mm쯤이라 흐려 보여
+  // 굵은 펜(약 0.6mm) 느낌이 나도록 5.5px로 그린다.
+  ctx.lineWidth = PR_SIG_LINE;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (const s of prSig.strokes) {

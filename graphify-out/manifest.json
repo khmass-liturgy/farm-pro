@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1798631601.99228,
-    "seen": 1798631652.6664834,
-    "ast_hash": "079b619fc5d27c8aaf422ba0726ff2ef",
+    "mtime": 1798631681.7266364,
+    "seen": 1798631738.2841966,
+    "ast_hash": "910563574b8082808a4503d8f597450c",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -379,9 +379,9 @@
     "semantic_hash": ""
   },
   "js/placementReport.js": {
-    "mtime": 1798631591.6749432,
-    "seen": 1798631652.6661048,
-    "ast_hash": "e89119de90fd2b9fb18ff179296ea037",
+    "mtime": 1798631681.6960957,
+    "seen": 1798631738.2837965,
+    "ast_hash": "39cd38a0cb806c2a94704ff10b6f43ee",
     "semantic_hash": ""
   }
 }
