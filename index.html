@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261230g">
+<link rel="stylesheet" href="css/styles.css?v=20261230j">
 </head>
 <body>
 
@@ -664,7 +664,7 @@
             <thead>
               <tr>
                 <th style="text-align:center"><input type="checkbox" id="hs-check-all" onchange="toggleHsSelectAll(this.checked)" title="전체 선택"></th>
-                <th>발급번호</th><th>신청일</th><th>농장</th><th>출하수수</th><th>출하주령</th><th>출하(예정)일</th><th>출하(예정)도축장</th>
+                <th>발급번호</th><th>신청일</th><th>농장</th><th>출하수수</th><th>출하주령</th><th>출하(예정)일</th><th>출하(예정)도축장</th><th style="text-align:center">서명</th>
               </tr>
             </thead>
             <tbody id="hs-tbody"></tbody>
@@ -2226,7 +2226,7 @@
     </div>
     <div class="text-muted mb-16" id="hs-farm-info">농장을 선택하면 축주명·주소·연락처가 자동으로 채워집니다.</div>
     <div class="form-row">
-      <div class="form-group"><label>2. 농장주</label><input id="hs-owner"></div>
+      <div class="form-group"><label>2. 농장주</label><input id="hs-owner" oninput="onHsOwnerInput()"></div>
       <div class="form-group"><label>연락처</label><input id="hs-phone"></div>
     </div>
     <div class="form-group"><label>3. 농장주소</label><input id="hs-address"></div>
@@ -2252,6 +2252,25 @@
       <div class="form-group"><label>신청일 *</label><input id="hs-applied-at" type="date" min="1900-01-01" max="2999-12-31" onchange="onHsAppliedAtChange()"></div>
       <div class="form-group"><label>의뢰기관명</label><input id="hs-request-org"></div>
     </div>
+
+    <div class="pr-sec">농장주 서명</div>
+    <div class="pr-chips pr-sign-mode">
+      <label class="pr-chip"><input type="radio" name="hs-sign-mode" value="sign" onchange="setHsSignMode('sign')"> ✍️ 손 서명</label>
+      <label class="pr-chip"><input type="radio" name="hs-sign-mode" value="seal" onchange="setHsSignMode('seal')"> 🔴 도장</label>
+    </div>
+    <div class="pr-sig-wrap" id="hs-sig-draw">
+      <canvas id="hs-sig-canvas" class="pr-sig-canvas" aria-label="농장주 서명칸"></canvas>
+      <div class="pr-sig-guide">여기에 손가락(또는 마우스)으로 서명하세요</div>
+    </div>
+    <div class="pr-seal-box" id="hs-seal-box" hidden>
+      <div class="pr-seal-paper"><span class="pr-seal-hint">(서명 또는 인)</span><img id="hs-seal-img" class="pr-seal-img" alt="도장 미리보기" hidden></div>
+      <div class="pr-seal-help">「2. 농장주」 이름으로 도장을 만들었습니다.<br>이름을 고치면 도장도 바로 바뀝니다.</div>
+    </div>
+    <div class="pr-sig-bar">
+      <span id="hs-sig-state" class="pr-sig-state"></span>
+      <button type="button" class="btn btn-outline btn-sm" id="hs-sig-clear" onclick="clearHsSignature()">🧽 지우기</button>
+    </div>
+
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-hen-shipment')">취소</button>
       <button class="btn btn-primary" onclick="saveHenShipment()">저장</button>
@@ -2622,7 +2641,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261230f"></script>
+<script src="js/supabaseClient.js?v=20261230j"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2643,9 +2662,10 @@
 <script src="js/movePermit.js?v=20261223a"></script>
 <script src="js/movePermitBulk.js?v=20261221a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
-<script src="js/henShipment.js?v=20261229a"></script>
+<script src="js/signature.js?v=20261230j"></script>
+<script src="js/henShipment.js?v=20261230j"></script>
 <script src="js/necropsyReport.js?v=20261229a"></script>
-<script src="js/placementReport.js?v=20261230i"></script>
+<script src="js/placementReport.js?v=20261230j"></script>
 <script src="js/vetReport.js?v=20261229a"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>

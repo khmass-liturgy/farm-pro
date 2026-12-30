@@ -325,6 +325,7 @@ const TABLES = {
         ship_date: o.shipDate || null, slaughterhouse: o.slaughterhouse || null,
         reexam: !!o.reexam,
         applied_at: o.appliedAt, request_org: o.requestOrg || null,
+        signature: o.signature || null, sign_mode: o.signMode || null,
         created_by_email: o.createdByEmail || null,
       };
     },
@@ -337,6 +338,7 @@ const TABLES = {
         shipDate: r.ship_date, slaughterhouse: r.slaughterhouse,
         reexam: r.reexam,
         appliedAt: r.applied_at, requestOrg: r.request_org,
+        signature: r.signature || null, signMode: r.sign_mode || (r.signature ? 'sign' : null),
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
     },

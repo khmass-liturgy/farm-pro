@@ -820,8 +820,9 @@ body { display: block !important; height: auto !important; overflow: visible !im
    이름 오른쪽에 붙는 개인 서명이라, 겹치지 않고 나란히 놓는다. 글자 크기는
    기존 10pt의 2배인 20pt로 키웠다. */
 .hs-signer { text-align: right; font-size: 20pt; font-weight: 700; margin-top: 16pt; }
-.hs-signature-wrap { display: inline-block; width: 32mm; height: 12mm; vertical-align: middle; position: relative; margin: 0 4pt; }
-.hs-signature { position: absolute; width: 100%; height: 100%; object-fit: contain; opacity: 0.92; pointer-events: none; }
+.hs-sign-slot { position: relative; display: inline-block; vertical-align: middle; margin-left: 1.5mm; }
+.hs-sig-img { position: absolute; top: 50%; pointer-events: none; }
+.hs-sig-img.seal { opacity: .9; }
 
 /* 공수의 보고서 — 여비/활동수당 청구서(첨부 「청구서.xlsx」의 칸 배치·글꼴 그대로). 왼쪽 여백은 원본
    엑셀의 인쇄 여백(좌 15mm, 상 19mm)에 맞춘다(@page 여백 10mm에 더해서). */

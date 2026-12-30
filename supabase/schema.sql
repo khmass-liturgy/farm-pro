@@ -563,6 +563,11 @@ drop trigger if exists trg_hen_shipments_updated_at on hen_shipments;
 create trigger trg_hen_shipments_updated_at before update on hen_shipments
   for each row execute function set_updated_at();
 
+-- 농장주 서명(입식신고와 같은 방식). signature = 손 서명 또는 농장주 이름 도장 PNG(data URL),
+-- sign_mode: 'sign'(손 서명) | 'seal'(도장). 둘 다 비어 있는 예전 건은 출력할 때 농장주 이름으로 도장을 찍는다.
+alter table hen_shipments add column if not exists signature text;
+alter table hen_shipments add column if not exists sign_mode text;
+
 -- ─────────────────────────────────────────────────────────────────────────
 -- placement_reports — 공수의 업무: 입식신고
 -- 「가축전염병 예방법 시행규칙 [별지 제5호의2서식] 가축(닭ㆍ오리)의 입식 사전 신고서」 한 장 = 한 행.

@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-30)
 
 ## Corpus Check
-- 49 files · ~165,917 words
+- 50 files · ~166,974 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1324 nodes · 2730 edges · 62 communities (57 shown, 5 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 42 edges (avg confidence: 0.85)
+- 1346 nodes · 2762 edges · 63 communities (58 shown, 5 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `90a646e4`
+- Built from commit: `0200fe71`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -74,6 +74,7 @@
 - updateDpNote
 - updateDayNote
 - dstReadImage
+- signature.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `renderDrugStatements()` - 22 edges
@@ -98,7 +99,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (62 total, 5 thin omitted)
+## Communities (63 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.11
@@ -173,8 +174,8 @@ Cohesion: 0.33
 Nodes (12): deleteVetWorkEtcSaved(), onVetWorkEtcChange(), openVetOfficeInfoModal(), printVetWorkReport(), renderVetInvoiceSummary(), renderVetWorkEtc(), saveVetOfficeInfo(), saveVetWorkEtcCustom() (+4 more)
 
 ### Community 18 - "henShipment.js"
-Cohesion: 0.20
-Nodes (17): buildHenShipmentHtml(), deleteSelectedHenShipments(), editSelectedHenShipment(), HS_FIXED, hsNextDocNo(), hsSelectedIds, kakaoSendSelectedHenShipments(), onHsAppliedAtChange() (+9 more)
+Cohesion: 0.14
+Nodes (29): buildHenShipmentHtml(), deleteSelectedHenShipments(), editSelectedHenShipment(), HS_FIXED, hsAutoSeal(), hsEscAttr(), hsNextDocNo(), hsPad (+21 more)
 
 ### Community 19 - "renderVetSavedPanel"
 Cohesion: 0.20
@@ -313,8 +314,8 @@ Cohesion: 0.29
 Nodes (8): dayDrugLabel(), dayVaccineLabel(), dayVaccinePillHtml(), dayVaccinePrintHtml(), injectByParts(), isInjectVaccine(), paintVaccineInputs(), refDayCellHtml()
 
 ### Community 58 - "placementReport.js"
-Cohesion: 0.07
-Nodes (68): addPrScheduleRow(), buildPlacementReportHtml(), buildPlacementReportPages(), clearPrSignature(), copySelectedPlacementReport(), deleteSelectedPlacementReports(), editSelectedPlacementReport(), kakaoSendSelectedPlacementReports() (+60 more)
+Cohesion: 0.08
+Nodes (57): addPrScheduleRow(), buildPlacementReportHtml(), buildPlacementReportPages(), copySelectedPlacementReport(), deleteSelectedPlacementReports(), editSelectedPlacementReport(), kakaoSendSelectedPlacementReports(), onPrFarmChange() (+49 more)
 
 ### Community 59 - "updateDpNote"
 Cohesion: 0.33
@@ -328,22 +329,26 @@ Nodes (6): onDrugSelectChange(), onVaccineSelectChange(), paintDayVaccine(), pro
 Cohesion: 0.19
 Nodes (16): dstBinarize(), dstDetectRotation(), dstDetectRotationPaddle(), dstDrawRotated(), dstEstimateSkew(), dstGetPaddle(), dstLineProfile(), dstLooksSideways() (+8 more)
 
+### Community 62 - "signature.js"
+Cohesion: 0.19
+Nodes (17): sealCache, sealCachedUrl(), sealCells(), sealFontChars, sealLoadFont(), sealMakeDataUrl(), sealName(), sealPrepareFont() (+9 more)
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 292 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 295 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
-  _High betweenness centrality (0.005) - this node is a cross-community bridge._
+- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
-- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
-  _High betweenness centrality (0.005) - this node is a cross-community bridge._
+- **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
