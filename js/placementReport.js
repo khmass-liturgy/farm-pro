@@ -299,6 +299,15 @@ function prLastReportOf(farmId, exceptId) {
     .sort((a, b) => (b.reportDate || '').localeCompare(a.reportDate || ''))[0] || null;
 }
 
+// 지난 신고서의 신고인이 지금 농장 등록 소유자와 같은 사람인가(덕일 「이장수,이주용」처럼 여럿이면 그중 하나).
+// 농장 주인이 바뀐 경우(예: 양호농장 강양호 → 대림2농장 김만준) 옛 신고서를 이어받으면 신고인·농장명이 틀리게 채워진다.
+function prSameOwner(rep, farm) {
+  const reg = prCleanOwner(farm.owner).replace(/\s*\(.*?\)\s*/g, '').trim();
+  if (!reg) return true;
+  const names = String(rep.owner || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  return !names.length || names.some(n => n === reg || n.includes(reg) || reg.includes(n));
+}
+
 // 농장을 고르면 신고인 칸(소유자·농장명·전화·주소)과, 농장마다 거의 같은 칸(가축 종류·시설 규모·
 // 입식 일령·출하처·점검표)을 채운다. 우선순위: 그 농장의 최근 입식신고 → 과거 HWP 신고서 값 → 농장 등록 정보.
 // force=false(편집으로 열 때)면 이미 값이 있는 칸은 덮지 않는다.
@@ -306,7 +315,8 @@ function onPrFarmChange(force) {
   const farm = load('farms').find(f => f.id === document.getElementById('pr-farm').value);
   const info = document.getElementById('pr-farm-info');
   if (!farm) { info.textContent = '농장을 선택하면 신고인 정보와 지난 신고 내용이 자동으로 채워집니다.'; return; }
-  const last = prLastReportOf(farm.id, editingId.placementReport);
+  const prev = prLastReportOf(farm.id, editingId.placementReport);
+  const last = prev && prSameOwner(prev, farm) ? prev : null;
   const hist = PR_FARM_HISTORY[`${farm.name}|${farm.owner}`] || {};
   const sup = hist.supplier != null ? PR_SUPPLIERS[hist.supplier] : null;
   const activeCount = load('batches')
@@ -314,7 +324,9 @@ function onPrFarmChange(force) {
     .reduce((s, b) => s + (Number(b.birdCount) || 0), 0);
   info.textContent = last
     ? `${last.reportDate} 신고서 내용을 이어받았습니다(바뀐 칸만 고치세요).`
-    : (Object.keys(hist).length ? '과거 제출한 신고서(HWP) 내용으로 채웠습니다.' : '농장 등록 정보로 채웠습니다. 시설 면적·출하처를 확인하세요.');
+    : prev
+      ? `지난 신고서(${prev.reportDate})는 이전 소유자(${prev.owner}) 때 것이라 이어받지 않고 농장 등록 정보로 채웠습니다. 시설 면적·출하처를 확인하세요.`
+      : (Object.keys(hist).length ? '과거 제출한 신고서(HWP) 내용으로 채웠습니다.' : '농장 등록 정보로 채웠습니다. 시설 면적·출하처를 확인하세요.');
 
   // force(농장을 바꿔 고름)면 새 농장에 값이 없는 칸은 비운다 — 앞에 고른 농장의 출하처 등이 남지 않게.
   const set = (id, val) => {
