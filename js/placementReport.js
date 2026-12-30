@@ -159,7 +159,9 @@ function renderPlacementReports() {
       <td>${r.placementCount != null ? Number(r.placementCount).toLocaleString() + '수' : '-'}</td>
       <td style="font-size:12px">${prEsc(prScheduleText(r) || '-')}</td>
       <td style="font-size:12px">${prEsc(r.supplierRep || '-')}</td>
-      <td style="text-align:center">${!r.signature ? '<span class="text-muted" style="font-size:11px">없음</span>' : r.signMode === 'seal' ? '<span class="badge badge-red">도장</span>' : '<span class="badge badge-green">서명</span>'}</td>
+      <td style="text-align:center">${r.signature ? (r.signMode === 'seal' ? '<span class="badge badge-red">도장</span>' : '<span class="badge badge-green">서명</span>')
+        : prAutoSeal(r) ? `<span class="badge badge-red" title="저장된 서명이 없어 신고인(${prEsc(prSignerOf(r))}) 이름으로 도장을 찍어 출력합니다">도장</span>`
+        : `<span class="text-muted" style="font-size:11px" title="${r.signMode === 'sign' ? '손 서명을 고르고 비워 둔 신고서입니다 — 종이에 직접 서명하세요' : '신고인 이름이 없어 도장을 만들 수 없습니다'}">없음</span>`}</td>
     </tr>`).join('');
 }
 
@@ -413,7 +415,8 @@ function openPlacementReportModal(id, copyFromId) {
   else document.getElementById('pr-farm-info').textContent = '';
   openModal('modal-placement-report');
   // 서명 방식: 편집·복제는 그 건을 따르고, 새 건은 마지막으로 쓴 방식(이 기기 기준).
-  const mode = src ? (src.signMode === 'seal' ? 'seal' : 'sign') : (localStorage.getItem('prSignMode') === 'seal' ? 'seal' : 'sign');
+  // 서명 그림 없이 저장된 옛 건(손 서명을 고른 적 없음)은 출력과 같게 도장으로 연다.
+  const mode = src ? (src.signMode === 'seal' || (!src.signature && src.signMode !== 'sign') ? 'seal' : 'sign') : (localStorage.getItem('prSignMode') === 'seal' ? 'seal' : 'sign');
   prSigReset(mode === 'seal' ? null : (rec?.signature || null));
   setPrSignMode(mode);
 }
@@ -470,6 +473,7 @@ async function savePlacementReport(after) {
   if (after) prSelectedIds = new Set([saved.id]);
   renderPlacementReports();
   if (after === 'pdf') {
+    await prPrepareSeals([saved]);
     await savePrintHtmlAsPdf(buildPlacementReportHtml(saved), prPdfFileName([saved]), document.getElementById('pr-pdf-btn'));
     renderPlacementReports();
   } else if (after === 'print') printPlacementReport(saved.id);
@@ -738,13 +742,38 @@ async function prRenderSealPreview() {
 
 // ─── A4 인쇄 서식 ──────────────────────────────────────────────────────────
 // 「(서명 또는 인)」 위에 서명(또는 도장) 그림을 겹쳐 놓는다(과거 신고서에서 서명 그림을 붙이던 자리).
+// 저장된 서명 그림이 없는 신고서(과거 한글 파일에서 옮긴 것, 도장 기능 전에 만든 것)는 「손 서명」을
+// 고른 적이 없으면 신고인 이름으로 도장을 만들어 찍는다. 손 서명을 골라 비워 둔 건은 종이에 직접 서명하도록 비운다.
+function prSignerOf(rec) { return String(rec.signerName || String(rec.owner || '').split(/[,，]/)[0] || '').trim(); }
+function prAutoSeal(rec) { return !rec.signature && rec.signMode !== 'sign' && !!prSealName(prSignerOf(rec)); }
+const prSealCache = new Map();
+let prSealFontReady = false;
+function prCachedSeal(name) {
+  const key = prSealName(name);
+  if (!prSealCache.has(key)) prSealCache.set(key, prMakeSealDataUrl(name));
+  return prSealCache.get(key);
+}
+// 출력 전에 도장 글꼴을 받아 둔다(받기 전에 그린 도장은 버리고 다시 그린다). 이미 받았으면 바로 끝난다.
+async function prPrepareSeals(list) {
+  const names = list.filter(prAutoSeal).map(r => prSealName(prSignerOf(r)));
+  if (!names.length || prSealFontReady) return;
+  await prLoadSealFont(names.join(''));
+  prSealFontReady = true;
+  prSealCache.clear();
+}
+function prSignOf(rec) {
+  if (rec.signature) return { url: rec.signature, seal: rec.signMode === 'seal' };
+  if (prAutoSeal(rec)) { const url = prCachedSeal(prSignerOf(rec)); return url ? { url, seal: true } : null; }
+  return null;
+}
 function prSignSlot(rec) {
-  const size = rec.signature ? prPngSize(rec.signature) : null;
+  const sig = prSignOf(rec);
+  const size = sig ? prPngSize(sig.url) : null;
   let img = '';
-  if (rec.signature) {
-    let h = rec.signMode === 'seal' ? 14 : 13, w = size ? h * size.w / size.h : 30;
+  if (sig) {
+    let h = sig.seal ? 14 : 13, w = size ? h * size.w / size.h : 30;
     if (w > 34) { h = h * 34 / w; w = 34; }
-    img = `<img class="pr-sig-img${rec.signMode === 'seal' ? ' seal' : ''}" src="${prEsc(rec.signature)}" alt="" style="width:${w.toFixed(1)}mm;height:${h.toFixed(1)}mm;margin-left:${(-w / 2).toFixed(1)}mm;margin-top:${(-h / 2).toFixed(1)}mm">`;
+    img = `<img class="pr-sig-img${sig.seal ? ' seal' : ''}" src="${prEsc(sig.url)}" alt="" style="width:${w.toFixed(1)}mm;height:${h.toFixed(1)}mm;margin-left:${(-w / 2).toFixed(1)}mm;margin-top:${(-h / 2).toFixed(1)}mm">`;
   }
   return `<span class="pr-sign-slot"><span class="pr-sign-hint">(서명 또는 인)</span>${img}</span>`;
 }
@@ -853,9 +882,10 @@ function buildPlacementReportPages(rec) {
 
 function buildPlacementReportHtml(rec) { return buildPlacementReportPages(rec).join(''); }
 
-function printPlacementReport(id) {
+async function printPlacementReport(id) {
   const rec = load('placementReports').find(x => x.id === id);
   if (!rec) return;
+  await prPrepareSeals([rec]);
   document.getElementById('print-area').innerHTML = buildPlacementReportHtml(rec);
   setTimeout(() => window.print(), 200);
 }
@@ -865,9 +895,10 @@ function prSelectedList() {
     .sort((a, b) => (a.reportDate || '').localeCompare(b.reportDate || ''));
 }
 
-function printSelectedPlacementReports() {
+async function printSelectedPlacementReports() {
   const list = prSelectedList();
   if (!list.length) { alert('인쇄할 입식신고를 먼저 체크해주세요.'); return; }
+  await prPrepareSeals(list);
   document.getElementById('print-area').innerHTML = list.map(buildPlacementReportHtml).join('');
   setTimeout(() => window.print(), 200);
 }
@@ -880,16 +911,18 @@ function prPdfFileName(list) {
   }
   return pdfDatedName('입식신고');
 }
-function pdfSelectedPlacementReports(btn) {
+async function pdfSelectedPlacementReports(btn) {
   const list = prSelectedList();
   if (!list.length) { alert('PDF로 저장할 입식신고를 먼저 체크해주세요.'); return; }
+  await prPrepareSeals(list);
   return savePrintHtmlAsPdf(list.map(buildPlacementReportHtml).join(''), prPdfFileName(list), btn);
 }
 
 // 카톡 이미지는 한 장(앞쪽·뒤쪽)마다 한 장씩 만든다.
-function kakaoSendSelectedPlacementReports() {
+async function kakaoSendSelectedPlacementReports() {
   const list = prSelectedList();
   if (!list.length) { alert('카카오톡으로 보낼 입식신고를 먼저 체크해주세요.'); return; }
+  await prPrepareSeals(list);
   const first = list[0].farmName || '';
   return kakaoSendPrintPages({
     htmls: list.flatMap(buildPlacementReportPages),
