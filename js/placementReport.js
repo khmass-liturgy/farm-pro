@@ -638,7 +638,7 @@ function buildPlacementReportPages(rec) {
       <tr><td><div class="k">현재의 가축사육 규모</div><div class="v">${prEsc(rec.currentScale)}</div></td>
         <td><div class="k">입식 규모</div><div class="v">${rec.placementCount != null ? n(rec.placementCount) + '수' : ''}</div></td></tr>
       <tr><td><div class="k">입식 일령</div><div class="v">${prEsc(rec.placementAge)}</div></td>
-        <td><div class="k">입식 예정일</div><div class="v">${prEsc(prScheduleText(rec))}</div></td></tr>
+        <td><div class="k">입식 예정일</div><div class="v">${prScheduleText(rec).split(', ').map(t => `<span class="pr-nw">${prEsc(t)}</span>`).join(', ')}</div></td></tr>
       <tr><td><div class="k">가축사육시설의 규모</div><div class="v">${rec.facilityHouses != null ? n(rec.facilityHouses) : '&nbsp;&nbsp;&nbsp;'} 동,&nbsp;&nbsp;${rec.facilityArea != null ? n(rec.facilityArea) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'} ㎡</div></td>
         <td><div class="k">사육 형태</div><div class="v sm">${rearing}</div></td></tr>
       <tr><td colspan="2"><div class="k">가축의 출하 예정일</div><div class="v ind">${prEsc(rec.shipPlan)}</div></td></tr>
