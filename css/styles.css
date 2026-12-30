@@ -1105,3 +1105,6 @@ tr.dst-bal-hist td { background:var(--bg); font-size:12px; }
 .dst-multi-opt .text-muted { font-size: 12px; }
 .dst-view-photo.multi { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
 .dst-view-page-label { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+/* 목록 아래 「모두 보기」 줄(출하전검사 등 — 최근 몇 건만 보여 줄 때) */
+.list-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 12px 8px 4px; font-size: 12px; color: var(--text-secondary); text-align: center; }

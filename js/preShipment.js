@@ -182,10 +182,34 @@ function psVisibleList() {
   return psMatchedList().filter(p => !from || !p.sampledAt || p.sampledAt >= from);
 }
 
+// 목록은 최근 15건만 그린다(아래 「모두 보기」로 펼침). 인쇄·카톡·삭제는 체크한 건, 엑셀은 채취일 구간이라 영향 없음.
+const PS_LIST_LIMIT = 15;
+let psShowAll = false;
+function psShownList() {
+  const list = psVisibleList();
+  return psShowAll ? list : list.slice(0, PS_LIST_LIMIT);
+}
+function setPsShowAll(on) {
+  psShowAll = !!on;
+  // 접을 때 안 보이게 되는 건의 체크는 푼다(모르고 인쇄·삭제되지 않게).
+  if (!psShowAll) { const shown = new Set(psShownList().map(p => p.id)); psSelectedIds.forEach(id => { if (!shown.has(id)) psSelectedIds.delete(id); }); }
+  renderPreShipments();
+}
+
 function renderPreShipments() {
   const matched = psMatchedList();
-  const list = psVisibleList();
-  const hidden = matched.length - list.length;
+  const all = psVisibleList();
+  const list = psShowAll ? all : all.slice(0, PS_LIST_LIMIT);
+  const hidden = matched.length - all.length;
+  // 15건이 넘으면 목록 아래에 몇 건이 더 있는지와 펼치기·접기를 남긴다.
+  const more = document.getElementById('ps-more');
+  if (more) {
+    const extra = all.length - PS_LIST_LIMIT;
+    more.style.display = extra > 0 ? '' : 'none';
+    more.innerHTML = extra <= 0 ? '' : psShowAll
+      ? `<span>${all.length}건을 모두 보고 있습니다.</span> <button type="button" class="btn btn-outline btn-sm" onclick="setPsShowAll(false)">최근 ${PS_LIST_LIMIT}건만 보기</button>`
+      : `<span>최근 ${PS_LIST_LIMIT}건만 보입니다 — 이전 기록 <strong>${extra}건</strong>이 더 있습니다.</span> <button type="button" class="btn btn-outline btn-sm" onclick="setPsShowAll(true)">모두 보기 (${all.length}건)</button>`;
+  }
   // 기간 때문에 안 보이는 건이 있으면 몇 건인지와 전체 보기 링크를 남긴다.
   const note = document.getElementById('ps-period-note');
   if (note) {
@@ -629,8 +653,8 @@ function printPreShipment(id) {
 let psSelectedIds = new Set();
 
 function togglePsSelectAll(checked) {
-  // 화면에 보이는 건만 고른다 — 기간·검색으로 감춰진 건까지 선택되면 모르는 채 삭제·인쇄된다.
-  psSelectedIds = checked ? new Set(psVisibleList().map(p => p.id)) : new Set();
+  // 화면에 보이는 건만 고른다 — 기간·검색·15건 제한으로 감춰진 건까지 선택되면 모르는 채 삭제·인쇄된다.
+  psSelectedIds = checked ? new Set(psShownList().map(p => p.id)) : new Set();
   renderPreShipments();
 }
 function togglePsSelect(id, checked) {
