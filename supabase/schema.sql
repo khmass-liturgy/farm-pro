@@ -564,6 +564,58 @@ create trigger trg_hen_shipments_updated_at before update on hen_shipments
   for each row execute function set_updated_at();
 
 -- ─────────────────────────────────────────────────────────────────────────
+-- placement_reports — 공수의 업무: 입식신고
+-- 「가축전염병 예방법 시행규칙 [별지 제5호의2서식] 가축(닭ㆍ오리)의 입식 사전 신고서」 한 장 = 한 행.
+-- 앞쪽(신고인·신고 내용·서명)과 뒤쪽(소독설비·방역시설 점검표·개인정보 동의서)을 함께 담는다.
+-- 신고인 정보는 신고 당시 값을 스냅샷으로 남긴다(농장 등록 정보가 바뀌어도 제출한 서류는 그대로).
+--   placement_dates : 입식 예정일 목록 [{"date":"2026-11-26","count":20000}, ...] (count는 없을 수 있음)
+--   checklist       : 뒤쪽 점검표 {"vehicle":{"i":true,"q":1,"w":true}, ...}
+--                     (i=설치 여부, q=설치 대수, w=정상 작동. 없는 항목은 앱이 "여·1대·여"로 본다)
+--   signature       : 신고인 서명 PNG(data URL). 없으면 서명칸이 빈 채로 인쇄된다.
+-- ─────────────────────────────────────────────────────────────────────────
+create table if not exists placement_reports (
+  id uuid primary key default gen_random_uuid(),
+  farm_id uuid references farms(id) on delete set null,
+  farm_name_snapshot text not null,
+  owner_snapshot text,
+  phone_snapshot text,
+  address_snapshot text,
+  species text,
+  current_scale text,
+  placement_count int,
+  placement_age text,
+  placement_dates jsonb not null default '[]'::jsonb,
+  facility_houses int,
+  facility_area numeric,
+  rearing_type text,
+  ship_plan text,
+  supplier_rep text,
+  supplier_phone text,
+  supplier_address text,
+  integrator_rep text,
+  integrator_phone text,
+  integrator_address text,
+  disinfect_ok boolean not null default true,
+  quarantine_ok boolean not null default true,
+  working_ok boolean not null default true,
+  checklist jsonb not null default '{}'::jsonb,
+  report_date date not null default current_date,
+  recipient text,
+  signer_name text,
+  signature text,
+  created_by_email text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_placement_reports_farm_id on placement_reports(farm_id);
+create index if not exists idx_placement_reports_report_date on placement_reports(report_date);
+
+drop trigger if exists trg_placement_reports_updated_at on placement_reports;
+create trigger trg_placement_reports_updated_at before update on placement_reports
+  for each row execute function set_updated_at();
+
+-- ─────────────────────────────────────────────────────────────────────────
 -- necropsy_reports — 공수의 업무: 부검소견서(검안서).
 -- 원본 엑셀의 「발급대장」 한 줄 = 이 표의 한 행. 서식의 1~8번 항목
 -- (농장명·축종 / 이름·전화 / 주소 / 방문일 / 농장상황 / 부검소견 / 최종소견 / 처방)과 발급일을 담는다.
@@ -851,7 +903,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports','drug_statements']
+  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports','drug_statements','placement_reports']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists authenticated_full_access on %I', t);

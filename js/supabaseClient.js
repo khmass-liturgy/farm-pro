@@ -8,10 +8,10 @@
 
 const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
-const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [], drugStatements: [] };
+const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [], drugStatements: [], placementReports: [] };
 
 // 현재 편집 중인 각 엔티티의 id. 여러 feature 파일이 공유하는 전역 상태라 여기서 한 번만 선언한다.
-const editingId = { farm: null, drug: null, vaccine: null, feed: null, program: null, batch: null, medicationLog: null, rxProduct: null, prescription: null, clinicalAssessment: null, rodentAssessment: null, preShipment: null, movePermit: null, henShipment: null, necropsyReport: null, vetReportEntry: null, drugStatement: null };
+const editingId = { farm: null, drug: null, vaccine: null, feed: null, program: null, batch: null, medicationLog: null, rxProduct: null, prescription: null, clinicalAssessment: null, rodentAssessment: null, preShipment: null, movePermit: null, henShipment: null, necropsyReport: null, vetReportEntry: null, drugStatement: null, placementReport: null };
 
 // 빈 입력칸("")을 0으로 저장하지 않기 위한 변환. 숫자 칸은 안 적으면 null이어야 한다
 // (0으로 들어가면 "사육수수 0마리"처럼 사실과 다른 값이 서식에 인쇄된다).
@@ -334,6 +334,48 @@ const TABLES = {
         shipDate: r.ship_date, slaughterhouse: r.slaughterhouse,
         reexam: r.reexam,
         appliedAt: r.applied_at, requestOrg: r.request_org,
+        createdByEmail: r.created_by_email, createdAt: r.created_at,
+      };
+    },
+  },
+  // 입식신고(가축(닭ㆍ오리)의 입식 사전 신고서). 신고인 정보는 신고 당시 값을 스냅샷으로 남긴다.
+  // placement_dates = [{ date: 'YYYY-MM-DD', count: 수수|null }], checklist = { 항목key: { i, q, w } },
+  // signature = 신고인 서명 PNG(data URL) — js/placementReport.js 참고.
+  placementReports: {
+    table: 'placement_reports', orderBy: 'report_date', ascending: false,
+    toRow(o) {
+      return {
+        farm_id: o.farmId || null, farm_name_snapshot: o.farmName,
+        owner_snapshot: o.owner || null, phone_snapshot: o.phone || null, address_snapshot: o.address || null,
+        species: o.species || null, current_scale: o.currentScale || null,
+        placement_count: numOrNull(o.placementCount), placement_age: o.placementAge || null,
+        placement_dates: Array.isArray(o.placementDates) ? o.placementDates : [],
+        facility_houses: numOrNull(o.facilityHouses), facility_area: numOrNull(o.facilityArea),
+        rearing_type: o.rearingType || null, ship_plan: o.shipPlan || null,
+        supplier_rep: o.supplierRep || null, supplier_phone: o.supplierPhone || null, supplier_address: o.supplierAddress || null,
+        integrator_rep: o.integratorRep || null, integrator_phone: o.integratorPhone || null, integrator_address: o.integratorAddress || null,
+        disinfect_ok: o.disinfectOk !== false, quarantine_ok: o.quarantineOk !== false, working_ok: o.workingOk !== false,
+        checklist: o.checklist && typeof o.checklist === 'object' ? o.checklist : {},
+        report_date: o.reportDate, recipient: o.recipient || null,
+        signer_name: o.signerName || null, signature: o.signature || null,
+        created_by_email: o.createdByEmail || null,
+      };
+    },
+    fromRow(r) {
+      return {
+        id: r.id, farmId: r.farm_id, farmName: r.farm_name_snapshot,
+        owner: r.owner_snapshot, phone: r.phone_snapshot, address: r.address_snapshot,
+        species: r.species, currentScale: r.current_scale,
+        placementCount: r.placement_count, placementAge: r.placement_age,
+        placementDates: Array.isArray(r.placement_dates) ? r.placement_dates : [],
+        facilityHouses: r.facility_houses, facilityArea: r.facility_area == null ? null : Number(r.facility_area),
+        rearingType: r.rearing_type, shipPlan: r.ship_plan,
+        supplierRep: r.supplier_rep, supplierPhone: r.supplier_phone, supplierAddress: r.supplier_address,
+        integratorRep: r.integrator_rep, integratorPhone: r.integrator_phone, integratorAddress: r.integrator_address,
+        disinfectOk: r.disinfect_ok, quarantineOk: r.quarantine_ok, workingOk: r.working_ok,
+        checklist: r.checklist || {},
+        reportDate: r.report_date, recipient: r.recipient,
+        signerName: r.signer_name, signature: r.signature,
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
     },

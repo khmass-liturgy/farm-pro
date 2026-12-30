@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-29)
+# Graph Report - farm-pro  (2026-12-30)
 
 ## Corpus Check
-- 48 files · ~154,603 words
+- 49 files · ~160,817 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1223 nodes · 2454 edges · 60 communities (55 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 34 edges (avg confidence: 0.85)
+- 1279 nodes · 2578 edges · 61 communities (56 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e6442dac`
+- Built from commit: `5dffb69f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -70,6 +70,7 @@
 - buildProgramDayRow
 - programBatchHouseLabel
 - isInjectVaccine
+- placementReport.js
 - updateDpNote
 - updateDayNote
 
@@ -82,8 +83,8 @@
 6. `openDrugStatementModal()` - 15 edges
 7. `saveDrugStatement()` - 15 edges
 8. `renderPrograms()` - 15 edges
-9. `vetOfficeInfo()` - 12 edges
-10. `kakaoSendFarms()` - 12 edges
+9. `kakaoSendFarms()` - 12 edges
+10. `kakaoSendPrintPages()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -96,7 +97,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (60 total, 5 thin omitted)
+## Communities (61 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.11
@@ -310,6 +311,10 @@ Nodes (7): collectFeedSlots(), existingProgramBatch(), populateFarmFilter(), pro
 Cohesion: 0.29
 Nodes (8): dayDrugLabel(), dayVaccineLabel(), dayVaccinePillHtml(), dayVaccinePrintHtml(), injectByParts(), isInjectVaccine(), paintVaccineInputs(), refDayCellHtml()
 
+### Community 58 - "placementReport.js"
+Cohesion: 0.08
+Nodes (53): addPrScheduleRow(), buildPlacementReportHtml(), buildPlacementReportPages(), clearPrSignature(), copySelectedPlacementReport(), deleteSelectedPlacementReports(), editSelectedPlacementReport(), kakaoSendSelectedPlacementReports() (+45 more)
+
 ### Community 59 - "updateDpNote"
 Cohesion: 0.33
 Nodes (7): layerWeightNoteText(), onDpDrugChange(), onDpVaccineChange(), paintDpVaccine(), programFormLayerWeightText(), removeDpDrugSlot(), updateDpNote()
@@ -320,20 +325,20 @@ Nodes (6): onDrugSelectChange(), onVaccineSelectChange(), paintDayVaccine(), pro
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 281 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 290 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
 - **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**

@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261229a">
+<link rel="stylesheet" href="css/styles.css?v=20261230a">
 </head>
 <body>
 
@@ -100,6 +100,9 @@
       </div>
       <div class="sidebar-item" onclick="showPage('necropsy')">
         <span class="icon">📝</span> 부검소견서(검안서)
+      </div>
+      <div class="sidebar-item" onclick="showPage('placement')">
+        <span class="icon">🐣</span> 입식신고
       </div>
       <button class="sidebar-section-label toggle" onclick="toggleSidebarSection('vetreport')" aria-expanded="false" aria-controls="sidebar-items-vetreport">
         <span class="chevron" id="sidebar-chevron-vetreport">▸</span> 공수의 보고서
@@ -577,6 +580,46 @@
       <p class="text-muted mt-16">
         한 농장에서 차량이 여러 대 나가면 <strong>📄 복제</strong>로 앞 건을 그대로 이어받아 운송인·차량번호만 바꿔 발급하세요.
         발급번호 일련번호는 같은 앞자리(예: 26-3)로 발급한 것 중 가장 큰 번호 다음으로 제안됩니다.
+      </p>
+    </div>
+
+    <!-- 공수의 업무: 입식신고 (가축(닭ㆍ오리)의 입식 사전 신고서) — js/placementReport.js -->
+    <div id="page-placement" class="page">
+      <div class="search-bar">
+        <input class="search-input" id="pr-search" placeholder="🔍  농장명, 농장주, 출하처 검색 (초성 가능)" oninput="renderPlacementReports()">
+        <select id="pr-filter-farm" onchange="renderPlacementReports()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);"></select>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">입식신고 목록 <span class="text-muted" style="font-weight:400;font-size:12px">— 줄을 누르면 바로 편집합니다. 인쇄·PDF·카톡 발송·삭제는 체크박스로 골라 하세요(여러 건 가능)</span></div>
+          <div class="flex-gap">
+            <button class="btn btn-primary btn-sm" id="pr-print-btn" onclick="printSelectedPlacementReports()" disabled>🖨️ 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="pr-pdf-btn" onclick="pdfSelectedPlacementReports(this)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)" disabled>📥 PDF</button>
+            <button class="btn btn-kakao btn-sm" id="pr-kakao-btn" onclick="kakaoSendSelectedPlacementReports()" title="체크한 신고서를 출력(인쇄) 모양 그대로 이미지로 만들어 카카오톡으로 보냅니다(앞쪽·뒤쪽 각 1장)" disabled>💛 카톡 발송</button>
+            <button class="btn btn-outline btn-sm" id="pr-copy-btn" onclick="copySelectedPlacementReport()" title="체크한 신고서 내용을 이어받아 새 신고서를 작성합니다(신고일·입식 예정일·서명은 새로)" disabled>📄 복제</button>
+            <button class="btn btn-outline btn-sm" id="pr-edit-btn" onclick="editSelectedPlacementReport()" disabled>편집</button>
+            <button class="btn btn-danger btn-sm" id="pr-delete-btn" onclick="deleteSelectedPlacementReports()" disabled>삭제</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:center"><input type="checkbox" id="pr-check-all" onchange="togglePrSelectAll(this.checked)" title="전체 선택"></th>
+                <th>신고일</th><th>농장</th><th>축종</th><th>입식 규모</th><th>입식 예정일</th><th>출하 부화장(농장)</th><th>서명</th>
+              </tr>
+            </thead>
+            <tbody id="pr-tbody"></tbody>
+          </table>
+        </div>
+        <div id="pr-empty" class="empty-state" style="display:none">
+          <div class="icon-big">🐣</div>
+          <p>작성한 입식신고가 없습니다. 오른쪽 위 "+ 입식신고 작성"으로 작성하세요.</p>
+        </div>
+      </div>
+      <p class="text-muted mt-16">
+        「가축전염병 예방법 시행규칙 [별지 제5호의2서식] 가축(닭ㆍ오리)의 입식 사전 신고서」 양식(앞쪽 신고서 + 뒤쪽 소독·방역시설 점검표)으로 A4 두 장이 나옵니다.
+        농장을 고르면 신고인 정보와 그 농장의 지난 신고 내용(시설 규모·출하처·점검표)이 자동으로 채워지고, 신고인 서명은 작성 화면의 서명칸에 손가락으로 받습니다.
       </p>
     </div>
 
@@ -2014,6 +2057,107 @@
   </div>
 </div>
 
+<!-- 모달: 입식신고 (가축(닭ㆍ오리)의 입식 사전 신고서) — js/placementReport.js -->
+<div class="modal-bg" id="modal-placement-report">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-pr-title">입식신고 작성</div>
+      <button class="modal-close" onclick="closeModal('modal-placement-report')">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>농장 *</label>
+        <select id="pr-farm" onchange="onPrFarmChange(true)"><option value="">농장 선택</option></select>
+      </div>
+      <div class="form-group"><label>신고일 *</label><input id="pr-report-date" type="date" min="1900-01-01" max="2999-12-31"></div>
+    </div>
+    <div class="text-muted mb-16" id="pr-farm-info">농장을 선택하면 신고인 정보와 지난 신고 내용이 자동으로 채워집니다.</div>
+
+    <div class="pr-sec">신고인</div>
+    <div class="form-row">
+      <div class="form-group"><label>소유자ㆍ관리자명</label><input id="pr-owner" placeholder="예) 이장수,이주용"></div>
+      <div class="form-group"><label>농장명 <span class="text-muted">(서식에 찍히는 이름)</span></label><input id="pr-farm-name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>전화번호</label><input id="pr-phone"></div>
+      <div class="form-group"><label>주소</label><input id="pr-address"></div>
+    </div>
+
+    <div class="pr-sec">신고 내용</div>
+    <div class="form-group"><label>입식하려는 가축의 종류</label>
+      <div class="pr-chips"><label class="pr-chip"><input type="radio" name="pr-species" value="육계" onchange="prSuggestShipPlan()"> 육계</label><label class="pr-chip"><input type="radio" name="pr-species" value="종계" onchange="prSuggestShipPlan()"> 종계</label><label class="pr-chip"><input type="radio" name="pr-species" value="산란계" onchange="prSuggestShipPlan()"> 산란계</label><label class="pr-chip"><input type="radio" name="pr-species" value="토종닭" onchange="prSuggestShipPlan()"> 토종닭</label><label class="pr-chip"><input type="radio" name="pr-species" value="육용오리" onchange="prSuggestShipPlan()"> 육용오리</label><label class="pr-chip"><input type="radio" name="pr-species" value="종오리" onchange="prSuggestShipPlan()"> 종오리</label><label class="pr-chip"><input type="radio" name="pr-species" value="혼합" onchange="prSuggestShipPlan()"> 혼합</label></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>현재의 가축사육 규모 <span class="text-muted">(육계는 보통 빈칸)</span></label><input id="pr-current" placeholder="예) 10,000"></div>
+      <div class="form-group"><label>입식 일령</label><input id="pr-age" placeholder="예) 1일령 / 85일령(13주령)"></div>
+    </div>
+    <div class="form-group"><label>입식 예정일 <span class="text-muted">(나눠 들어오면 줄을 추가하고 수수를 적으세요 — 입식 규모가 자동 합산됩니다)</span></label>
+      <div id="pr-sched-list"></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="addPrScheduleRow({})">+ 입식일 추가</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>입식 규모(수)</label><input id="pr-count" type="number" min="0" placeholder="예) 40000" oninput="this.dataset.manualEdit='1'"></div>
+      <div class="form-group"><label>가축의 출하 예정일</label><input id="pr-ship-plan" placeholder="예) 2026년 12월 27일 / 약 1년 후 출하예정" oninput="this.dataset.manualEdit='1'"></div>
+    </div>
+    <div class="form-row-3">
+      <div class="form-group"><label>사육시설 규모 — 동</label><input id="pr-houses" type="number" min="0"></div>
+      <div class="form-group"><label>면적(㎡)</label><input id="pr-area" type="number" min="0" step="any" placeholder="예) 3455"></div>
+      <div class="form-group"><label>사육 형태</label>
+        <select id="pr-rearing"><option>축사</option><option>방목</option><option>축사 및 방목 혼합</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label>입식하려는 가축의 출하 부화장 또는 농장</label>
+      <select id="pr-sup-preset" onchange="applyPrSupplierPreset(this.value)"></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>(대표자)</label><input id="pr-sup-rep"></div>
+      <div class="form-group"><label>(연락처)</label><input id="pr-sup-phone"></div>
+    </div>
+    <div class="form-group"><label>(소재지)</label><input id="pr-sup-address"></div>
+    <details class="pr-more">
+      <summary>축산계열화사업자 정보 <span class="text-muted">(계약사육농가만 — 해당 없으면 비워 두세요)</span></summary>
+      <div class="form-row">
+        <div class="form-group"><label>(대표자)</label><input id="pr-int-rep"></div>
+        <div class="form-group"><label>(연락처)</label><input id="pr-int-phone"></div>
+      </div>
+      <div class="form-group"><label>(소재지)</label><input id="pr-int-address"></div>
+    </details>
+    <div class="form-group"><label>소독설비ㆍ방역시설의 설치 현황 및 정상 작동 여부</label>
+      <div class="pr-chips">
+        <label class="pr-chip"><input type="checkbox" id="pr-disinfect"> 소독설비</label>
+        <label class="pr-chip"><input type="checkbox" id="pr-quarantine"> 방역시설</label>
+        <label class="pr-chip"><input type="checkbox" id="pr-working"> 정상 작동</label>
+      </div>
+    </div>
+    <details class="pr-more">
+      <summary>뒤쪽 점검표 — 소독설비 및 방역시설 <span class="text-muted">(기본값: 모두 설치 · 1대 · 정상작동)</span></summary>
+      <div style="margin:6px 0"><button type="button" class="btn btn-outline btn-sm" onclick="setPrChecklistAll()">모두 설치·정상으로</button></div>
+      <div id="pr-checklist"></div>
+    </details>
+
+    <div class="pr-sec">신고인 서명</div>
+    <div class="form-row">
+      <div class="form-group"><label>서명란에 찍을 신고인 이름</label><input id="pr-signer"></div>
+      <div class="form-group"><label>제출처 <span class="text-muted">(○○시장 귀하)</span></label><input id="pr-recipient"></div>
+    </div>
+    <div class="pr-sig-wrap">
+      <canvas id="pr-sig-canvas" class="pr-sig-canvas" aria-label="신고인 서명칸"></canvas>
+      <div class="pr-sig-guide">여기에 손가락(또는 마우스)으로 서명하세요</div>
+    </div>
+    <div class="pr-sig-bar">
+      <span id="pr-sig-state" class="pr-sig-state"></span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearPrSignature()">🧽 지우기</button>
+    </div>
+    <div class="text-muted" style="font-size:11px;margin-top:4px">서명은 앞쪽 「(서명 또는 인)」과 뒤쪽 개인정보 동의서 서명란 두 곳에 같이 찍힙니다.</div>
+
+    <div class="modal-footer pr-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-placement-report')">취소</button>
+      <button class="btn btn-outline" onclick="savePlacementReport('')">저장</button>
+      <button class="btn btn-outline" onclick="savePlacementReport('print')">저장 후 🖨️ 인쇄</button>
+      <button class="btn btn-primary" onclick="savePlacementReport('pdf')">저장 후 📥 PDF</button>
+    </div>
+  </div>
+</div>
+
 <!-- 모달: 산란성계 출하대장 (AI노계출하.xlsx 「검사의뢰서」) -->
 <div class="modal-bg" id="modal-hen-shipment">
   <div class="modal modal-wide">
@@ -2403,7 +2547,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261221a"></script>
+<script src="js/supabaseClient.js?v=20261230a"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2426,6 +2570,7 @@
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
 <script src="js/henShipment.js?v=20261229a"></script>
 <script src="js/necropsyReport.js?v=20261229a"></script>
+<script src="js/placementReport.js?v=20261230a"></script>
 <script src="js/vetReport.js?v=20261229a"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>
@@ -2433,8 +2578,8 @@
 <script src="js/dashboard.js?v=20261223a"></script>
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261229b"></script>
-<script src="js/backup.js?v=20261211a"></script>
+<script src="js/backup.js?v=20261230a"></script>
 <script src="js/weather.js?v=20261224a"></script>
-<script src="js/app.js?v=20261224a"></script>
+<script src="js/app.js?v=20261230a"></script>
 </body>
 </html>
