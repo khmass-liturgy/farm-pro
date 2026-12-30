@@ -245,6 +245,8 @@ const TABLES = {
         // balance_amount 컬럼은 나중에 추가됐다. schema.sql을 아직 안 돌린 DB에서도 저장이 되도록
         // 값을 넘긴 경우에만 보낸다(drugStatements.js가 컬럼 없음 오류면 빼고 다시 저장한다).
         ...(o.balanceAmount !== undefined ? { balance_amount: numOrNull(o.balanceAmount) } : {}),
+        // 2쪽부터의 사진(여러 쪽 명세표). 넘긴 경우에만 보낸다 — 넘기지 않은 저장이 있어도 지우지 않게.
+        ...(o.extraImagePaths !== undefined ? { extra_image_paths: o.extraImagePaths && o.extraImagePaths.length ? o.extraImagePaths : null } : {}),
       };
     },
     fromRow(r) {
@@ -255,6 +257,7 @@ const TABLES = {
         totalAmount: r.total_amount == null ? null : Number(r.total_amount), memo: r.memo,
         balanceAmount: r.balance_amount == null ? null : Number(r.balance_amount),
         imagePath: r.image_path, ocrText: r.ocr_text,
+        extraImagePaths: Array.isArray(r.extra_image_paths) ? r.extra_image_paths.filter(Boolean) : [],
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
     },

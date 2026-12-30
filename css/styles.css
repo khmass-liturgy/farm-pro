@@ -1092,3 +1092,16 @@ tr.dst-bal-hist td { background:var(--bg); font-size:12px; }
 .start-page-opt input[type="radio"] { width: auto !important; margin-top: 4px; }
 .start-page-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-light); }
 .start-page-opt select { margin-top: 6px; width: 100%; }
+
+/* 약품 거래명세표 — 여러 쪽 */
+.dst-pages { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.dst-page-tab { border: 1px solid var(--border); background: #fff; color: var(--text-primary); border-radius: var(--radius-sm); padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.dst-page-tab.on { border-color: var(--accent); background: var(--accent-light); font-weight: 600; }
+.dst-page-tab .text-muted { font-size: 11px; font-weight: 400; }
+.dst-pg-count { font-size: 10px; font-weight: 700; vertical-align: super; margin-left: 1px; color: var(--accent); }
+.dst-multi-opts { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+.dst-multi-opt { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; padding: 12px 14px; font: inherit; color: inherit; cursor: pointer; }
+.dst-multi-opt:hover, .dst-multi-opt:focus-visible { border-color: var(--accent); background: var(--accent-light); }
+.dst-multi-opt .text-muted { font-size: 12px; }
+.dst-view-photo.multi { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
+.dst-view-page-label { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }

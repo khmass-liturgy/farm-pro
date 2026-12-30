@@ -916,7 +916,7 @@ function renderDrugStatements() {
       <td style="font-size:12px">${itemsHtml || '<span class="text-muted">품목 없음</span>'}</td>
       <td style="text-align:right;white-space:nowrap">${dstWon(dstTotalOf(s))}${mismatch ? ' <span title="품목 금액 합계와 다릅니다" class="dst-warn">⚠</span>' : ''}</td>
       <td style="text-align:right;white-space:nowrap">${dstBalanceOf(s) != null ? dstWon(dstBalanceOf(s)) : '<span class="text-muted">-</span>'}</td>
-      <td style="text-align:center">${s.imagePath ? '📷' : ''}</td>
+      <td style="text-align:center">${dstPhotoIcon(s)}</td>
     </tr>`;
   }).join('');
 }
@@ -992,7 +992,7 @@ function renderDstBalanceCard() {
           <td style="text-align:right">${b != null ? dstWon(b) : '<span class="text-muted" title="명세표 「수정」에서 잔액을 적을 수 있습니다">-</span>'}</td>
           <td class="text-muted" style="font-size:12px">거래 ${dstWon(dstTotalOf(s))}</td>
           <td style="text-align:right">${diffHtml(dd)}</td>
-          <td style="text-align:center">${s.imagePath ? '📷' : ''}</td>
+          <td style="text-align:center">${dstPhotoIcon(s)}</td>
         </tr>`;
       }).reverse().join(''); // 최근 것이 위로
       html += hist;
@@ -1066,7 +1066,27 @@ function dstImageFiles(list) {
 function dstOnFilesPicked(input) {
   const files = dstImageFiles(input.files);
   input.value = '';
-  dstStartQueue(files);
+  dstHandlePicked(files);
+}
+// 사진을 2장 이상 고르면 「명세표 한 건의 여러 쪽」인지 「각각 다른 명세표」인지 묻는다(1장이면 바로 읽는다).
+let dstPendingFiles = [];
+function dstHandlePicked(files) {
+  if (!files.length) return;
+  if (files.length < 2) { dstStartQueue(files); return; }
+  dstPendingFiles = files;
+  document.getElementById('dst-multi-title').textContent = `사진 ${files.length}장을 골랐습니다`;
+  document.getElementById('dst-multi-pages-desc').textContent = `고른 순서대로 1쪽~${files.length}쪽으로 합쳐 품목을 이어서 읽고, 한 건으로 저장합니다.`;
+  document.getElementById('dst-multi-sep-desc').textContent = `사진마다 명세표 한 건씩, ${files.length}건을 차례로 읽어 저장합니다.`;
+  openModal('modal-dst-multi');
+}
+function dstMultiChoose(asPages) {
+  const files = dstPendingFiles;
+  dstPendingFiles = [];
+  closeModal('modal-dst-multi');
+  if (!files.length) return;
+  if (!asPages) { dstStartQueue(files); return; }
+  dstQueue = [];
+  openDrugStatementModal(null, files[0], files.slice(1));
 }
 function dstStartQueue(files) {
   if (!files.length) return;
@@ -1103,7 +1123,7 @@ function dstInitDropPaste() {
     page.classList.remove('dst-dragover');
     if (!(e.dataTransfer?.files || []).length) return;
     e.preventDefault();
-    dstStartQueue(dstImageFiles(e.dataTransfer.files));
+    dstHandlePicked(dstImageFiles(e.dataTransfer.files));
   });
   document.addEventListener('paste', e => {
     if (typeof currentPage === 'undefined' || currentPage !== 'drugstatements') return;
@@ -1111,7 +1131,7 @@ function dstInitDropPaste() {
     const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
     if (!files.length) return;
     e.preventDefault();
-    dstStartQueue(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `붙여넣은사진_${Date.now()}_${i}.png`, { type: f.type }))));
+    dstHandlePicked(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `붙여넣은사진_${Date.now()}_${i}.png`, { type: f.type }))));
   });
 }
 
@@ -1127,9 +1147,18 @@ function dstFillDatalists() {
   if (kl) kl.innerHTML = dstKinds().map(k => `<option value="${dstEsc(k)}"></option>`).join('');
 }
 
-function openDrugStatementModal(id, file) {
+// extraFiles: 「한 건의 여러 쪽」으로 고른 2쪽부터의 사진.
+function openDrugStatementModal(id, file, extraFiles) {
   const rec = id ? load('drugStatements').find(s => s.id === id) : null;
+  // 저장된 인식 글자는 「───── 2쪽 ─────」 줄로 쪽마다 나뉘어 있다.
+  const textParts = rec ? String(rec.ocrText || '').split(DST_PAGE_SEP_RE) : [''];
+  const pageText = k => { const i = textParts.indexOf(String(k + 2)); return i > 0 && i % 2 === 1 ? textParts[i + 1] || '' : ''; };
   dstState = {
+    // 2쪽부터: { file(새로 고른 사진) | path(저장된 사진), rotation, autoOrient, autoRotated, parsed(읽은 결과), text }
+    extra: rec ? (rec.extraImagePaths || []).map((path, k) => ({ path, rotation: 0, text: pageText(k) })) : (extraFiles || []).map(f => ({ file: f, rotation: 0, autoOrient: true })),
+    origPaths: rec ? [rec.imagePath, ...(rec.extraImagePaths || [])].filter(Boolean) : [], // 저장 후 안 쓰게 된 것은 지운다
+    cur: 0,             // 지금 보이는 쪽: 0 = 1쪽, k = st.extra[k - 1]
+    mainText: textParts[0] || '',
     editingId: rec ? rec.id : null,
     file: file || null,
     rotation: 0,
@@ -1148,7 +1177,7 @@ function openDrugStatementModal(id, file) {
     previewUrl: null,
   };
   dstSetBusy(false);
-  document.getElementById('dst-edit-title').textContent = rec ? '거래명세표 수정' : (file ? '거래명세표 스캔' : '거래명세표 직접 입력');
+  document.getElementById('dst-edit-title').textContent = rec ? '거래명세표 수정' : (file ? `거래명세표 스캔${extraFiles && extraFiles.length ? ` (${extraFiles.length + 1}쪽)` : ''}` : '거래명세표 직접 입력');
   document.getElementById('dst-date').value = rec ? rec.tradeDate || '' : dstToday();
   populateFarmSelect('dst-farm', rec ? rec.farmId || '' : '');
   attachFarmSearch(document.getElementById('dst-farm'));
@@ -1166,10 +1195,12 @@ function openDrugStatementModal(id, file) {
   const body = document.getElementById('modal-dst-edit');
   if (!body.dataset.dstTouch) {
     body.dataset.dstTouch = '1';
-    body.addEventListener('input', e => { if (dstState && e.isTrusted) dstState.touched = true; });
+    // 사진 고르기(파일 칸)는 손으로 고친 것으로 치지 않는다.
+    body.addEventListener('input', e => { if (dstState && e.isTrusted && e.target.type !== 'file') dstState.touched = true; });
   }
-  if (file) dstRunOcr();
+  if (file) dstRunOcr().then(() => dstReadPendingExtras());
 }
+const DST_PAGE_SEP_RE = /\n*───── (\d+)쪽 ─────\n*/;
 function openDrugStatementModalBlank() { dstQueue = []; openDrugStatementModal(null, null); }
 
 function closeDstEdit(keepQueue) {
@@ -1188,13 +1219,171 @@ async function dstSourceBlob() {
   if (!dstState) return null;
   if (dstState.file) return dstState.file;
   if (dstState.imagePath && !dstState.removeImage) {
-    const url = await dstSignedUrl(dstState.imagePath);
-    if (!url) return null;
-    const r = await fetch(url);
-    if (!r.ok) return null;
-    return await r.blob();
+    if (!dstState.pageBlob) dstState.pageBlob = await dstPathBlob(dstState.imagePath);
+    return dstState.pageBlob;
   }
   return null;
+}
+async function dstPathBlob(path) {
+  const url = await dstSignedUrl(path);
+  if (!url) return null;
+  const r = await fetch(url);
+  if (!r.ok) return null;
+  return await r.blob();
+}
+async function dstPageBlob(pg) {
+  if (pg.file) return pg.file;
+  if (!pg.blob && pg.path) pg.blob = await dstPathBlob(pg.path);
+  return pg.blob || null;
+}
+function dstPhotoIcon(s) {
+  const n = (s.imagePath ? 1 : 0) + (s.extraImagePaths || []).length;
+  return n ? `<span title="사진 ${n}장">📷${n > 1 ? `<span class="dst-pg-count">${n}</span>` : ''}</span>` : '';
+}
+
+// ─── 여러 쪽 명세표 ─────────────────────────────────────────────────────────
+// 1쪽은 예전과 같이 st.file/st.imagePath, 2쪽부터는 st.extra. 사진 위 「1쪽 2쪽 …」 탭으로 고른 쪽을 크게 보고
+// 돌려 읽기·다시 읽기·사진 바꾸기·빼기는 고른 쪽에 한다. 품목은 1쪽부터 차례로 이어 붙인다.
+function dstRenderPageTabs() {
+  const st = dstState, bar = document.getElementById('dst-pages');
+  if (!st || !bar) return;
+  if (!st.extra.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  const hasMain = !!st.file || (!!st.imagePath && !st.removeImage);
+  const tab = (k, label, note) => `<button type="button" class="dst-page-tab${st.cur === k ? ' on' : ''}" onclick="dstShowPage(${k})">${label}${note ? ` <span class="text-muted">${note}</span>` : ''}</button>`;
+  const pgNote = pg => pg.reading ? '읽는 중' : pg.parsed ? `${pg.parsed.items.length}줄` : pg.failed ? '⚠' : '';
+  bar.innerHTML = tab(0, '1쪽', hasMain ? (st.parsed ? `${st.parsed.items.length}줄` : '') : '사진 없음') +
+    st.extra.map((pg, i) => tab(i + 1, `${i + 2}쪽`, pgNote(pg))).join('');
+  bar.style.display = '';
+}
+function dstShowPage(k) {
+  if (!dstState) return;
+  dstState.cur = Math.max(0, Math.min(k, dstState.extra.length));
+  dstRenderPhoto();
+}
+function dstCurPage() { const st = dstState; return st && st.cur ? st.extra[st.cur - 1] || null : null; }
+
+// 모든 쪽에서 읽은 결과를 한 장처럼 합친다: 날짜·명세표 농장 표기는 앞쪽부터 처음 나온 값, 품목은 이어 붙이고,
+// 합계는 품목 전체 합과 맞는 쪽 값(없으면 가장 큰 값 = 마지막 쪽의 전체 합계), 잔액은 뒤쪽부터 처음 나온 값.
+function dstMergedParsed(st) {
+  const pages = [st.parsed, ...st.extra.map(p => p.parsed)].filter(Boolean);
+  if (!pages.length) return null;
+  if (pages.length === 1) return pages[0];
+  const first = k => pages.map(p => p[k]).find(v => v != null && v !== '');
+  const items = pages.flatMap(p => p.items || []);
+  const sum = dstSumItems(items);
+  const totals = pages.map(p => p.total).filter(v => v != null).map(Number);
+  const total = totals.find(t => t === sum) ?? (totals.length ? Math.max(...totals) : null);
+  const balance = [...pages].reverse().map(p => p.balance).find(v => v != null);
+  return { ...pages[0], date: first('date'), printedName: first('printedName'), address: first('address'), phone: first('phone'), items, total, balance: balance ?? null };
+}
+function dstAllOcrText(st) {
+  return [st.mainText || '', ...st.extra.map((p, i) => p.text ? `───── ${i + 2}쪽 ─────\n\n${p.text}` : '')].filter(Boolean).join('\n\n');
+}
+// 쪽을 빼거나 1쪽을 다시 읽은 뒤: 손대지 않았고 모든 쪽을 읽어 둔 상태면 남은 쪽으로 표를 다시 채운다.
+function dstRefillFromPages() {
+  const st = dstState;
+  if (!st || st.touched) return false;
+  const hasMain = !!st.file || (!!st.imagePath && !st.removeImage);
+  if ((hasMain && !st.parsed) || st.extra.some(p => !p.parsed)) return false;
+  const m = dstMergedParsed(st);
+  dstRenderItems(m ? m.items : [], m ? m.total : null);
+  dstSetBalanceInput(m ? m.balance : null);
+  return true;
+}
+function dstShowOcrText(st) {
+  st.ocrText = dstAllOcrText(st);
+  document.getElementById('dst-ocr-text').textContent = st.ocrText;
+  document.getElementById('dst-ocr-wrap').style.display = st.ocrText ? '' : 'none';
+}
+
+function dstPickExtraPages() {
+  const inp = document.getElementById('dst-file-extra');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+function dstOnExtraPicked(input) {
+  const files = dstImageFiles(input.files);
+  input.value = '';
+  dstAddPages(files);
+}
+function dstAddPages(files) {
+  const st = dstState;
+  if (!st || !files.length) return;
+  st.extra.push(...files.map(f => ({ file: f, rotation: 0, autoOrient: true })));
+  st.cur = st.extra.length - files.length + 1;
+  dstRenderPhoto();
+  if (!st.busy) dstReadPendingExtras();
+}
+// 아직 안 읽은 새 쪽을 차례로 읽는다(저장된 쪽은 「다시 읽기」를 누를 때만 읽는다).
+async function dstReadPendingExtras(all = false) {
+  const st = dstState;
+  if (!st) return;
+  for (let i = 0; i < st.extra.length; i++) {
+    if (dstState !== st) return;
+    const pg = st.extra[i];
+    if (pg.parsed || pg.failed || pg.reading || (!pg.file && !all)) continue;
+    await dstReadExtra(i);
+  }
+}
+// 1쪽을 다시 읽어 표를 새로 채웠으면, 아직 안 읽은 다른 쪽도 읽어 품목을 합친다.
+function dstRunOcrAll() { return dstRunOcr().then(applied => { if (applied) return dstReadPendingExtras(true); }); }
+async function dstReadExtra(i) {
+  const st = dstState, pg = st?.extra[i];
+  if (!pg) return;
+  const myRun = ++st.runId;
+  const alive = () => dstState === st && st.runId === myRun && st.extra.includes(pg);
+  const label = `${i + 2}쪽`;
+  // 이 쪽 품목이 이미 표에 있을 수 있는 경우(다시 읽기, 저장된 쪽, 사진을 바꾼 쪽)는 덧붙이기 전에 묻는다.
+  const reread = !!pg.parsed || !!pg.replaced || (!pg.file && !!pg.path);
+  dstSetBusy(true);
+  pg.reading = true; pg.failed = false;
+  dstRenderPageTabs();
+  try {
+    dstSetStatus(`<span class="dst-spin"></span> ${label} 사진을 정리하는 중…`, 'busy');
+    const blob = await dstPageBlob(pg);
+    if (!alive()) return;
+    if (!blob) { pg.failed = true; dstSetStatus(`${label} 사진을 불러오지 못했습니다.`, 'warn'); return; }
+    const autoOrient = !!pg.autoOrient;
+    pg.autoOrient = false;
+    const r = await dstReadImage(blob, { rotation: pg.rotation, autoOrient, label,
+      onRotate: rot => { if (rot !== pg.rotation) { pg.rotation = rot; pg.autoRotated = true; if (dstCurPage() === pg) dstRenderPhoto(); } } }, alive);
+    if (!r) return;
+    if (r.rot !== pg.rotation) { pg.rotation = r.rot; pg.autoRotated = true; if (dstCurPage() === pg) dstRenderPhoto(); }
+    pg.parsed = r.parsed;
+    pg.replaced = false;
+    pg.text = r.texts.join('\n\n───── 다른 방식으로 다시 읽은 글자 ─────\n\n');
+    dstShowOcrText(st);
+    const n = r.parsed.items.length;
+    // 1쪽을 이번에 읽었고 손대지 않았으면 모든 쪽을 다시 합쳐 채운다(다시 읽어도 품목이 겹치지 않음).
+    // 그 밖(저장된 명세표에 쪽을 더하거나, 표를 고친 뒤)이면 이 쪽 품목을 표 아래에 덧붙인다.
+    let how;
+    if (st.parsed && !st.touched) {
+      const m = dstMergedParsed(st);
+      dstRenderItems(m.items, m.total);
+      if (m.balance != null) dstSetBalanceInput(m.balance);
+      if (!document.getElementById('dst-date').value && m.date) document.getElementById('dst-date').value = m.date;
+      how = '모든 쪽을 합쳐 다시 채웠습니다';
+    } else if (n && (!reread || confirm(`${label}을 다시 읽었습니다. 읽은 품목 ${n}줄을 표 아래에 덧붙일까요?\n(먼저 읽은 ${label} 품목이 표에 남아 있으면 ✕로 지우세요)`))) {
+      const all = [...dstCollectItems(), ...r.parsed.items];
+      const m = dstMergedParsed(st);
+      dstRenderItems(all, m && dstSumItems(all) === Number(m.total) ? m.total : dstStatedTotal());
+      if (r.parsed.balance != null) dstSetBalanceInput(r.parsed.balance);
+      how = '표 아래에 덧붙였습니다';
+    }
+    const rotNote = pg.autoRotated && pg.rotation ? ` · 사진이 ${pg.rotation === 180 ? '거꾸로' : '옆으로 누워'} 있어 자동으로 돌려 읽었습니다` : '';
+    dstSetStatus(n
+      ? `✅ ${label}에서 품목 ${n}줄을 읽어 ${how || '표는 그대로 두었습니다'}${r.parsed.balance != null ? ` · 최종 잔액 ${dstWon(r.parsed.balance)}` : ''}${rotNote}. 모두 ${dstCollectItems().length}줄 — 저장 전에 사진과 맞는지 확인하세요.`
+      : `${label}에서 품목 줄을 찾지 못했습니다. 사진이 눕거나 거꾸로면 이 쪽을 고른 채 「돌려 읽기」를 누르세요.`, n ? 'ok' : 'warn');
+  } catch (e) {
+    pg.failed = true;
+    if (alive()) dstSetStatus(`${label}을 읽지 못했습니다: ${dstEsc(e.message || e)}`, 'warn');
+  } finally {
+    pg.reading = false;
+    if (alive()) dstSetBusy(false);
+    if (dstState === st && st.runId === myRun) dstProgressSink = null;
+    dstRenderPageTabs();
+  }
 }
 
 async function dstRenderPhoto() {
@@ -1203,20 +1392,34 @@ async function dstRenderPhoto() {
   const tools = document.getElementById('dst-photo-tools');
   const st = dstState;
   if (!st) return;
-  const hasPhoto = !!st.file || (!!st.imagePath && !st.removeImage);
+  if (st.cur > st.extra.length) st.cur = st.extra.length;
+  const pg = dstCurPage();
+  const hasMain = !!st.file || (!!st.imagePath && !st.removeImage);
+  const hasPhoto = pg ? true : hasMain;
+  const rotation = pg ? pg.rotation : st.rotation;
+  const tok = st.photoTok = (st.photoTok || 0) + 1;
+  dstRenderPageTabs();
   tools.style.display = hasPhoto ? '' : 'none';
-  document.getElementById('dst-photo-remove').style.display = hasPhoto ? '' : 'none';
+  const rm = document.getElementById('dst-photo-remove');
+  rm.style.display = hasPhoto ? '' : 'none';
+  rm.textContent = st.extra.length ? `${st.cur + 1}쪽 빼기` : '사진 빼기';
+  document.getElementById('dst-photo-replace').textContent = st.extra.length ? `📷 ${st.cur + 1}쪽 사진 바꾸기` : '📷 사진 넣기/바꾸기';
+  document.getElementById('dst-page-add').style.display = hasMain ? '' : 'none';
+  const ttl = document.getElementById('dst-edit-title');
+  if (!st.editingId && /^거래명세표 스캔/.test(ttl.textContent)) ttl.textContent = `거래명세표 스캔${st.extra.length ? ` (${st.extra.length + (hasMain ? 1 : 0)}쪽)` : ''}`;
   empty.textContent = '사진 없음 — 아래 「📷 사진 넣기」로 명세표 사진을 넣으면 품목을 읽어 줍니다.';
   if (!hasPhoto) { img.style.display = 'none'; img.removeAttribute('src'); empty.style.display = ''; return; }
   empty.style.display = 'none';
   try {
-    const blob = st.file || await dstSourceBlob();
-    if (st !== dstState || !blob) return;
+    const blob = pg ? await dstPageBlob(pg) : (st.file || await dstSourceBlob());
+    if (st !== dstState || st.photoTok !== tok) return;
+    // 사진을 못 받으면 앞서 보던 사진이 그대로 남지 않게 비운다.
+    if (!blob) { img.style.display = 'none'; img.removeAttribute('src'); empty.style.display = ''; empty.textContent = '사진을 불러오지 못했습니다(인터넷 연결을 확인하세요).'; return; }
     const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-    const c = dstDrawRotated(bmp, st.rotation, 1400);
+    const c = dstDrawRotated(bmp, rotation, 1400);
     bmp.close?.();
     const pv = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
-    if (st !== dstState) return;
+    if (st !== dstState || st.photoTok !== tok) return;
     if (st.previewUrl) URL.revokeObjectURL(st.previewUrl);
     st.previewUrl = URL.createObjectURL(pv);
     img.src = st.previewUrl;
@@ -1237,7 +1440,115 @@ function dstSetStatus(html, kind) {
 }
 function dstSetBusy(busy) {
   if (dstState) dstState.busy = busy;
-  ['dst-rotate-btn', 'dst-rotate-left-btn', 'dst-reread-btn', 'dst-save-btn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = busy; });
+  ['dst-rotate-btn', 'dst-rotate-left-btn', 'dst-reread-btn', 'dst-save-btn', 'dst-photo-replace', 'dst-photo-remove', 'dst-page-add'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = busy; });
+}
+
+// 사진 한 장을 읽는다(방향 확인 → PaddleOCR → 합계가 안 맞으면 Tesseract로 더 읽기). 화면 칸은 채우지 않고
+// { rot, parsed, texts, engine } 를 돌려준다. 읽는 도중 alive()가 false가 되면 null. label은 진행 표시 앞에 붙는 「2쪽」 등.
+async function dstReadImage(blob, { rotation = 0, autoOrient = false, onRotate = null, label = '' } = {}, alive = () => true) {
+  const pre = label ? label + ' ' : '';
+  let rotations = [rotation];
+  let engine = '';
+  dstProgressSink = m => {
+    if (!alive()) return;
+    const label2 = DST_STATUS_KO[m.status] || '준비 중';
+    const pct = typeof m.progress === 'number' && m.progress > 0 && m.progress < 1 ? ` ${Math.round(m.progress * 100)}%` : '';
+    const first = !dstWorker ? '<div class="text-muted" style="font-size:11px">처음 한 번은 문자인식 자료(약 9MB)를 내려받느라 1~2분 걸릴 수 있습니다. 다음부터는 빠릅니다.</div>' : '';
+    dstSetStatus(`<span class="dst-spin"></span> ${pre}${label2}${pct}…${first}`, 'busy');
+  };
+  const firstNote = '<div class="text-muted" style="font-size:11px">처음 한 번은 문자인식 자료(약 36MB)를 내려받느라 1~2분 걸릴 수 있습니다. 다음부터는 빠릅니다.</div>';
+  const pp = await dstGetPaddle((lb, dl) => { if (alive()) dstSetStatus(`<span class="dst-spin"></span> ${pre}${lb}…${dl ? firstNote : ''}`, 'busy'); });
+  if (!alive()) return null;
+  // Tesseract는 PaddleOCR을 못 쓰거나, PaddleOCR로 읽은 품목 합계가 명세표 합계와 맞지 않을 때만 불러온다.
+  let worker = null;
+  const getWorker = async () => {
+    if (worker) return worker;
+    if (dstProgressSink) dstProgressSink({ status: 'loading tesseract core' });
+    worker = await dstGetWorker();
+    return worker;
+  };
+  if (!pp) await getWorker();
+  if (!alive()) return null;
+  // 새 사진은 먼저 방향을 확인한다(가로로 누운 사진·거꾸로 찍힌 사진을 똑바로 세워 읽는다).
+  if (autoOrient) {
+    const sink = dstProgressSink;
+    dstProgressSink = null;
+    dstSetStatus(`<span class="dst-spin"></span> ${pre}사진 방향을 확인하는 중…`, 'busy');
+    let tried = null;
+    if (pp) { try { tried = await dstDetectRotationPaddle(blob, alive); } catch (e) { console.warn('PaddleOCR 방향 확인 실패:', e); } }
+    if (!tried && alive()) tried = await dstDetectRotation(blob, await getWorker(), alive);
+    if (!alive()) return null;
+    dstProgressSink = sink;
+    if (tried && tried.length) {
+      // 가장 잘 읽힌 방향부터 읽고, 품목을 못 찾으면 다음으로 잘 읽힌 방향으로 한 번 더 읽는다.
+      rotations = tried.slice(0, 2).map(t => t.rot);
+      if (rotations[0] !== rotation && onRotate) onRotate(rotations[0]);
+    }
+  }
+  // 페이지 분할 방식(PSM)에 따라 같은 사진도 줄을 놓치거나 숫자를 다르게 읽는다. 시험해 보니 3(자동)이 가장 잘 읽혀서
+  // 먼저 그것으로 읽고, 품목 금액 합계가 명세표 합계와 맞지 않을 때만 6(한 덩어리)·4(한 열)로 다시 읽어 합친다.
+  const passes = ['3', '6', '4'];
+  let best = null;
+  for (let ri = 0; ri < rotations.length; ri++) {
+    const rot = rotations[ri];
+    if (ri) dstSetStatus('<span class="dst-spin"></span> 사진을 반대 방향으로 돌려 다시 읽는 중…', 'busy');
+    const prep = await dstPrepareForOcr(blob, rot);
+    if (!alive()) return null;
+    const texts = [], each = [];
+    let parsed = null;
+    let ppData = null;
+    if (pp) {
+      dstSetStatus(`<span class="dst-spin"></span> ${pre}글자 읽는 중(PaddleOCR)…`, 'busy');
+      try {
+        ppData = await ppocrRecognizeCanvas(prep.color, {
+          onProgress: f => { if (alive()) dstSetStatus(`<span class="dst-spin"></span> ${pre}글자 읽는 중(PaddleOCR) ${Math.round(f * 100)}%…`, 'busy'); },
+        });
+      } catch (e) { console.warn('PaddleOCR 읽기 실패 — Tesseract로 읽습니다:', e); }
+      if (!alive()) return null;
+    }
+    if (ppData) {
+      texts.push(ppData.text || '');
+      const one = dstParseOcrText(ppData.text || '');
+      each.push(one);
+      parsed = dstCombineParsed(each);
+      engine = 'PaddleOCR';
+      // 방향이 틀린 것 같으면(품목·날짜 모두 못 읽음) Tesseract로 더 읽지 않고 다음 방향으로 넘어간다.
+      const wrongWay = !one.items.length && !one.date && ri < rotations.length - 1;
+      if (dstParsedComplete(parsed) || wrongWay) {
+        if (!best || parsed.items.length > best.parsed.items.length) best = { rot, parsed, texts };
+        if (parsed.items.length) break;
+        continue;
+      }
+      dstSetStatus('<span class="dst-spin"></span> 품목 합계가 맞지 않아 다른 엔진(Tesseract)으로 한 번 더 읽는 중…', 'busy');
+    }
+    await getWorker();
+    if (!alive()) return null;
+    for (let i = 0; i < passes.length; i++) {
+      if (i) dstSetStatus(`<span class="dst-spin"></span> 품목 합계가 맞지 않아 다른 방식으로 한 번 더 읽는 중(${i + 1}/${passes.length})…`, 'busy');
+      if (!i) engine = ppData ? 'PaddleOCR+Tesseract' : 'Tesseract';
+      await worker.setParameters({ tessedit_pageseg_mode: passes[i] });
+      const { data } = await worker.recognize(prep.canvas);
+      if (!alive()) return null;
+      texts.push(data.text || '');
+      const one = dstParseOcrText(data.text || '');
+      each.push(one);
+      parsed = dstCombineParsed(each);
+      if (dstParsedComplete(parsed)) break;
+      // 방향이 틀린 것 같으면(품목·날짜 모두 못 읽음) 같은 방향으로 더 읽지 않고 다음 방향으로 넘어간다.
+      if (i === 0 && ri < rotations.length - 1 && !one.items.length && !one.date) break;
+    }
+    if (!best || parsed.items.length > best.parsed.items.length) best = { rot, parsed, texts };
+    if (parsed.items.length) break;
+  }
+  const parsed = best.parsed, texts = best.texts;
+  // 잔액은 모든 판의 글자를 모아 명세표 합계(여러 판을 합쳐 고른 값)로 다시 계산한다.
+  // PaddleOCR로 읽은 판이 있으면 그 판의 잔액을 먼저 쓴다(Tesseract는 표 안 숫자를 자주 틀린다).
+  { const lines = t => t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const tot = parsed.total != null ? parsed.total : dstSumItems(parsed.items);
+    let b = /^PaddleOCR/.test(engine || '') ? dstParseBalance(lines(texts[0] || ''), tot) : null;
+    if (b == null) b = dstParseBalance(lines(texts.join('\n')), tot);
+    if (b != null) parsed.balance = b; }
+  return { rot: best.rot, parsed, texts, engine };
 }
 
 async function dstRunOcr() {
@@ -1251,128 +1562,37 @@ async function dstRunOcr() {
     const blob = await dstSourceBlob();
     if (!alive()) return;
     if (!blob) { dstSetStatus('읽을 사진이 없습니다.', 'warn'); return; }
-    let rotations = [st.rotation];
-    dstProgressSink = m => {
-      if (!alive()) return;
-      const label = DST_STATUS_KO[m.status] || '준비 중';
-      const pct = typeof m.progress === 'number' && m.progress > 0 && m.progress < 1 ? ` ${Math.round(m.progress * 100)}%` : '';
-      const first = !dstWorker ? '<div class="text-muted" style="font-size:11px">처음 한 번은 문자인식 자료(약 9MB)를 내려받느라 1~2분 걸릴 수 있습니다. 다음부터는 빠릅니다.</div>' : '';
-      dstSetStatus(`<span class="dst-spin"></span> ${label}${pct}…${first}`, 'busy');
-    };
-    const firstNote = '<div class="text-muted" style="font-size:11px">처음 한 번은 문자인식 자료(약 36MB)를 내려받느라 1~2분 걸릴 수 있습니다. 다음부터는 빠릅니다.</div>';
-    const pp = await dstGetPaddle((label, dl) => { if (alive()) dstSetStatus(`<span class="dst-spin"></span> ${label}…${dl ? firstNote : ''}`, 'busy'); });
-    if (!alive()) return;
-    // Tesseract는 PaddleOCR을 못 쓰거나, PaddleOCR로 읽은 품목 합계가 명세표 합계와 맞지 않을 때만 불러온다.
-    let worker = null;
-    const getWorker = async () => {
-      if (worker) return worker;
-      if (dstProgressSink) dstProgressSink({ status: 'loading tesseract core' });
-      worker = await dstGetWorker();
-      return worker;
-    };
-    if (!pp) await getWorker();
-    if (!alive()) return;
-    // 새 사진은 먼저 방향을 확인한다(가로로 누운 사진·거꾸로 찍힌 사진을 똑바로 세워 읽는다).
-    if (st.autoOrient) {
-      st.autoOrient = false;
-      const sink = dstProgressSink;
-      dstProgressSink = null;
-      dstSetStatus('<span class="dst-spin"></span> 사진 방향을 확인하는 중…', 'busy');
-      let tried = null;
-      if (pp) { try { tried = await dstDetectRotationPaddle(blob, alive); } catch (e) { console.warn('PaddleOCR 방향 확인 실패:', e); } }
-      if (!tried && alive()) tried = await dstDetectRotation(blob, await getWorker(), alive);
-      if (!alive()) return;
-      dstProgressSink = sink;
-      if (tried && tried.length) {
-        // 가장 잘 읽힌 방향부터 읽고, 품목을 못 찾으면 다음으로 잘 읽힌 방향으로 한 번 더 읽는다.
-        rotations = tried.slice(0, 2).map(t => t.rot);
-        if (rotations[0] !== st.rotation) { st.rotation = rotations[0]; st.autoRotated = true; dstRenderPhoto(); }
-      }
-    }
-    // 페이지 분할 방식(PSM)에 따라 같은 사진도 줄을 놓치거나 숫자를 다르게 읽는다. 시험해 보니 3(자동)이 가장 잘 읽혀서
-    // 먼저 그것으로 읽고, 품목 금액 합계가 명세표 합계와 맞지 않을 때만 6(한 덩어리)·4(한 열)로 다시 읽어 합친다.
-    const passes = ['3', '6', '4'];
-    let best = null;
-    for (let ri = 0; ri < rotations.length; ri++) {
-      const rot = rotations[ri];
-      if (ri) dstSetStatus('<span class="dst-spin"></span> 사진을 반대 방향으로 돌려 다시 읽는 중…', 'busy');
-      const prep = await dstPrepareForOcr(blob, rot);
-      if (!alive()) return;
-      const texts = [], each = [];
-      let parsed = null;
-      let ppData = null;
-      if (pp) {
-        dstSetStatus('<span class="dst-spin"></span> 글자 읽는 중(PaddleOCR)…', 'busy');
-        try {
-          ppData = await ppocrRecognizeCanvas(prep.color, {
-            onProgress: f => { if (alive()) dstSetStatus(`<span class="dst-spin"></span> 글자 읽는 중(PaddleOCR) ${Math.round(f * 100)}%…`, 'busy'); },
-          });
-        } catch (e) { console.warn('PaddleOCR 읽기 실패 — Tesseract로 읽습니다:', e); }
-        if (!alive()) return;
-      }
-      if (ppData) {
-        texts.push(ppData.text || '');
-        const one = dstParseOcrText(ppData.text || '');
-        each.push(one);
-        parsed = dstCombineParsed(each);
-        st.engine = 'PaddleOCR';
-        // 방향이 틀린 것 같으면(품목·날짜 모두 못 읽음) Tesseract로 더 읽지 않고 다음 방향으로 넘어간다.
-        const wrongWay = !one.items.length && !one.date && ri < rotations.length - 1;
-        if (dstParsedComplete(parsed) || wrongWay) {
-          if (!best || parsed.items.length > best.parsed.items.length) best = { rot, parsed, texts };
-          if (parsed.items.length) break;
-          continue;
-        }
-        dstSetStatus('<span class="dst-spin"></span> 품목 합계가 맞지 않아 다른 엔진(Tesseract)으로 한 번 더 읽는 중…', 'busy');
-      }
-      await getWorker();
-      if (!alive()) return;
-      for (let i = 0; i < passes.length; i++) {
-        if (i) dstSetStatus(`<span class="dst-spin"></span> 품목 합계가 맞지 않아 다른 방식으로 한 번 더 읽는 중(${i + 1}/${passes.length})…`, 'busy');
-        if (!i) st.engine = ppData ? 'PaddleOCR+Tesseract' : 'Tesseract';
-        await worker.setParameters({ tessedit_pageseg_mode: passes[i] });
-        const { data } = await worker.recognize(prep.canvas);
-        if (!alive()) return;
-        texts.push(data.text || '');
-        const one = dstParseOcrText(data.text || '');
-        each.push(one);
-        parsed = dstCombineParsed(each);
-        if (dstParsedComplete(parsed)) break;
-        // 방향이 틀린 것 같으면(품목·날짜 모두 못 읽음) 같은 방향으로 더 읽지 않고 다음 방향으로 넘어간다.
-        if (i === 0 && ri < rotations.length - 1 && !one.items.length && !one.date) break;
-      }
-      if (!best || parsed.items.length > best.parsed.items.length) best = { rot, parsed, texts };
-      if (parsed.items.length) break;
-    }
-    if (best.rot !== st.rotation) { st.rotation = best.rot; st.autoRotated = true; dstRenderPhoto(); }
+    const autoOrient = st.autoOrient;
+    st.autoOrient = false;
+    const r = await dstReadImage(blob, { rotation: st.rotation, autoOrient, label: st.extra.length ? '1쪽' : '',
+      onRotate: rot => { if (rot !== st.rotation) { st.rotation = rot; st.autoRotated = true; if (!st.cur) dstRenderPhoto(); } } }, alive);
+    if (!r) return;
+    st.engine = r.engine;
+    if (r.rot !== st.rotation) { st.rotation = r.rot; st.autoRotated = true; if (!st.cur) dstRenderPhoto(); }
     const rotNote = st.autoRotated && st.rotation ? ` · 사진이 ${st.rotation === 180 ? '거꾸로' : '옆으로 누워'} 있어 자동으로 돌려 읽었습니다` : '';
-    const parsed = best.parsed, texts = best.texts;
-    // 잔액은 모든 판의 글자를 모아 명세표 합계(여러 판을 합쳐 고른 값)로 다시 계산한다.
-    // PaddleOCR로 읽은 판이 있으면 그 판의 잔액을 먼저 쓴다(Tesseract는 표 안 숫자를 자주 틀린다).
-    { const lines = t => t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-      const tot = parsed.total != null ? parsed.total : dstSumItems(parsed.items);
-      let b = /^PaddleOCR/.test(st.engine || '') ? dstParseBalance(lines(texts[0] || ''), tot) : null;
-      if (b == null) b = dstParseBalance(lines(texts.join('\n')), tot);
-      if (b != null) parsed.balance = b; }
-    const text = texts.join('\n\n───── 다른 방식으로 다시 읽은 글자 ─────\n\n');
-    st.ocrText = text;
-    document.getElementById('dst-ocr-text').textContent = text;
-    document.getElementById('dst-ocr-wrap').style.display = text ? '' : 'none';
+    const parsed = r.parsed, texts = r.texts;
+    st.mainText = texts.join('\n\n───── 다른 방식으로 다시 읽은 글자 ─────\n\n');
     st.parsed = parsed;
+    dstShowOcrText(st);
+    const text = st.ocrText;
     if (st.touched && !confirm('읽은 내용으로 날짜·농장·품목 칸을 다시 채울까요?\n(취소하면 지금 입력한 내용을 그대로 둡니다)')) {
       dstSetStatus('읽기를 마쳤습니다. 입력한 내용은 그대로 두었습니다. 아래 「인식한 글자 원문」을 참고하세요.', 'ok');
-      return;
+      return false;
     }
-    dstApplyParsed(parsed, text);
+    // 여러 쪽이면 이미 읽은 다른 쪽 품목까지 합쳐 채운다.
+    const merged = dstMergedParsed(st) || parsed;
+    dstApplyParsed(merged, text);
     st.touched = false;
-    const n = parsed.items.length;
-    const fixedNames = parsed.items.filter(it => it.ocrName).length;
-    const warns = parsed.items.filter(it => it.warn).length;
+    dstRenderPageTabs();
+    const n = merged.items.length;
+    const fixedNames = merged.items.filter(it => it.ocrName).length;
+    const warns = merged.items.filter(it => it.warn).length;
     if (!n) {
       dstSetStatus('품목 줄을 찾지 못했습니다. 사진이 옆으로 눕거나 거꾸로면 「왼쪽으로/오른쪽으로 돌려 읽기」를 누르고, 사진이 흐리면 명세표를 화면 가득 다시 찍어 「📷 사진 넣기/바꾸기」로 넣으세요. 그래도 안 되면 품목을 직접 입력하세요.', 'warn');
     } else {
-      dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${parsed.balance != null ? ` · 최종 잔액 ${dstWon(parsed.balance)}` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}${rotNote}. 저장 전에 사진과 맞는지 확인하세요.${st.engine ? ` <span class="text-muted" style="font-size:11px">(${st.engine})</span>` : ''}`, warns ? 'warn' : 'ok');
+      dstSetStatus(`✅ 품목 ${n}줄을 읽었습니다${fixedNames ? ` (이름 ${fixedNames}개는 등록 약품 이름으로 바로잡음)` : ''}${st.extra.length ? ` (${st.extra.filter(p => p.parsed).length + 1}/${st.extra.length + 1}쪽)` : ''}${merged.balance != null ? ` · 최종 잔액 ${dstWon(merged.balance)}` : ''}${warns ? ` · ⚠ ${warns}줄은 숫자를 확인하세요` : ''}${rotNote}. 저장 전에 사진과 맞는지 확인하세요.${st.engine ? ` <span class="text-muted" style="font-size:11px">(${st.engine})</span>` : ''}`, warns ? 'warn' : 'ok');
     }
+    return true;
   } catch (e) {
     // 사진 자체를 못 열면(HEIC 등 브라우저가 모르는 형식, 깨진 파일) 문자인식 오류가 아니라 형식 문제로 알려준다.
     const decode = /decode|InvalidStateError|createImageBitmap|could not be/i.test(String(e?.name || '') + ' ' + String(e?.message || e));
@@ -1385,14 +1605,20 @@ async function dstRunOcr() {
   }
 }
 function dstRotateAndRead(deg = 90) {
-  if (!dstState) return;
-  dstState.rotation = (dstState.rotation + deg + 360) % 360;
-  dstState.autoOrient = false;
-  dstState.autoRotated = false;
+  const st = dstState;
+  if (!st) return;
+  const pg = dstCurPage();
+  const tgt = pg || st;
+  tgt.rotation = (tgt.rotation + deg + 360) % 360;
+  tgt.autoOrient = false;
+  tgt.autoRotated = false;
   dstRenderPhoto();
-  dstRunOcr();
+  if (pg) dstReadExtra(st.cur - 1); else dstRunOcrAll();
 }
-function dstReread() { dstRunOcr(); }
+function dstReread() {
+  const pg = dstCurPage();
+  if (pg) dstReadExtra(dstState.cur - 1); else dstRunOcrAll();
+}
 
 function dstApplyParsed(parsed, text) {
   const st = dstState;
@@ -1553,11 +1779,32 @@ function dstUpdateTotal() {
 }
 
 function dstRemovePhoto() {
-  if (!dstState) return;
-  dstState.file = null;
-  dstState.rotation = 0;
-  if (dstState.imagePath) dstState.removeImage = true;
+  const st = dstState;
+  if (!st) return;
+  const wasMulti = st.extra.length > 0;
+  if (st.cur) {
+    // 2쪽부터: 그 쪽을 뺀다
+    st.extra.splice(st.cur - 1, 1);
+    st.cur = Math.min(st.cur, st.extra.length);
+  } else if (st.extra.length) {
+    // 1쪽을 빼면 2쪽이 1쪽이 된다
+    const pg = st.extra.shift();
+    Object.assign(st, { file: pg.file || null, imagePath: pg.path || null, removeImage: false, rotation: pg.rotation || 0,
+      autoOrient: !!pg.autoOrient, autoRotated: !!pg.autoRotated, parsed: pg.parsed || null, mainText: pg.text || '' });
+    st.pageBlob = pg.blob || null;
+  } else {
+    st.file = null;
+    st.rotation = 0;
+    st.parsed = null;
+    st.mainText = '';
+    if (st.imagePath) st.removeImage = true;
+  }
+  dstShowOcrText(st);
   dstRenderPhoto();
+  if (wasMulti) {
+    dstSetStatus(dstRefillFromPages() ? '쪽을 뺐습니다. 남은 쪽의 품목으로 표를 다시 채웠습니다.'
+      : '쪽을 뺐습니다. 뺀 쪽에서 읽은 품목이 표에 남아 있으면 ✕로 지우세요.', 'warn');
+  }
 }
 function dstPickReplacePhoto() {
   const inp = document.getElementById('dst-file-one');
@@ -1567,13 +1814,22 @@ function dstPickReplacePhoto() {
 function dstOnReplacePhoto(input) {
   const f = input.files && input.files[0];
   input.value = '';
-  if (!f || !dstState) return;
-  dstState.file = f;
-  dstState.rotation = 0;
-  dstState.autoOrient = true;
-  dstState.autoRotated = false;
+  const st = dstState;
+  if (!f || !st) return;
+  const pg = dstCurPage();
+  if (pg) {
+    Object.assign(pg, { file: f, path: null, blob: null, rotation: 0, autoOrient: true, autoRotated: false, parsed: null, text: '', failed: false, replaced: true });
+    dstRenderPhoto();
+    dstReadExtra(st.cur - 1);
+    return;
+  }
+  st.file = f;
+  st.pageBlob = null;
+  st.rotation = 0;
+  st.autoOrient = true;
+  st.autoRotated = false;
   dstRenderPhoto();
-  dstRunOcr();
+  dstRunOcrAll();
 }
 
 async function dstMakeUploadBlob(blob, rotation) {
@@ -1633,46 +1889,72 @@ async function saveDrugStatement() {
   };
 
   dstSetBusy(true);
-  let uploaded = null;
-  const oldPath = st.imagePath;
+  const uploaded = [];
+  const upload = async (src, rot, label) => {
+    if (label) dstSetStatus(`<span class="dst-spin"></span> 사진 올리는 중(${label})…`, 'busy');
+    const up = await dstMakeUploadBlob(src, rot);
+    const path = dstNewPath();
+    const { error } = await sb.storage.from(DST_BUCKET).upload(path, up, { contentType: 'image/jpeg' });
+    if (error) throw new Error('사진 올리기 실패: ' + error.message);
+    uploaded.push(path);
+    return path;
+  };
   try {
+    const many = st.extra.length > 0;
     // 새 사진이거나 돌려서 저장해야 하면 똑바로 세운 JPEG로 올린다. 실패하면 저장을 멈춘다.
-    if (st.file || (st.rotation && oldPath && !st.removeImage)) {
+    if (st.file || (st.rotation && st.imagePath && !st.removeImage)) {
       const src = await dstSourceBlob();
-      if (src) {
-        const up = await dstMakeUploadBlob(src, st.rotation);
-        const path = dstNewPath();
-        const { error } = await sb.storage.from(DST_BUCKET).upload(path, up, { contentType: 'image/jpeg' });
-        if (error) throw new Error('사진 올리기 실패: ' + error.message);
-        uploaded = path;
-        obj.imagePath = path;
-      }
+      if (src) obj.imagePath = await upload(src, st.rotation, many ? '1쪽' : '');
     }
+    // 2쪽부터: 새 사진·돌린 사진은 올리고, 그대로인 저장 사진은 경로만 남긴다.
+    const extraPaths = [];
+    for (let i = 0; i < st.extra.length; i++) {
+      const pg = st.extra[i];
+      if (pg.file || (pg.rotation && pg.path)) {
+        const src = await dstPageBlob(pg);
+        if (!src) throw new Error(`${i + 2}쪽 사진을 불러오지 못했습니다`);
+        extraPaths.push(await upload(src, pg.rotation, `${i + 2}쪽`));
+      } else if (pg.path) extraPaths.push(pg.path);
+    }
+    if (!obj.imagePath && extraPaths.length) obj.imagePath = extraPaths.shift();
+    obj.extraImagePaths = extraPaths;
     let saved;
     const write = () => (st.editingId ? updateRow('drugStatements', st.editingId, obj) : insertRow('drugStatements', obj));
     try {
-      try { saved = await write(); }
-      catch (e) {
-        // 잔액 칸(balance_amount)을 아직 DB에 안 만들었으면 잔액만 빼고 저장한다 — 잔액은 인식 글자에서 다시 읽어 보여 준다.
-        if (!/balance_amount/.test(String(e.message || e))) throw e;
-        delete obj.balanceAmount;
-        saved = await write();
-        if (!dstBalanceColumnWarned) {
-          dstBalanceColumnWarned = true;
-          alert('저장했습니다. 다만 「최종 잔액」을 저장할 칸이 데이터베이스에 아직 없어 잔액은 빼고 저장했습니다.\n\nSupabase SQL Editor에서 supabase/schema.sql을 다시 실행하면 잔액도 저장됩니다.\n(그 전까지 잔액은 사진에서 읽은 글자로 화면에 보여 줍니다.)');
+      let balanceDropped = false;
+      for (;;) {
+        try { saved = await write(); break; }
+        catch (e) {
+          const msg = String(e.message || e);
+          // 잔액 칸(balance_amount)을 아직 DB에 안 만들었으면 잔액만 빼고 저장한다 — 잔액은 인식 글자에서 다시 읽어 보여 준다.
+          if (/balance_amount/.test(msg) && 'balanceAmount' in obj) { delete obj.balanceAmount; balanceDropped = true; continue; }
+          // 여러 쪽 사진 칸(extra_image_paths)이 없으면: 사진이 1장이면 그 칸만 빼고 저장, 여러 장이면 멈춘다(사진을 잃지 않도록).
+          if (/extra_image_paths/.test(msg) && 'extraImagePaths' in obj) {
+            if (obj.extraImagePaths.length) throw new Error('2쪽부터의 사진을 저장할 칸이 데이터베이스에 아직 없습니다.\nSupabase SQL Editor에서 supabase/schema.sql을 다시 실행한 뒤 저장하세요.');
+            delete obj.extraImagePaths; continue;
+          }
+          throw e;
         }
       }
+      if (balanceDropped && !dstBalanceColumnWarned) {
+        dstBalanceColumnWarned = true;
+        alert('저장했습니다. 다만 「최종 잔액」을 저장할 칸이 데이터베이스에 아직 없어 잔액은 빼고 저장했습니다.\n\nSupabase SQL Editor에서 supabase/schema.sql을 다시 실행하면 잔액도 저장됩니다.\n(그 전까지 잔액은 사진에서 읽은 글자로 화면에 보여 줍니다.)');
+      }
     } catch (e) {
-      if (uploaded) { try { await sb.storage.from(DST_BUCKET).remove([uploaded]); } catch (_) { /* 남아도 화면엔 영향 없음 */ } }
+      if (uploaded.length) { try { await sb.storage.from(DST_BUCKET).remove(uploaded); } catch (_) { /* 남아도 화면엔 영향 없음 */ } }
       throw e;
     }
     st.savedId = saved.id;
-    if (oldPath && oldPath !== saved.imagePath) {
-      try { await sb.storage.from(DST_BUCKET).remove([oldPath]); } catch (_) { /* 옛 사진 정리 실패는 무시 */ }
-      delete dstUrlCache[oldPath];
+    // 뺐거나 바꾼 옛 사진은 지운다.
+    const keep = new Set([saved.imagePath, ...(saved.extraImagePaths || [])].filter(Boolean));
+    const stale = st.origPaths.filter(x => !keep.has(x));
+    if (stale.length) {
+      try { await sb.storage.from(DST_BUCKET).remove(stale); } catch (_) { /* 옛 사진 정리 실패는 무시 */ }
+      stale.forEach(x => delete dstUrlCache[x]);
     }
   } catch (e) {
     dstSetBusy(false);
+    dstSetStatus('저장하지 못했습니다. 다시 「저장」을 누르세요.', 'warn');
     alert('저장 실패: ' + (e.message || e));
     return;
   }
@@ -1746,16 +2028,22 @@ async function openDrugStatementView(id) {
         </table></div>
         ${s.memo ? `<div style="margin-top:8px">📝 ${dstEsc(s.memo)}</div>` : ''}
       </div>
-      <div class="dst-view-photo" id="dst-view-photo">${s.imagePath ? '<span class="text-muted">사진 불러오는 중…</span>' : '<span class="text-muted">저장된 사진이 없습니다</span>'}</div>
+      <div class="dst-view-photo${dstPathsOf(s).length > 1 ? ' multi' : ''}" id="dst-view-photo">${s.imagePath ? '<span class="text-muted">사진 불러오는 중…</span>' : '<span class="text-muted">저장된 사진이 없습니다</span>'}</div>
     </div>`;
   openModal('modal-dst-view');
-  if (s.imagePath) {
-    const url = await dstSignedUrl(s.imagePath);
+  const paths = dstPathsOf(s);
+  if (paths.length) {
+    const urls = await Promise.all(paths.map(dstSignedUrl));
     const box = document.getElementById('dst-view-photo');
     if (dstViewId !== id || !box) return;
-    box.innerHTML = url ? `<a href="${dstEsc(url)}" target="_blank" rel="noopener" title="크게 보기"><img src="${dstEsc(url)}" alt="거래명세표 사진"></a>` : '<span class="text-muted">사진을 불러오지 못했습니다</span>';
+    const many = paths.length > 1;
+    // 여러 쪽이면 1쪽부터 차례로 쌓아 보여 준다(누르면 그 쪽을 크게).
+    box.innerHTML = urls.map((url, i) => `${many ? `<div class="dst-view-page-label">${i + 1}쪽</div>` : ''}${url
+      ? `<a href="${dstEsc(url)}" target="_blank" rel="noopener" title="크게 보기"><img src="${dstEsc(url)}" alt="거래명세표 사진${many ? ` ${i + 1}쪽` : ''}"></a>`
+      : '<span class="text-muted">사진을 불러오지 못했습니다</span>'}`).join('');
   }
 }
+function dstPathsOf(s) { return [s.imagePath, ...(s.extraImagePaths || [])].filter(Boolean); }
 function dstEditFromView() {
   const id = dstViewId;
   closeModal('modal-dst-view');
@@ -1765,11 +2053,12 @@ async function deleteDrugStatement() {
   const s = load('drugStatements').find(x => x.id === dstViewId);
   if (!s) return;
   const f = dstFarmOf(s);
-  if (!confirm(`${s.tradeDate} ${f.name} 거래명세표를 삭제할까요?${s.imagePath ? '\n(사진도 함께 지워집니다)' : ''}`)) return;
+  const paths = dstPathsOf(s);
+  if (!confirm(`${s.tradeDate} ${f.name} 거래명세표를 삭제할까요?${paths.length ? `\n(사진${paths.length > 1 ? ` ${paths.length}장` : ''}도 함께 지워집니다)` : ''}`)) return;
   try {
     await deleteRow('drugStatements', s.id);
   } catch (e) { alert('삭제 실패: ' + e.message); return; }
-  if (s.imagePath) { try { await sb.storage.from(DST_BUCKET).remove([s.imagePath]); } catch (_) { /* 사진 정리 실패는 무시 */ } }
+  if (paths.length) { try { await sb.storage.from(DST_BUCKET).remove(paths); } catch (_) { /* 사진 정리 실패는 무시 */ } }
   closeModal('modal-dst-view');
   renderDrugStatements();
 }

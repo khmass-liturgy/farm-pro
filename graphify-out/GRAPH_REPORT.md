@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2026-12-30)
 
 ## Corpus Check
-- 49 files · ~163,062 words
+- 49 files · ~165,456 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1295 nodes · 2621 edges · 61 communities (56 shown, 5 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 40 edges (avg confidence: 0.85)
+- 1316 nodes · 2700 edges · 62 communities (57 shown, 5 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 41 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0725d6f9`
+- Built from commit: `3b92b50d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -73,35 +73,36 @@
 - placementReport.js
 - updateDpNote
 - updateDayNote
+- dstReadImage
 
 ## God Nodes (most connected - your core abstractions)
-1. `dstRunOcr()` - 22 edges
-2. `renderDrugStatements()` - 21 edges
+1. `renderDrugStatements()` - 22 edges
+2. `dstReadExtra()` - 21 edges
 3. `sms-relay — 알리고 고정 IP 중계 서버` - 19 edges
-4. `vetEntriesForYm()` - 16 edges
-5. `vetDefaultYm()` - 15 edges
-6. `openDrugStatementModal()` - 15 edges
-7. `saveDrugStatement()` - 15 edges
+4. `openDrugStatementModal()` - 17 edges
+5. `saveDrugStatement()` - 17 edges
+6. `vetEntriesForYm()` - 16 edges
+7. `vetDefaultYm()` - 15 edges
 8. `renderPrograms()` - 15 edges
-9. `kakaoSendFarms()` - 12 edges
-10. `kakaoSendPrintPages()` - 12 edges
+9. `dstRenderPhoto()` - 14 edges
+10. `dstReadImage()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
   CLAUDE.md → js/kakao.js
-- `buildPrintPdf()` --indirect_call--> `mpLoadScript()`  [INFERRED]
-  js/print.js → js/movePermitBulk.js
 - `kakaoSendSelectedPrograms()` --indirect_call--> `buildProgramPrintHtml()`  [INFERRED]
   js/programs.js → js/print.js
+- `buildPrintPdf()` --indirect_call--> `mpLoadScript()`  [INFERRED]
+  js/print.js → js/movePermitBulk.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (61 total, 5 thin omitted)
+## Communities (62 total, 5 thin omitted)
 
 ### Community 0 - "programs.js"
 Cohesion: 0.11
-Nodes (22): addFeedSlot(), applyCocciTestToDays(), applyProgramAutoName(), COCCI_TEST_DAYS, collectDpDrugs(), duplicateProgram(), editingDayPlan, farmBreedDefault() (+14 more)
+Nodes (24): addDpDrugSlot(), addDrugSlot(), addFeedSlot(), applyCocciTestToDays(), COCCI_TEST_DAYS, collectDpDrugs(), dpDrugSlotHtml(), duplicateProgram() (+16 more)
 
 ### Community 1 - "drugSearch.js"
 Cohesion: 0.07
@@ -116,8 +117,8 @@ Cohesion: 0.08
 Nodes (50): buildMovePermitFrameHtml(), buildMovePermitHtml(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit(), MP_BREED_BY_SPECIES (+42 more)
 
 ### Community 4 - "movePermitBulk.js"
-Cohesion: 0.06
-Nodes (53): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), downloadSelectedMovePermitsPdf(), getGmailAccessToken(), issueMpBulk() (+45 more)
+Cohesion: 0.07
+Nodes (52): RFC-2047, RFC-2231, RFC-822, buildMovePermitsPdf(), buildMpMime(), downloadSelectedMovePermitsPdf(), getGmailAccessToken(), issueMpBulk() (+44 more)
 
 ### Community 5 - "vetReport.js"
 Cohesion: 0.07
@@ -244,28 +245,28 @@ Cohesion: 0.25
 Nodes (9): buildVetDiaryHtml(), buildVetPatrolPageHtml(), buildVetWorkReportHtml(), vetCurrentPages(), vetDiaryBlueItems(), vetPatrolHalves(), vetPatrolPages(), vetSavedDiff() (+1 more)
 
 ### Community 41 - "drugStatements.js"
-Cohesion: 0.12
-Nodes (28): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstAsciiUnits(), dstBalanceCache, dstBalanceOpen, dstBinarize() (+20 more)
+Cohesion: 0.08
+Nodes (36): DST_BASE_KINDS, DST_DIGIT_PAIRS, DST_JONG, DST_STATUS_KO, dstAddItemRow(), dstAsciiUnits(), dstBalanceCache, dstBalanceOpen (+28 more)
 
 ### Community 42 - "saveDrugStatement"
-Cohesion: 0.23
-Nodes (16): dstAddItemRow(), dstCheckRow(), dstCollectItems(), dstEsc(), dstItemRowHtml(), dstNeg(), dstNum(), dstOnQtyUnit() (+8 more)
+Cohesion: 0.40
+Nodes (10): dstCheckRow(), dstCollectItems(), dstNum(), dstOnQtyUnit(), dstRowIsReturn(), dstSetRowSign(), dstStatedTotal(), dstSyncRowSign() (+2 more)
 
 ### Community 43 - "dstRunOcr"
-Cohesion: 0.15
-Nodes (19): dstApplyParsed(), dstEditFromView(), dstGetPaddle(), dstOnFarmChange(), dstOnReplacePhoto(), dstPickCandidate(), dstRemovePhoto(), dstRenderFarmInfo() (+11 more)
+Cohesion: 0.21
+Nodes (23): dstAddPages(), dstAllOcrText(), dstApplyParsed(), dstCurPage(), dstMergedParsed(), dstOnReplacePhoto(), dstReadExtra(), dstReadPendingExtras() (+15 more)
 
 ### Community 44 - "renderDrugStatements"
 Cohesion: 0.19
-Nodes (25): deleteDrugStatement(), dstAmt(), dstBalanceGroups(), dstBalanceOf(), dstFarmOf(), dstFmtQty(), dstIsReturn(), dstItemLabel() (+17 more)
+Nodes (25): deleteDrugStatement(), dstAmt(), dstBalanceGroups(), dstBalanceOf(), dstEsc(), dstFarmOf(), dstFmtQty(), dstIsReturn() (+17 more)
 
 ### Community 45 - "dstParseOcrText"
-Cohesion: 0.20
-Nodes (16): dstCombineParsed(), dstCorrectName(), dstDubious(), dstFillDatalists(), dstFixSpecs(), dstHistoryItems(), dstItemQuality(), dstJamo() (+8 more)
+Cohesion: 0.18
+Nodes (17): dstCombineParsed(), dstCorrectName(), dstDubious(), dstFillDatalists(), dstFixSpecs(), dstHistoryItems(), dstItemQuality(), dstJamo() (+9 more)
 
 ### Community 46 - "saveDrugStatement"
-Cohesion: 0.20
-Nodes (12): closeDstEdit(), dstImageFiles(), dstInitDropPaste(), dstMakeUploadBlob(), dstNewPath(), dstOnFilesPicked(), dstOpenNext(), dstSkip() (+4 more)
+Cohesion: 0.28
+Nodes (9): closeDstEdit(), dstNewPath(), dstOpenNext(), dstPageBlob(), dstPathBlob(), dstSignedUrl(), dstSkip(), dstSourceBlob() (+1 more)
 
 ### Community 47 - "dstParseBalance"
 Cohesion: 0.83
@@ -296,12 +297,12 @@ Cohesion: 0.23
 Nodes (15): addProgramDayFromInput(), dayPlanHasContent(), ensureProgramDayRow(), generateDayRows(), onProgramBreedChange(), onProgramDurationChange(), onProgramSpeciesChange(), programDayRowHasInput() (+7 more)
 
 ### Community 54 - "renderPrograms"
-Cohesion: 0.20
-Nodes (15): buildFeedSection(), dayDrugPillsHtml(), deleteProgram(), filteredPrograms(), programAgeInfo(), programBreedName(), programEffectiveBreed(), programEnvFor() (+7 more)
+Cohesion: 0.18
+Nodes (16): buildFeedSection(), dayDrugPillsHtml(), deleteProgram(), filteredPrograms(), kakaoSendSelectedPrograms(), programAgeInfo(), programBreedName(), programEffectiveBreed() (+8 more)
 
 ### Community 55 - "buildProgramDayRow"
-Cohesion: 0.21
-Nodes (14): addDpDrugSlot(), addDrugSlot(), allowedVaccineSpecies(), applyProgramBreedDefault(), buildProgramDayRow(), currentProgramFarmType(), dpDrugSlotHtml(), getDrugOptions() (+6 more)
+Cohesion: 0.24
+Nodes (12): allowedVaccineSpecies(), applyProgramAutoName(), applyProgramBreedDefault(), buildProgramDayRow(), currentProgramFarmType(), getVaccineOptions(), onProgramFarmChange(), openDayPlanModal() (+4 more)
 
 ### Community 56 - "programBatchHouseLabel"
 Cohesion: 0.38
@@ -323,25 +324,29 @@ Nodes (7): layerWeightNoteText(), onDpDrugChange(), onDpVaccineChange(), paintDp
 Cohesion: 0.40
 Nodes (6): onDrugSelectChange(), onVaccineSelectChange(), paintDayVaccine(), programDay1IsCocciVaccine(), removeDrugSlot(), updateDayNote()
 
+### Community 61 - "dstReadImage"
+Cohesion: 0.19
+Nodes (16): dstBinarize(), dstDetectRotation(), dstDetectRotationPaddle(), dstDrawRotated(), dstEstimateSkew(), dstGetPaddle(), dstLineProfile(), dstLooksSideways() (+8 more)
+
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 289 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 291 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `kakaoSendSelectedPrograms()` connect `movePermitBulk.js` to `programs.js`, `renderPrograms`?**
-  _High betweenness centrality (0.003) - this node is a cross-community bridge._
+- **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
+  _High betweenness centrality (0.008) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.11076923076923077 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
+- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06801346801346801 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
   _Cohesion score 0.083710407239819 - nodes in this community are weakly interconnected._
-- **Should `movePermitBulk.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06453634085213032 - nodes in this community are weakly interconnected._

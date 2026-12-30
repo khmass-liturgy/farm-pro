@@ -810,6 +810,10 @@ create table if not exists drug_statements (
 -- 명세표에 적힌 최종 잔액(외상 잔액). 없으면 화면이 저장된 인식 글자(ocr_text)에서 읽어 보여 준다.
 alter table drug_statements add column if not exists balance_amount numeric;
 
+-- 명세표 한 건이 여러 쪽이면 1쪽 사진은 image_path, 2쪽부터의 사진 경로는 여기에 순서대로 둔다(["statements/….jpg", …]).
+-- null이면 사진 1장짜리(예전 건 포함).
+alter table drug_statements add column if not exists extra_image_paths jsonb;
+
 create index if not exists idx_drug_statements_farm_id on drug_statements(farm_id);
 create index if not exists idx_drug_statements_trade_date on drug_statements(trade_date);
 

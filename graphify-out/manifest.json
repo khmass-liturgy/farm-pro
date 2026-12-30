@@ -187,9 +187,9 @@
     "semantic_hash": ""
   },
   "js/supabaseClient.js": {
-    "mtime": 1798595410.2266924,
-    "seen": 1798596024.6585917,
-    "ast_hash": "245fc479336d77acbc28b6ab0f6d3cfe",
+    "mtime": 1798629695.5663853,
+    "seen": 1798630375.4261494,
+    "ast_hash": "1aea6c85b84e7e0039998405bc74d53a",
     "semantic_hash": ""
   },
   "js/vetReport.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1798629422.8022997,
-    "seen": 1798629499.855534,
-    "ast_hash": "06641dfff3942fff38a432ceaf7373d3",
+    "mtime": 1798630074.6642046,
+    "seen": 1798630375.4264514,
+    "ast_hash": "9cf45335bb4a5de681263e83306294c7",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1798629422.7998843,
-    "seen": 1798629499.8555756,
-    "ast_hash": "f576729821ad636e32e686078eb17d73",
+    "mtime": 1798630074.66652,
+    "seen": 1798630375.426516,
+    "ast_hash": "2fd69cd6aec2a5c43ab712b011fac20c",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -319,9 +319,9 @@
     "semantic_hash": ""
   },
   "js/drugStatements.js": {
-    "mtime": 1797924416.5891447,
-    "seen": 1798077860.7653246,
-    "ast_hash": "965f8165b42c01e124a03498c4c8e7db",
+    "mtime": 1798630185.6685696,
+    "seen": 1798630375.4254556,
+    "ast_hash": "31b5ea8bace8ba60cf24fc9da6b0dc64",
     "semantic_hash": ""
   },
   "img/ps-stamp.png": {
@@ -331,9 +331,9 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1798629426.1717193,
-    "seen": 1798629499.85476,
-    "ast_hash": "0c2f1a4d121801fb0704924f59e528b1",
+    "mtime": 1798630060.9441729,
+    "seen": 1798630375.4251864,
+    "ast_hash": "c12064f3de36ff310606b40d8c34a1c1",
     "semantic_hash": ""
   },
   "supabase/functions/auto-ship-sms/index.ts": {

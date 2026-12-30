@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261230e">
+<link rel="stylesheet" href="css/styles.css?v=20261230f">
 </head>
 <body>
 
@@ -1015,7 +1015,7 @@
         </div>
       </div>
       <p class="text-muted mt-16">
-        「📷 명세표 스캔」으로 거래명세표 사진을 고르면(여러 장 한꺼번에 가능, 휴대폰은 바로 촬영 가능) 품목·규격·수량·단가·금액을 읽고,
+        「📷 명세표 스캔」으로 거래명세표 사진을 고르면(여러 장 한꺼번에 가능 — 한 명세표가 여러 쪽이면 한 건으로 합칠 수 있음, 휴대폰은 바로 촬영 가능) 품목·규격·수량·단가·금액을 읽고,
         명세표의 전화번호·주소·농장명으로 등록된 농장을 찾아 연결합니다. 글자 인식은 틀릴 수 있으니 저장 전에 사진과 맞는지 꼭 확인하세요.
         사진은 이 브라우저 안에서 읽으며 외부 문자인식 서비스로 보내지 않습니다.
       </p>
@@ -1320,6 +1320,7 @@
     </div>
     <div class="dst-edit-grid">
       <div class="dst-photo-col">
+        <div id="dst-pages" class="dst-pages" style="display:none"></div>
         <div class="dst-photo-box">
           <img id="dst-photo" alt="거래명세표 사진" style="display:none">
           <div id="dst-photo-empty" class="text-muted"></div>
@@ -1330,11 +1331,13 @@
             <button type="button" class="btn btn-outline btn-sm" id="dst-rotate-btn" onclick="dstRotateAndRead(90)" title="사진을 오른쪽으로 90° 돌려 다시 읽습니다">오른쪽으로 돌려 읽기</button>
             <button type="button" class="btn btn-outline btn-sm" id="dst-reread-btn" onclick="dstReread()">다시 읽기</button>
           </span>
-          <button type="button" class="btn btn-outline btn-sm" onclick="dstPickReplacePhoto()">📷 사진 넣기/바꾸기</button>
+          <button type="button" class="btn btn-outline btn-sm" id="dst-photo-replace" onclick="dstPickReplacePhoto()">📷 사진 넣기/바꾸기</button>
           <button type="button" class="btn btn-outline btn-sm" id="dst-photo-remove" onclick="dstRemovePhoto()">사진 빼기</button>
+          <button type="button" class="btn btn-outline btn-sm" id="dst-page-add" onclick="dstPickExtraPages()" title="이 명세표의 다음 쪽 사진을 붙입니다(여러 장 한꺼번에 가능). 품목을 이어서 읽습니다">📄 다음 쪽 사진 추가</button>
         </div>
         <div id="dst-ocr-status" class="dst-ocr-status" style="display:none"></div>
         <input type="file" id="dst-file-one" accept="image/*" hidden onchange="dstOnReplacePhoto(this)">
+        <input type="file" id="dst-file-extra" accept="image/*" multiple hidden onchange="dstOnExtraPicked(this)">
       </div>
       <div class="dst-form-col">
         <div class="form-row">
@@ -1368,6 +1371,29 @@
       <button class="btn btn-outline" onclick="closeDstEdit()">취소</button>
       <button class="btn btn-outline" id="dst-skip-btn" onclick="dstSkip()" style="display:none" title="이 사진은 저장하지 않고 다음 사진으로">건너뛰기</button>
       <button class="btn btn-primary" id="dst-save-btn" onclick="saveDrugStatement()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 약품 거래명세표: 사진을 2장 이상 골랐을 때 — 한 건의 여러 쪽인지, 각각 다른 명세표인지 -->
+<div class="modal-bg" id="modal-dst-multi">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title" id="dst-multi-title">사진을 여러 장 골랐습니다</div>
+      <button class="modal-close" onclick="closeModal('modal-dst-multi')">✕</button>
+    </div>
+    <div class="dst-multi-opts">
+      <button type="button" class="dst-multi-opt" onclick="dstMultiChoose(true)">
+        <strong>📄 한 명세표의 여러 쪽</strong>
+        <span id="dst-multi-pages-desc" class="text-muted"></span>
+      </button>
+      <button type="button" class="dst-multi-opt" onclick="dstMultiChoose(false)">
+        <strong>📑 각각 다른 명세표</strong>
+        <span id="dst-multi-sep-desc" class="text-muted"></span>
+      </button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-dst-multi')">취소</button>
     </div>
   </div>
 </div>
@@ -2595,7 +2621,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261230c"></script>
+<script src="js/supabaseClient.js?v=20261230f"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2612,7 +2638,7 @@
 <script src="js/prescriptions.js?v=20261229a"></script>
 <script src="js/preShipment.js?v=20261229a"></script>
 <script src="js/paddleOcr.js?v=20261222a"></script>
-<script src="js/drugStatements.js?v=20261222b"></script>
+<script src="js/drugStatements.js?v=20261230f"></script>
 <script src="js/movePermit.js?v=20261223a"></script>
 <script src="js/movePermitBulk.js?v=20261221a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
