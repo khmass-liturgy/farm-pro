@@ -139,6 +139,7 @@ function renderNecropsyReports() {
       <td style="font-size:12px">${ncEsc(brief(r.finalOpinion))}</td>
       <td style="font-size:12px">${ncEsc(brief(r.prescription))}</td>
       <td>${ncEsc(r.issueDate || '-')}</td>
+      <td style="text-align:center">${ncSignBadge(r)}</td>
     </tr>`).join('');
 }
 
@@ -222,6 +223,11 @@ function openNecropsyModal(id) {
   onNcFarmChange(false);
   updateNcSerialPreview();
   openModal('modal-necropsy');
+  // 발급자 서명: 편집은 그 건을 따르고(예전 건은 도장), 새 건은 이 기기에서 마지막으로 쓴 방식.
+  // 손 서명칸에는 그 건의 서명을, 없으면(새 건·도장이던 건) 이 기기에 기억해 둔 수의사 서명을 깔아 둔다.
+  const mode = r ? ncSignModeOf(r) : ncLastSignMode();
+  ncPad.reset(r && mode === 'sign' ? (r.signature || null) : vetLastSignature());
+  setNcSignMode(mode);
 }
 
 async function saveNecropsy() {
@@ -241,18 +247,77 @@ async function saveNecropsy() {
     farmStatus: val('nc-farm-status'), findings: val('nc-findings'),
     finalOpinion: val('nc-final-opinion'), prescription: val('nc-prescription'),
     createdByEmail: prev?.createdByEmail || await currentUserEmail(),
+    signMode: ncSignMode,
+    signature: ncSignMode === 'sign' ? ncPad.exportPng() : null,
   };
   let saved;
   try {
     if (editingId.necropsyReport) saved = await updateRow('necropsyReports', editingId.necropsyReport, data);
     else saved = await insertRow('necropsyReports', data);
   } catch (e) { alert('저장 실패: ' + e.message); return; }
+  try {
+    localStorage.setItem('ncSignMode', data.signMode);
+  } catch (_) { /* 저장 공간이 없으면 기억만 못 한다 */ }
+  if (data.signMode === 'sign') vetRememberSignature(data.signature);
   const isNew = !editingId.necropsyReport;
   editingId.necropsyReport = null;
   closeModal('modal-necropsy');
   populateNcFarmFilter();
   renderNecropsyReports();
   if (isNew && confirm('부검소견서를 저장했습니다. 지금 인쇄하시겠습니까?')) printNecropsy(saved.id);
+}
+
+// ─── 발급자 서명(✍️ 손 서명 / 🔴 도장) ───────────────────────────────────────
+// 이동승인서와 같은 방식(서명칸은 js/signature.js 공용). 도장은 지금까지 찍던 병원 직인 그림이고,
+// sign_mode가 없는 예전 건은 도장이다. 손 서명은 수의사 본인 것이라 이동승인서와 같이 기억해 쓴다.
+const ncPad = sigPadCreate('nc-sig-canvas', { modalId: 'modal-necropsy', onChange: () => ncSigUpdateState() });
+let ncSignMode = 'seal';
+function ncSignModeOf(r) { return r && r.signMode === 'sign' ? 'sign' : 'seal'; }
+function ncLastSignMode() {
+  try { return localStorage.getItem('ncSignMode') === 'sign' ? 'sign' : 'seal'; } catch (_) { return 'seal'; }
+}
+
+function setNcSignMode(mode) {
+  ncSignMode = mode === 'sign' ? 'sign' : 'seal';
+  document.querySelectorAll('input[name="nc-sign-mode"]').forEach(x => { x.checked = x.value === ncSignMode; });
+  document.getElementById('nc-sig-draw').hidden = ncSignMode === 'seal';
+  document.getElementById('nc-seal-box').hidden = ncSignMode !== 'seal';
+  document.getElementById('nc-sig-clear').hidden = ncSignMode === 'seal';
+  if (ncSignMode === 'sign') requestAnimationFrame(() => ncPad.redraw()); // 숨겨져 있던 캔버스는 폭이 0이었다
+  ncSigUpdateState();
+}
+
+function ncSigUpdateState() {
+  const el = document.getElementById('nc-sig-state');
+  if (!el) return;
+  const has = ncSignMode === 'seal' || ncPad.hasInk();
+  el.textContent = ncSignMode === 'seal' ? '✓ 도장 — 「최동명 수의사」 오른쪽에 병원 직인이 찍힙니다'
+    : has ? '✓ 서명됨' : '서명 없음 — 비워 두면 서명 자리가 빈 채로 인쇄되어 직접 서명할 수 있습니다';
+  el.className = has ? 'pr-sig-state ok' : 'pr-sig-state';
+}
+
+function clearNcSignature() { ncPad.clear(); }
+
+function ncSignBadge(r) {
+  if (ncSignModeOf(r) === 'seal') return '<span class="badge badge-red" title="병원 직인">도장</span>';
+  return r.signature ? '<span class="badge badge-green">서명</span>'
+    : '<span class="text-muted" style="font-size:11px" title="손 서명을 고르고 비워 둔 소견서입니다 — 종이에 직접 서명하세요">없음</span>';
+}
+
+// 손 서명 크기: 높이 18mm(직인과 비슷한 무게), 폭은 46mm까지(넘으면 비율대로 줄인다).
+function ncSigSize(url) {
+  const size = sigPngSize(url);
+  let h = 18, w = size ? h * size.w / size.h : 36;
+  if (w > 46) { h = h * 46 / w; w = 46; }
+  return { w, h };
+}
+
+// 세 줄(병원명·직함·수의사) 오른쪽에 찍는 그림 — 도장이면 직인, 손 서명이면 서명, 서명이 비었으면 없음.
+function ncSignImg(r) {
+  if (ncSignModeOf(r) === 'seal') return `<img class="nc-stamp" src="${NC_STAMP_SRC}" alt="">`;
+  if (!r.signature) return '';
+  const { w, h } = ncSigSize(r.signature);
+  return `<img class="nc-sig-img" src="${ncEsc(r.signature)}" alt="" style="width:${w.toFixed(1)}mm;height:${h.toFixed(1)}mm;margin-top:${(-h / 2).toFixed(1)}mm">`;
 }
 
 // ─── A4 인쇄 (원본 서식의 1~8번 항목 순서 + 대한동물병원 직인) ───────────────
@@ -306,7 +371,7 @@ function buildNecropsyHtml(r) {
             <div>${RX_CLINIC.name}</div>
             <div>${NC_ISSUER_TITLE}</div>
             <div>${RX_CLINIC.vetName} 수의사</div>
-            <img class="nc-stamp" src="${NC_STAMP_SRC}" alt="">
+            ${ncSignImg(r)}
           </div>
           <div class="nc-issuer-info">${contact.join('<br>')}</div>
         </div>
@@ -510,6 +575,7 @@ async function buildNcExcelFile(list, range) {
     if (res.ok) stampId = wb.addImage({ buffer: await res.arrayBuffer(), extension: 'png' });
   } catch (e) { /* 직인 그림을 못 읽어도 내용은 그대로 저장한다 */ }
 
+  const sigIds = new Map(); // 같은 서명은 그림 하나를 여러 시트에서 같이 쓴다
   const used = new Set(['발급대장']);
   for (const r of list) {
     // 시트 이름: 31자 이내, 쓸 수 없는 문자(\ / ? * [ ] :) 제거, 겹치면 뒤에 번호를 붙인다.
@@ -580,7 +646,24 @@ async function buildNcExcelFile(list, range) {
     put('F27', `팩스 : ${NC_ISSUER.fax}`, 10);
     put('D28', `이메일 : ${NC_ISSUER.email}`, 10);
     // 직인: 원본과 같은 자리(E~G열, 발급일 줄부터 면허번호 줄까지)에 같은 크기로 얹는다.
-    if (stampId != null) ws.addImage(stampId, { tl: { col: 4.25, row: 18.3 }, ext: { width: 186, height: 169 } });
+    // 손 서명 건은 직인 대신 서명을 세 줄(21~23행) 오른쪽에 얹는다. 비워 둔 손 서명 건은 아무것도 안 얹는다.
+    if (ncSignModeOf(r) === 'seal') {
+      if (stampId != null) ws.addImage(stampId, { tl: { col: 4.25, row: 18.3 }, ext: { width: 186, height: 169 } });
+    } else if (r.signature) {
+      if (!sigIds.has(r.signature)) sigIds.set(r.signature, wb.addImage({ base64: r.signature.slice(r.signature.indexOf(',') + 1), extension: 'png' }));
+      // 자리는 픽셀 단위(EMU, 1px = 9525)로 정한다 — ExcelJS는 col: 4.7 같은 소수 열을 실제 열 폭이 아닌 작은 단위로
+      // 바꿔서, 소수로 주면 거의 움직이지 않는다(실측). 왼쪽 끝은 직인 그림에서 실제 도장이 시작하는 자리(E열 + 56px —
+      // 「대한동물병원」 글자가 E열까지 넘어와 있다), 세로는 세 줄(21~23행, 22pt × 3 ≈ 88px)의 가운데.
+      // 크기는 높이 72px까지, 폭은 G열 끝을 넘지 않게 170px까지.
+      const size = sigPngSize(r.signature);
+      let h = 72, w = size ? h * size.w / size.h : 170;
+      if (w > 170) { h = h * 170 / w; w = 170; }
+      const EMU = 9525;
+      ws.addImage(sigIds.get(r.signature), {
+        tl: { nativeCol: 4, nativeColOff: 56 * EMU, nativeRow: 20, nativeRowOff: Math.round(Math.max(0, 46 - h / 2) * EMU) },
+        ext: { width: Math.round(w), height: Math.round(h) },
+      });
+    }
     ws.pageSetup = {
       paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1,
       horizontalCentered: true, margins: { left: 0.6, right: 0.6, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 },

@@ -492,7 +492,7 @@ function openMovePermitModal(id, source) {
   // 손 서명칸에는 그 건의 서명을, 없으면(새 건·도장이던 건) 이 기기에서 마지막으로 쓴 손 서명을 깔아 둔다.
   const dflt = mpDefaultSign();
   const mode = mp ? mpSignModeOf(mp) : dflt.signMode;
-  mpPad.reset(mp && mode === 'sign' ? (mp.signature || null) : mpLastSignature());
+  mpPad.reset(mp && mode === 'sign' ? (mp.signature || null) : vetLastSignature());
   setMpSignMode(mode);
   if (isDup) document.getElementById('mp-carrier-name').focus();
 }
@@ -568,22 +568,21 @@ function clearMpHandwriteFields() {
 // ─── 확인자 서명(✍️ 손 서명 / 🔴 도장) ───────────────────────────────────────
 // 입식신고·출하대장과 같은 방식(서명칸은 js/signature.js 공용). 도장은 지금까지 찍던 병원 직인 그림이다.
 // sign_mode가 없는 예전 건은 도장(원래 찍히던 대로). 확인자는 늘 같은 수의사라, 손 서명은 이 기기에
-// 기억해 두었다가 다음 승인서(일괄 발급 포함)에 그대로 쓴다.
+// 기억해 두었다가 다음 승인서(일괄 발급 포함)에 그대로 쓴다(부검소견서와 같이 쓰는 서명 — js/signature.js).
 const MP_STAMP_SRC = 'img/rx-stamp-hospital.png';
 const mpPad = sigPadCreate('mp-sig-canvas', { modalId: 'modal-move-permit', onChange: () => mpSigUpdateState() });
 let mpSignMode = 'seal';
 function mpSignModeOf(mp) { return mp && mp.signMode === 'sign' ? 'sign' : 'seal'; }
-function mpLastSignature() { try { return localStorage.getItem('mpSignature') || null; } catch (_) { return null; } }
 // 새 건·일괄 발급에 쓸 서명 — 이 기기에서 마지막으로 쓴 방식(처음엔 도장)과 마지막 손 서명.
 function mpDefaultSign() {
   let mode = 'seal';
   try { mode = localStorage.getItem('mpSignMode') === 'sign' ? 'sign' : 'seal'; } catch (_) {}
-  return { signMode: mode, signature: mode === 'sign' ? mpLastSignature() : null };
+  return { signMode: mode, signature: mode === 'sign' ? vetLastSignature() : null };
 }
 function mpRememberSign(data) {
   try {
     localStorage.setItem('mpSignMode', data.signMode);
-    if (data.signMode === 'sign' && data.signature) localStorage.setItem('mpSignature', data.signature);
+    if (data.signMode === 'sign') vetRememberSignature(data.signature);
   } catch (_) { /* 저장 공간이 없으면 기억만 못 한다 */ }
 }
 function mpSignLabel(s) {

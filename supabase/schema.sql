@@ -663,6 +663,10 @@ create table if not exists necropsy_reports (
 
 create index if not exists idx_necropsy_reports_farm_id on necropsy_reports(farm_id);
 create index if not exists idx_necropsy_reports_visit_date on necropsy_reports(visit_date);
+-- 발급자 서명(이동승인서와 같은 방식). sign_mode: 'sign'(손 서명 — signature에 PNG data URL) |
+-- 'seal'(도장 — 병원 직인 그림 img/rx-stamp-hospital.png). null은 예전 건(=도장, 원래 찍히던 대로).
+alter table necropsy_reports add column if not exists signature text;
+alter table necropsy_reports add column if not exists sign_mode text;
 
 drop trigger if exists trg_necropsy_reports_updated_at on necropsy_reports;
 create trigger trg_necropsy_reports_updated_at before update on necropsy_reports

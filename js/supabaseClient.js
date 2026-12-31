@@ -399,6 +399,7 @@ const TABLES = {
         farm_status: o.farmStatus || null, findings: o.findings || null,
         final_opinion: o.finalOpinion || null, prescription: o.prescription || null,
         created_by_email: o.createdByEmail || null,
+        signature: o.signature || null, sign_mode: o.signMode || null,
       };
     },
     fromRow(r) {
@@ -409,6 +410,7 @@ const TABLES = {
         farmStatus: r.farm_status, findings: r.findings,
         finalOpinion: r.final_opinion, prescription: r.prescription,
         createdByEmail: r.created_by_email, createdAt: r.created_at,
+        signature: r.signature || null, signMode: r.sign_mode || null,
       };
     },
   },

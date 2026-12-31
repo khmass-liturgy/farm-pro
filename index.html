@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261231a">
+<link rel="stylesheet" href="css/styles.css?v=20261231b">
 </head>
 <body>
 
@@ -485,7 +485,7 @@
             <thead>
               <tr>
                 <th style="text-align:center"><input type="checkbox" id="nc-check-all" onchange="toggleNcSelectAll(this.checked)" title="전체 선택"></th>
-                <th>No.</th><th>방문일</th><th>농장</th><th>축종</th><th>최종소견</th><th>처방</th><th>발급일</th>
+                <th>No.</th><th>방문일</th><th>농장</th><th>축종</th><th>최종소견</th><th>처방</th><th>발급일</th><th style="text-align:center">서명</th>
               </tr>
             </thead>
             <tbody id="nc-tbody"></tbody>
@@ -1890,6 +1890,26 @@
     <div class="form-group"><label>부검소견</label><textarea id="nc-findings" rows="4" placeholder="예) 기낭 혼탁 및 치즈양 삼출물, 간포막염·심낭염, 기관 점막 충혈"></textarea></div>
     <div class="form-group"><label>최종소견</label><textarea id="nc-final-opinion" rows="3" placeholder="예) 대장균증(복합감염 의심)"></textarea></div>
     <div class="form-group"><label>처방</label><textarea id="nc-prescription" rows="3" placeholder="예) 항생제 감수성 검사 후 투약, 환기·깔짚 관리"></textarea></div>
+
+    <div class="pr-sec">발급자 서명 <span class="text-muted" style="font-weight:400">(인쇄물 「○○○ 수의사」 오른쪽)</span></div>
+    <div class="pr-chips pr-sign-mode">
+      <label class="pr-chip"><input type="radio" name="nc-sign-mode" value="sign" onchange="setNcSignMode('sign')"> ✍️ 손 서명</label>
+      <label class="pr-chip"><input type="radio" name="nc-sign-mode" value="seal" onchange="setNcSignMode('seal')"> 🔴 도장</label>
+    </div>
+    <div class="pr-sig-wrap" id="nc-sig-draw" hidden>
+      <canvas id="nc-sig-canvas" class="pr-sig-canvas" aria-label="발급자 서명칸"></canvas>
+      <div class="pr-sig-guide">여기에 손가락(또는 마우스)으로 서명하세요</div>
+    </div>
+    <div class="pr-seal-box" id="nc-seal-box">
+      <div class="pr-seal-paper"><span class="pr-seal-hint">최동명 수의사</span><img class="pr-seal-img" src="img/rx-stamp-hospital.png" alt="병원 직인"></div>
+      <div class="pr-seal-help">병원 직인을 찍습니다(지금까지 찍히던 도장).<br>예전에 작성한 소견서도 이 도장으로 나옵니다.</div>
+    </div>
+    <div class="pr-sig-bar">
+      <span id="nc-sig-state" class="pr-sig-state"></span>
+      <button type="button" class="btn btn-outline btn-sm" id="nc-sig-clear" onclick="clearNcSignature()" hidden>🧽 지우기</button>
+    </div>
+    <div class="text-muted" style="font-size:11px;margin-top:4px">손 서명은 한 번 쓰면 이 기기에서 다음 소견서와 이동승인서에도 그대로 불러옵니다.</div>
+
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-necropsy')">취소</button>
       <button class="btn btn-primary" onclick="saveNecropsy()">저장</button>
@@ -2665,7 +2685,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261231a"></script>
+<script src="js/supabaseClient.js?v=20261231b"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2683,12 +2703,12 @@
 <script src="js/preShipment.js?v=20261230g"></script>
 <script src="js/paddleOcr.js?v=20261222a"></script>
 <script src="js/drugStatements.js?v=20261230f"></script>
-<script src="js/signature.js?v=20261231a"></script>
-<script src="js/movePermit.js?v=20261231a"></script>
+<script src="js/signature.js?v=20261231b"></script>
+<script src="js/movePermit.js?v=20261231b"></script>
 <script src="js/movePermitBulk.js?v=20261231a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
 <script src="js/henShipment.js?v=20261230j"></script>
-<script src="js/necropsyReport.js?v=20261229a"></script>
+<script src="js/necropsyReport.js?v=20261231a"></script>
 <script src="js/placementReport.js?v=20261230j"></script>
 <script src="js/vetReport.js?v=20261229a"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>

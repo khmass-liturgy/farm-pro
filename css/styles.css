@@ -797,6 +797,8 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .nc-issuer { width: 80mm; }
 .nc-issuer-name { position: relative; display: inline-block; font-size: 14pt; font-weight: 700; line-height: 1.5; }
 .nc-stamp { position: absolute; height: 117.5pt; width: 115.2pt; max-width: none; top: -27.9pt; left: calc(100% - 27.5pt + 3pt); opacity: 0.92; pointer-events: none; }
+/* 손 서명: 직인과 같은 자리(세 줄 바로 오른쪽)에 세 줄 높이의 가운데에 맞춰 놓는다. 크기는 서명 비율에 맞춰 건마다 정한다. */
+.nc-sig-img { position: absolute; left: calc(100% + 6pt); top: 50%; max-width: none; pointer-events: none; }
 .nc-issuer-info { margin-top: 8pt; font-size: 9.5pt; line-height: 1.65; color: #222; }
 
 /* 공수의 업무 3 — 산란성계 출하대장(AI노계출하.xlsx 「검사의뢰서」).

@@ -132,6 +132,17 @@ function sigPadCreate(canvasId, { modalId, onChange } = {}) {
 
 // PNG data URL의 IHDR에서 가로·세로 픽셀을 읽는다(인쇄 때 서명 크기를 mm로 정해 두기 위해 —
 // html2canvas는 object-fit을 그리지 못해 크기를 직접 계산해 줘야 PDF·카톡 이미지에서도 비율이 맞는다).
+// 수의사 본인이 서명하는 서류(이동승인서 확인자·부검소견서 발급자)는 손 서명을 이 기기에 하나만 기억해
+// 서로 같이 쓴다 — 어느 서류에서 한 번 써 두면 다른 서류의 새 건에도 그대로 나온다.
+// 'mpSignature'는 이동승인서에서 먼저 쓰던 저장 이름이라 그대로 읽는다.
+function vetLastSignature() {
+  try { return localStorage.getItem('vetSignature') || localStorage.getItem('mpSignature') || null; } catch (_) { return null; }
+}
+function vetRememberSignature(url) {
+  if (!url) return;
+  try { localStorage.setItem('vetSignature', url); } catch (_) { /* 저장 공간이 없으면 기억만 못 한다 */ }
+}
+
 function sigPngSize(dataUrl) {
   try {
     const b64 = String(dataUrl).split(',')[1] || '';
