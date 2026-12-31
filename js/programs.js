@@ -494,10 +494,18 @@ function programAutoName() {
   return `${ymd.slice(2)}-${farm.owner}`; // 2026-08-19 → 26-08-19-홍길동
 }
 
-function applyProgramAutoName() {
+// dateChanged: 입추일 칸을 바꿨을 때(index.html의 p-placement-date onchange). 편집으로 연 프로그램이나 직접 고친
+// 이름이라도 「26-12-16-홍길동」처럼 날짜로 시작하면 그 날짜만 새 입추일로 바꾸고 나머지 글자는 그대로 둔다
+// (편집에서 입추일을 고쳐도 이름이 따라오게 — 사용자 요청). 날짜로 시작하지 않는 이름은 건드리지 않는다.
+const PROG_NAME_DATE_RE = /^\d{2}-\d{2}-\d{2}(?=$|[-\s(])/;
+function applyProgramAutoName(dateChanged) {
   const el = document.getElementById('p-name');
   if (!el) return;
-  if (el.value && el.value !== progLastAutoName) return; // 직접 입력한 이름은 보존
+  if (el.value && el.value !== progLastAutoName) {
+    const ymd = document.getElementById('p-placement-date')?.value;
+    if (dateChanged && ymd && PROG_NAME_DATE_RE.test(el.value)) el.value = el.value.replace(PROG_NAME_DATE_RE, ymd.slice(2));
+    return; // 그 밖의 직접 입력한 이름은 보존
+  }
   const next = programAutoName();
   if (!next) return;
   el.value = next;
@@ -1110,6 +1118,7 @@ function viewProgram(id) {
   `;
   document.querySelector('#modal-prog-view .modal-footer').innerHTML = `
     <button class="btn btn-outline" onclick="closeModal('modal-prog-view')">닫기</button>
+    <button class="btn btn-kakao" onclick="kakaoSendProgram('${id}', this)" title="이 투약 프로그램을 인쇄 모양 그대로 이미지로 만들어 카카오톡으로 보냅니다">💛 카톡 발송</button>
     <button class="btn btn-outline" onclick="downloadProgramPdf('${id}', this)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)">📥 PDF 저장</button>
     <button class="btn btn-primary" onclick="printProgram('${id}')">🖨️ A4 인쇄</button>
   `;
@@ -1342,6 +1351,18 @@ function toggleProgSelectAll(checked) {
   filteredPrograms().forEach(p => checked ? progSelectedIds.add(p.id) : progSelectedIds.delete(p.id));
   renderPrograms();
 }
+// 카드·상세보기의 「💛 카톡」: 그 프로그램 한 건을 바로 보낸다(체크하지 않아도 됨). 상세보기 창은 카톡 준비 창보다
+// 위에 그려지는 자리(index.html에서 뒤쪽)라, 준비 창이 뜨면 상세보기를 닫아 가리지 않게 한다.
+async function kakaoSendProgram(id, btn) {
+  const prog = load('programs').find(p => p.id === id);
+  if (!prog) { alert('프로그램을 찾을 수 없습니다. 새로고침 후 다시 시도하세요.'); return; }
+  await kakaoSendPrintPages({
+    htmls: [buildProgramPrintHtml(prog)],
+    title: `${prog.farmName || ''} 투약 프로그램`,
+    btn, isEnabled: () => true,
+  });
+  if (document.getElementById('modal-kakao-ready')?.classList.contains('open')) closeModal('modal-prog-view');
+}
 function kakaoSendSelectedPrograms() {
   const list = filteredPrograms().filter(p => progSelectedIds.has(p.id));
   if (!list.length) { alert('카카오톡으로 보낼 투약 프로그램을 먼저 체크해주세요.'); return; }
@@ -1467,6 +1488,7 @@ function renderPrograms() {
           <button class="btn btn-outline btn-sm" onclick="viewProgram('${p.id}')">📋 상세보기</button>
           <button class="btn btn-primary btn-sm" onclick="printProgram('${p.id}')">🖨️ 인쇄</button>
           <button class="btn btn-outline btn-sm" onclick="downloadProgramPdf('${p.id}', this)" title="PDF 파일로 바로 저장(휴대폰 다크 모드에서도 색이 바뀌지 않음)">📥 PDF</button>
+          <button class="btn btn-kakao btn-sm" onclick="kakaoSendProgram('${p.id}', this)" title="이 투약 프로그램을 인쇄 모양 그대로 이미지로 만들어 카카오톡으로 보냅니다(여러 건은 체크한 뒤 위의 「💛 카톡 발송」)">💛 카톡</button>
           <button class="btn btn-outline btn-sm" onclick="duplicateProgram('${p.id}')" title="이 프로그램을 그대로 복사해 새 회차로 등록">📄 복제</button>
           <button class="btn btn-outline btn-sm" onclick="openProgramModal('${p.id}')">편집</button>
           <button class="btn btn-danger btn-sm" onclick="deleteProgram('${p.id}')">삭제</button>

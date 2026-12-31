@@ -266,11 +266,12 @@ function buildProgramPrintHtml(prog) {
   // 품종이 지정된 프로그램만 목표 온·습도 열을 함께 인쇄한다(편집 화면과 같은 기준).
   const showEnv = programHasEnv(prog);
 
-  // 약품투약이나 백신사항이 있는 날짜만 출력한다(빈 날짜는 생략).
+  // 약품투약이나 백신사항이 있는 날짜만 출력한다(빈 날짜는 생략). 콕시듐 원충검사(1일령 에반트 → 14·21일령,
+  // 비고에 적힘)는 농가가 시료를 보내야 하는 날이라 약품·백신이 없어도 출력한다(카톡 이미지·PDF도 이 서식을 쓴다).
   let tableRows = '';
   for (let i = 1; i <= prog.duration; i++) {
     const d = prog.days.find(x => x.day === i);
-    const hasPlan = d && ((d.drugs && d.drugs.length) || d.vaccine);
+    const hasPlan = d && ((d.drugs && d.drugs.length) || d.vaccine || dayTestLabel(d));
     if (!hasPlan) continue;
     const env = showEnv ? programEnvFor(prog, i) : null;
     tableRows += `<tr>
@@ -331,7 +332,7 @@ function buildProgramPrintHtml(prog) {
 
     ${prog.focus ? `<div class="print-focus">⚠️ 중점관리사항: ${prog.focus}</div>` : ''}
 
-    <div class="print-section-title">일령별 투약 계획 <span style="font-weight:400;font-size:8.5pt">(약품투약/백신사항이 있는 날짜만 표시)</span></div>
+    <div class="print-section-title">일령별 투약 계획 <span style="font-weight:400;font-size:8.5pt">(약품투약·백신사항·검사가 있는 날짜만 표시)</span></div>
     <table class="print-table">
       <colgroup><col style="width:30pt"><col style="width:40pt"><col style="width:${showEnv ? 24 : 28}%"><col style="width:${showEnv ? 18 : 20}%">${showEnv ? '<col style="width:60pt">' : ''}<col></colgroup>
       <thead>
