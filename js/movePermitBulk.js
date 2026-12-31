@@ -311,7 +311,8 @@ async function issueMpBulk() {
   const first = nos[mpBulkRows.indexOf(rows[0])], last = nos[mpBulkRows.indexOf(rows[rows.length - 1])];
   const unsure = mpBulkPhoto ? rows.filter(r => mpBulkPhoto.rows[r.photoIndex]?.unsure.length).length : 0;
   const unsureNote = unsure ? `\n\n⚠ 사진에서 확실히 읽지 못한 노란 칸이 있는 차량이 ${unsure}대 있습니다. 사진과 비교해 확인하셨나요?` : '';
-  if (!confirm(`이동승인서 ${rows.length}건을 발급합니다.\n발급번호: ${first.prefix}-${first.serial} ~ ${last.prefix}-${last.serial}${unsureNote}\n\n계속하시겠습니까?`)) return;
+  const sign = mpDefaultSign(); // 확인자 서명 — 이 기기에서 마지막으로 쓴 방식(편집 화면에서 바꿀 수 있다)
+  if (!confirm(`이동승인서 ${rows.length}건을 발급합니다.\n발급번호: ${first.prefix}-${first.serial} ~ ${last.prefix}-${last.serial}\n확인자 서명: ${mpSignLabel(sign)}${unsureNote}\n\n계속하시겠습니까?`)) return;
 
   const btn = document.getElementById('mpbulk-issue-btn');
   const email = await currentUserEmail();
@@ -321,7 +322,7 @@ async function issueMpBulk() {
     for (let i = 0; i < rows.length; i++) {
       btn.textContent = `발급 중... ${i + 1}/${rows.length}`;
       const no = nos[mpBulkRows.indexOf(rows[i])];
-      const data = { ...rows[i].draft, docNoPrefix: no.prefix, docNoSerial: no.serial, issuedByEmail: email };
+      const data = { ...rows[i].draft, docNoPrefix: no.prefix, docNoSerial: no.serial, ...sign, issuedByEmail: email };
       const saved = await insertRow('movePermits', data);
       issuedIds.push(saved.id);
       // 사진 명단은 운송인 명단에도 남겨(축산차량등록번호는 비고) 다음 사진을 더 정확히 바로잡게 한다.
@@ -506,7 +507,8 @@ function openMpEmailModal() {
   let to = '';
   try { to = localStorage.getItem(MP_EMAIL_TO_KEY) || ''; } catch (e) { /* 저장값 없이 진행 */ }
   document.getElementById('mpmail-to').value = to;
-  document.getElementById('mpmail-subject').value = `[대한동물병원] 이동승인서 ${list.length}건 (${list[0].issueDate}${list[list.length - 1].issueDate !== list[0].issueDate ? ' ~ ' + list[list.length - 1].issueDate : ''})`;
+  const d0 = list[0].issueDate || '발급일 빈칸', d1 = list[list.length - 1].issueDate || '발급일 빈칸';
+  document.getElementById('mpmail-subject').value = `[대한동물병원] 이동승인서 ${list.length}건 (${d0}${d1 !== d0 ? ' ~ ' + d1 : ''})`;
   document.getElementById('mpmail-body').value = `안녕하세요. 대한동물병원입니다.\n이동승인서 ${list.length}건을 PDF로 첨부합니다.`;
   document.getElementById('mpmail-summary').textContent = `첨부: ${mpPdfFileName(list)} — ${list.map(m => `${m.farmName}${m.vehicleNo ? '(' + m.vehicleNo + ')' : ''}`).join(', ')}`;
   document.getElementById('mpmail-status').textContent = '';

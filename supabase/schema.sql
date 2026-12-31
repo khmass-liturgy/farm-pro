@@ -499,6 +499,13 @@ create table if not exists move_permits (
 create index if not exists idx_move_permits_farm_id on move_permits(farm_id);
 create index if not exists idx_move_permits_issue_date on move_permits(issue_date);
 
+-- 빈 양식: 발급일을 비워 두고(인쇄물에 「    년   월   일」로 나와 손으로 적는다) 저장할 수 있게 한다.
+alter table move_permits alter column issue_date drop not null;
+-- 확인자 서명(입식신고·출하대장과 같은 방식). sign_mode: 'sign'(손 서명 — signature에 PNG data URL) |
+-- 'seal'(도장 — 병원 직인 그림 img/rx-stamp-hospital.png). null은 예전 건(=도장, 원래 찍히던 대로).
+alter table move_permits add column if not exists signature text;
+alter table move_permits add column if not exists sign_mode text;
+
 drop trigger if exists trg_move_permits_updated_at on move_permits;
 create trigger trg_move_permits_updated_at before update on move_permits
   for each row execute function set_updated_at();

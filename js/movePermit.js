@@ -57,9 +57,11 @@ function mpMatchedList() {
   return load('movePermits').filter(m =>
     searchMatchAny([m.farmName, m.carrierName, m.vehicleNo, m.shipTo], q) &&
     (!ff || m.farmId === ff)
-  ).reverse().sort((a, b) => (b.issueDate || '').localeCompare(a.issueDate || '') ||
+  ).reverse().sort((a, b) => mpSortDate(b).localeCompare(mpSortDate(a)) ||
     (b.docNoPrefix || '').localeCompare(a.docNoPrefix || '') || (b.docNoSerial ?? -1) - (a.docNoSerial ?? -1));
 }
+// 발급일을 비워 둔 빈 양식은 만든 날로 줄 세운다(맨 아래로 가라앉아 못 찾는 일이 없게).
+function mpSortDate(m) { return m.issueDate || String(m.createdAt || '').slice(0, 10); }
 // 지금 화면에 보이는 건. 처음 열면 최근 1개월(발급일 기준)만 — 발급일이 없는 건은 감추지 않는다.
 function mpVisibleList() {
   const from = periodFromMonths(document.getElementById('mp-filter-period')?.value);
@@ -120,7 +122,7 @@ function renderMovePermits() {
   tbody.innerHTML = list.map(m => `
     <tr class="row-click" onclick="openMovePermitModal('${m.id}')">
       <td style="text-align:center" onclick="event.stopPropagation()"><input type="checkbox" ${mpSelectedIds.has(m.id) ? 'checked' : ''} onchange="toggleMpSelect('${m.id}', this.checked)"></td>
-      <td>${m.issueDate}</td>
+      <td>${m.issueDate || '<span class="text-muted" style="font-size:11px" title="발급일을 비워 둔 빈 양식 — 인쇄물에 빈칸으로 나옵니다">빈칸</span>'}</td>
       <td>${mpDocNo(m)}</td>
       <td><span class="badge ${m.formType === 'breeder' ? 'badge-purple' : 'badge-blue'}">${m.formType === 'breeder' ? '종계장' : '일반'}</span></td>
       <td><strong>${m.farmName}</strong><div style="font-size:11px;color:var(--text-secondary)">${m.owner || ''}</div></td>
@@ -128,6 +130,7 @@ function renderMovePermits() {
       <td>${m.shipTo || '-'}</td>
       <td>${m.carrierName || '-'}<div style="font-size:11px;color:var(--text-secondary)">${m.vehicleNo || ''}</div></td>
       <td>${m.releaseDate || '-'}</td>
+      <td style="text-align:center">${mpSignBadge(m)}</td>
     </tr>`).join('');
 }
 
@@ -406,7 +409,7 @@ function onMpIssueDateChange() {
   const serialEl = document.getElementById('mp-doc-serial');
   if (editingId.movePermit || prefixEl.dataset.manualEdit === '1' || serialEl.dataset.manualEdit === '1') return;
   const date = document.getElementById('mp-issue-date').value;
-  if (!date) return;
+  if (!date) { prefixEl.value = ''; serialEl.value = ''; return; } // 빈 양식 — 번호도 손으로 적는다
   prefixEl.value = mpDocPrefixOf(date);
   serialEl.value = mpNextSerial(prefixEl.value);
 }
@@ -434,8 +437,9 @@ function openMovePermitModal(id, source) {
   document.getElementById('mp-dup-hint').style.display = isDup ? '' : 'none';
 
   const today = new Date().toISOString().slice(0, 10);
-  const issueDate = mp?.issueDate || today;
-  // 편집은 그 건의 번호를 그대로, 새 발급·복제는 발급일 기준으로 자동 부여한다.
+  // 편집·복제는 그 건의 날짜를 그대로(빈 양식이면 빈칸 그대로), 새 발급만 오늘로 채운다.
+  const issueDate = mp ? (mp.issueDate || '') : today;
+  // 편집은 그 건의 번호를 그대로, 새 발급·복제는 발급일 기준으로 자동 부여한다(발급일이 비면 번호도 빈칸).
   const prefix = id ? (mp?.docNoPrefix ?? '') : mpDocPrefixOf(issueDate);
 
   document.getElementById('mp-form-type').innerHTML = Object.entries(MP_FORM_TYPES).map(([k, v]) =>
@@ -444,7 +448,7 @@ function openMovePermitModal(id, source) {
   prefixEl.value = prefix;
   delete prefixEl.dataset.manualEdit;
   const serialEl = document.getElementById('mp-doc-serial');
-  serialEl.value = id ? (mp?.docNoSerial ?? '') : mpNextSerial(prefix);
+  serialEl.value = id ? (mp?.docNoSerial ?? '') : (prefix ? mpNextSerial(prefix) : '');
   delete serialEl.dataset.manualEdit;
   document.getElementById('mp-issue-date').value = issueDate;
 
@@ -469,7 +473,7 @@ function openMovePermitModal(id, source) {
 
   document.getElementById('mp-ship-to').value = mp?.shipTo || '';
   document.getElementById('mp-ship-count').value = mp?.shipCount ?? '';
-  document.getElementById('mp-release-date').value = mp?.releaseDate || (isDup ? mp?.releaseDate : '') || today;
+  document.getElementById('mp-release-date').value = mp ? (mp.releaseDate || '') : today;
   document.getElementById('mp-vehicle-no').value = isDup ? '' : (mp?.vehicleNo || '');
   document.getElementById('mp-species').value = mp?.species || '';
   document.getElementById('mp-breed').value = mp?.breed || '';
@@ -484,6 +488,12 @@ function openMovePermitModal(id, source) {
   refreshMpCarrierLists();
   mpCarrierInit();
   openModal('modal-move-permit');
+  // 확인자 서명: 편집·복제는 그 건을 따르고(예전 건은 도장), 새 건은 이 기기에서 마지막으로 쓴 방식.
+  // 손 서명칸에는 그 건의 서명을, 없으면(새 건·도장이던 건) 이 기기에서 마지막으로 쓴 손 서명을 깔아 둔다.
+  const dflt = mpDefaultSign();
+  const mode = mp ? mpSignModeOf(mp) : dflt.signMode;
+  mpPad.reset(mp && mode === 'sign' ? (mp.signature || null) : mpLastSignature());
+  setMpSignMode(mode);
   if (isDup) document.getElementById('mp-carrier-name').focus();
 }
 
@@ -496,8 +506,8 @@ function duplicateMovePermit(id) {
 
 async function saveMovePermit() {
   const farmId = document.getElementById('mp-farm').value;
-  const issueDate = document.getElementById('mp-issue-date').value;
-  if (!farmId || !issueDate) { alert('농장과 발급일은 필수입니다.'); return; }
+  const issueDate = document.getElementById('mp-issue-date').value || null; // 비우면 빈 양식(인쇄물에 빈칸)
+  if (!farmId) { alert('농장을 선택해주세요.'); return; }
   const farm = load('farms').find(f => f.id === farmId);
   { const nm = document.getElementById('mp-carrier-name').value;
     const n = mpCarrierVehicles(nm).list.length;
@@ -524,7 +534,10 @@ async function saveMovePermit() {
     vehicleNo: val('mp-vehicle-no'),
     species: val('mp-species'), breed: val('mp-breed'), ageLabel: val('mp-age-label'),
     carrierName: val('mp-carrier-name'), carrierPhone: val('mp-carrier-phone'),
-    note: val('mp-note'), issuedByEmail: await currentUserEmail(),
+    note: val('mp-note'),
+    signMode: mpSignMode,
+    signature: mpSignMode === 'sign' ? mpPad.exportPng() : null,
+    issuedByEmail: await currentUserEmail(),
   };
   let saved;
   try {
@@ -532,12 +545,90 @@ async function saveMovePermit() {
     else saved = await insertRow('movePermits', data);
   } catch (e) { alert('저장 실패: ' + e.message); return; }
   await rememberMpCarrier(data.carrierName, data.vehicleNo, data.carrierPhone);
+  mpRememberSign(data);
   const isNew = !editingId.movePermit;
   editingId.movePermit = null;
   closeModal('modal-move-permit');
   populateMpFarmFilter();
   renderMovePermits();
   if (isNew && confirm('이동승인서를 발급했습니다. 지금 인쇄하시겠습니까?')) printMovePermit(saved.id);
+}
+
+// ─── 빈 양식 ────────────────────────────────────────────────────────────────
+// 농장 정보만 넣고, 현장에서 손으로 적을 칸(발급일·시료채취일·반출일·운송인·차량번호)은 비워서 인쇄한다.
+// 발급번호는 발급일에서 만들므로 같이 비운다(필요하면 직접 적을 수 있다).
+function clearMpHandwriteFields() {
+  ['mp-issue-date', 'mp-doc-prefix', 'mp-doc-serial', 'mp-sampling-date', 'mp-release-date',
+   'mp-carrier-name', 'mp-carrier-phone', 'mp-vehicle-no'].forEach(id => { document.getElementById(id).value = ''; });
+  delete document.getElementById('mp-doc-prefix').dataset.manualEdit;
+  delete document.getElementById('mp-doc-serial').dataset.manualEdit;
+  mpCarrierInit();
+}
+
+// ─── 확인자 서명(✍️ 손 서명 / 🔴 도장) ───────────────────────────────────────
+// 입식신고·출하대장과 같은 방식(서명칸은 js/signature.js 공용). 도장은 지금까지 찍던 병원 직인 그림이다.
+// sign_mode가 없는 예전 건은 도장(원래 찍히던 대로). 확인자는 늘 같은 수의사라, 손 서명은 이 기기에
+// 기억해 두었다가 다음 승인서(일괄 발급 포함)에 그대로 쓴다.
+const MP_STAMP_SRC = 'img/rx-stamp-hospital.png';
+const mpPad = sigPadCreate('mp-sig-canvas', { modalId: 'modal-move-permit', onChange: () => mpSigUpdateState() });
+let mpSignMode = 'seal';
+function mpSignModeOf(mp) { return mp && mp.signMode === 'sign' ? 'sign' : 'seal'; }
+function mpLastSignature() { try { return localStorage.getItem('mpSignature') || null; } catch (_) { return null; } }
+// 새 건·일괄 발급에 쓸 서명 — 이 기기에서 마지막으로 쓴 방식(처음엔 도장)과 마지막 손 서명.
+function mpDefaultSign() {
+  let mode = 'seal';
+  try { mode = localStorage.getItem('mpSignMode') === 'sign' ? 'sign' : 'seal'; } catch (_) {}
+  return { signMode: mode, signature: mode === 'sign' ? mpLastSignature() : null };
+}
+function mpRememberSign(data) {
+  try {
+    localStorage.setItem('mpSignMode', data.signMode);
+    if (data.signMode === 'sign' && data.signature) localStorage.setItem('mpSignature', data.signature);
+  } catch (_) { /* 저장 공간이 없으면 기억만 못 한다 */ }
+}
+function mpSignLabel(s) {
+  return s.signMode === 'sign' ? (s.signature ? '✍️ 손 서명(지난번 서명)' : '✍️ 손 서명 — 저장된 서명이 없어 빈칸') : '🔴 도장(병원 직인)';
+}
+
+function setMpSignMode(mode) {
+  mpSignMode = mode === 'sign' ? 'sign' : 'seal';
+  document.querySelectorAll('input[name="mp-sign-mode"]').forEach(r => { r.checked = r.value === mpSignMode; });
+  document.getElementById('mp-sig-draw').hidden = mpSignMode === 'seal';
+  document.getElementById('mp-seal-box').hidden = mpSignMode !== 'seal';
+  document.getElementById('mp-sig-clear').hidden = mpSignMode === 'seal';
+  if (mpSignMode === 'sign') requestAnimationFrame(() => mpPad.redraw()); // 숨겨져 있던 캔버스는 폭이 0이었다
+  mpSigUpdateState();
+}
+
+function mpSigUpdateState() {
+  const el = document.getElementById('mp-sig-state');
+  if (!el) return;
+  const has = mpSignMode === 'seal' || mpPad.hasInk();
+  el.textContent = mpSignMode === 'seal' ? '✓ 도장 — 「(인 또는 서명)」 위에 병원 직인이 찍힙니다'
+    : has ? '✓ 서명됨' : '서명 없음 — 비워 두면 서명칸이 빈 채로 인쇄되어 직접 서명할 수 있습니다';
+  el.className = has ? 'pr-sig-state ok' : 'pr-sig-state';
+}
+
+function clearMpSignature() { mpPad.clear(); }
+
+function mpSignBadge(m) {
+  if (mpSignModeOf(m) === 'seal') return '<span class="badge badge-red" title="병원 직인">도장</span>';
+  return m.signature ? '<span class="badge badge-green">서명</span>'
+    : '<span class="text-muted" style="font-size:11px" title="손 서명을 고르고 비워 둔 승인서입니다 — 종이에 직접 서명하세요">없음</span>';
+}
+
+// 「(인 또는 서명)」 자리. 크기는 em(서명란 글자 크기 기준)으로 정해, 공수의 보고서에 작게 넣은 서식에서도
+// 같이 줄어들게 한다. 9.5pt에서 1em ≈ 3.35mm — 손 서명 높이 약 13mm, 폭은 40mm까지. 손 서명은 칸을 서명
+// 폭만큼 넓혀 앞의 「○○○ 수의사」를 덮지 않게 한다. show=false(보고서의 도장 없는 서식)면 글자만.
+function mpSignSlot(mp, show) {
+  const hint = '(인 또는 서명)';
+  if (!show) return `<span class="mp-signer-seal">${hint}</span>`;
+  if (mpSignModeOf(mp) === 'seal') return `<span class="mp-signer-seal">${hint}<img class="mp-stamp" src="${MP_STAMP_SRC}" alt=""></span>`;
+  if (!mp.signature) return `<span class="mp-signer-seal">${hint}</span>`;
+  const size = sigPngSize(mp.signature);
+  let h = 3.9, w = size ? h * size.w / size.h : 9;
+  if (w > 12) { h = h * 12 / w; w = 12; }
+  return `<span class="mp-signer-seal" style="min-width:${(w + 0.3).toFixed(2)}em;text-align:center">${hint}<img class="mp-sig-img" src="${mpEscapeHtml(mp.signature)}" alt="" style="width:${w.toFixed(2)}em;height:${h.toFixed(2)}em;margin-left:${(-w / 2).toFixed(2)}em;margin-top:${(-h / 2).toFixed(2)}em"></span>`;
 }
 
 // ─── A4 인쇄 (원본 서식의 11칸 × 16줄 배치를 그대로 옮김) ───────────────────
@@ -567,7 +658,7 @@ function mpFormatDateMD(dateStr) {
 function buildMovePermitHtml(mp) {
   return `
   <div class="print-page">
-    <div class="mp-docno">제 ${mp.docNoPrefix || ''} - ${mp.docNoSerial ?? ''} ${mpFormatMMDD(mp.issueDate)} 호</div>
+    <div class="mp-docno">제 ${mp.docNoPrefix || '　　　　'} - ${mp.docNoSerial ?? '　　'} ${mpFormatMMDD(mp.issueDate) || '　　　'} 호</div>
     ${buildMovePermitFrameHtml(mp)}
     ${mp.note ? `<div class="mp-note">비고 : ${mp.note}</div>` : ''}
   </div>`;
@@ -670,11 +761,11 @@ function buildMovePermitFrameHtml(mp, opts = {}) {
     </table>
     <div class="mp-closing">${closing[0]}</div>
     <div class="mp-closing">${closing[1]}</div>
-    <div class="mp-date">${rxFormatDateKo(mp.issueDate)}</div>
+    <div class="mp-date">${mp.issueDate ? rxFormatDateKo(mp.issueDate) : '　　　　년　　　월　　　일'}</div>
     <div class="mp-signer">
       <span class="mp-signer-label">확 인 자(가축방역관 소속 및 성명)</span>
       <span class="mp-signer-name">${RX_CLINIC.name} ${RX_CLINIC.vetName} 수의사</span>
-      <span class="mp-signer-seal">(인 또는 서명)${stamp ? '<img class="mp-stamp" src="img/rx-stamp-hospital.png" alt="">' : ''}</span>
+      ${mpSignSlot(mp, stamp)}
     </div>
     </div>`;
 }

@@ -771,6 +771,8 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .mp-signer-label { margin-right: 4pt; }
 .mp-signer-seal { position: relative; display: inline-block; margin-left: 4pt; }
 .mp-stamp { position: absolute; width: 22.5mm; height: 22.5mm; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0.9; pointer-events: none; }
+.mp-sig-img { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.mp-blank-bar { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 14px; font-size: 11px; }
 .mp-note { margin-top: 8pt; font-size: 8.5pt; color: #444; }
 
 /* 공수의 업무 4 — 부검소견서(검안서). 원본 엑셀 서식의 1~8번 항목을 표로 옮기고,

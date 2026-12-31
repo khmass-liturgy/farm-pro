@@ -268,7 +268,7 @@ const TABLES = {
       return {
         form_type: o.formType || 'general',
         doc_no_prefix: o.docNoPrefix || null, doc_no_serial: numOrNull(o.docNoSerial),
-        issue_date: o.issueDate,
+        issue_date: o.issueDate || null, // 빈 양식은 발급일 없이 저장한다
         farm_id: o.farmId || null, farm_name_snapshot: o.farmName,
         owner_snapshot: o.owner || null, address_snapshot: o.address || null, phone_snapshot: o.phone || null,
         owner_birth_snapshot: o.ownerBirth || null, head_count: numOrNull(o.headCount),
@@ -282,6 +282,7 @@ const TABLES = {
         species: o.species || null, breed: o.breed || null, age_label: o.ageLabel || null,
         carrier_name: o.carrierName || null, carrier_phone: o.carrierPhone || null,
         note: o.note || null, issued_by_email: o.issuedByEmail || null,
+        signature: o.signature || null, sign_mode: o.signMode || null,
       };
     },
     fromRow(r) {
@@ -302,6 +303,7 @@ const TABLES = {
         species: r.species, breed: r.breed, ageLabel: r.age_label,
         carrierName: r.carrier_name, carrierPhone: r.carrier_phone,
         note: r.note, issuedByEmail: r.issued_by_email, createdAt: r.created_at,
+        signature: r.signature || null, signMode: r.sign_mode || null,
       };
     },
   },

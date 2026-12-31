@@ -1,17 +1,17 @@
-# Graph Report - farm-pro  (2026-12-30)
+# Graph Report - farm-pro  (2026-12-31)
 
 ## Corpus Check
-- 50 files · ~166,974 words
+- 50 files · ~167,949 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1346 nodes · 2762 edges · 63 communities (58 shown, 5 thin omitted)
+- 1359 nodes · 2790 edges · 63 communities (58 shown, 5 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0200fe71`
+- Built from commit: `d20ab439`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -83,10 +83,10 @@
 4. `openDrugStatementModal()` - 17 edges
 5. `saveDrugStatement()` - 17 edges
 6. `vetEntriesForYm()` - 16 edges
-7. `vetDefaultYm()` - 15 edges
-8. `renderPrograms()` - 15 edges
-9. `dstRenderPhoto()` - 14 edges
-10. `dstRunOcr()` - 14 edges
+7. `openMovePermitModal()` - 15 edges
+8. `vetDefaultYm()` - 15 edges
+9. `renderPrograms()` - 15 edges
+10. `dstRenderPhoto()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `graphify (토큰 절약용 코드 지식 그래프)` --references--> `kakaoSendPrintPages()`  [INFERRED]
@@ -114,8 +114,8 @@ Cohesion: 0.07
 Nodes (53): addPsRow(), buildPreShipmentHtml(), buildPsExcelFile(), buildPsFeeSheet(), collectPsRows(), deleteSelectedPreShipments(), editSelectedPreShipment(), kakaoSendSelectedPreShipments() (+45 more)
 
 ### Community 3 - "movePermit.js"
-Cohesion: 0.08
-Nodes (50): buildMovePermitFrameHtml(), buildMovePermitHtml(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit(), MP_BREED_BY_SPECIES (+42 more)
+Cohesion: 0.07
+Nodes (61): buildMovePermitFrameHtml(), buildMovePermitHtml(), clearMpHandwriteFields(), collectMpSigns(), deleteSelectedMovePermits(), duplicateMovePermit(), duplicateSelectedMovePermit(), editSelectedMovePermit() (+53 more)
 
 ### Community 4 - "movePermitBulk.js"
 Cohesion: 0.07
@@ -335,23 +335,23 @@ Nodes (17): sealCache, sealCachedUrl(), sealCells(), sealFontChars, sealLoadFont
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 295 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 297 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
 - **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06641604010025062 - nodes in this community are weakly interconnected._
 - **Should `movePermit.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.083710407239819 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06682692307692308 - nodes in this community are weakly interconnected._

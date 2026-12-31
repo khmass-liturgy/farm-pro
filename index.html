@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261230j">
+<link rel="stylesheet" href="css/styles.css?v=20261231a">
 </head>
 <body>
 
@@ -585,7 +585,7 @@
             <thead>
               <tr>
                 <th style="text-align:center"><input type="checkbox" id="mp-check-all" onchange="toggleMpSelectAll(this.checked)" title="전체 선택"></th>
-                <th>발급일</th><th>발급번호</th><th>서식</th><th>농장</th><th>축종</th><th>출하처</th><th>운송인 / 차량</th><th>반출일</th>
+                <th>발급일</th><th>발급번호</th><th>서식</th><th>농장</th><th>축종</th><th>출하처</th><th>운송인 / 차량</th><th>반출일</th><th style="text-align:center">서명</th>
               </tr>
             </thead>
             <tbody id="mp-tbody"></tbody>
@@ -2027,6 +2027,10 @@
       📄 <strong>복제본입니다.</strong> 저장하면 앞 건은 그대로 두고 새 승인서가 하나 발급됩니다.
       운송인·차량번호만 비워 두었으니 채워 넣으세요. 발급번호는 다음 번호로 제안됩니다.
     </div>
+    <div class="mp-blank-bar">
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearMpHandwriteFields()">✏️ 빈 양식으로 (손으로 적을 칸 비우기)</button>
+      <span class="text-muted">발급일·발급번호·시료채취일·반출일·운송인·전화·차량번호를 비웁니다. 농장 정보만 넣고 저장하면 비운 칸은 인쇄물에 빈칸으로 나옵니다.</span>
+    </div>
     <div class="form-row-3">
       <div class="form-group"><label>서식 종류 *</label><select id="mp-form-type" onchange="onMpFormTypeChange()"></select></div>
       <div class="form-group"><label>발급번호 앞자리 <span class="text-muted">(발급일 기준 자동, 예: 261003)</span></label><input id="mp-doc-prefix" oninput="onMpPrefixInput()" placeholder="261003"></div>
@@ -2036,7 +2040,7 @@
       <div class="form-group"><label>농장 *</label>
         <select id="mp-farm" onchange="onMpFarmChange(true)"><option value="">농장 선택</option></select>
       </div>
-      <div class="form-group"><label>발급일 *</label><input id="mp-issue-date" type="date" min="1900-01-01" max="2999-12-31" onchange="onMpIssueDateChange()"></div>
+      <div class="form-group"><label>발급일 <span class="text-muted">(비우면 빈칸으로 인쇄)</span></label><input id="mp-issue-date" type="date" min="1900-01-01" max="2999-12-31" onchange="onMpIssueDateChange()"></div>
     </div>
     <div class="text-muted mb-16" id="mp-farm-info">농장을 선택하면 대표자·주소·사육두수·연락처가 자동으로 채워집니다.</div>
     <div class="form-row-3">
@@ -2095,6 +2099,26 @@
       <a href="#" onclick="document.getElementById('mp-carrier-file').click(); return false;">운송인 명단 엑셀 불러오기</a>
       <input type="file" id="mp-carrier-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onMpCarrierFile(event)"></div>
     <div class="form-group"><label>비고</label><input id="mp-note"></div>
+
+    <div class="pr-sec">확인자 서명 <span class="text-muted" style="font-weight:400">(가축방역관 — 인쇄물 「(인 또는 서명)」 자리)</span></div>
+    <div class="pr-chips pr-sign-mode">
+      <label class="pr-chip"><input type="radio" name="mp-sign-mode" value="sign" onchange="setMpSignMode('sign')"> ✍️ 손 서명</label>
+      <label class="pr-chip"><input type="radio" name="mp-sign-mode" value="seal" onchange="setMpSignMode('seal')"> 🔴 도장</label>
+    </div>
+    <div class="pr-sig-wrap" id="mp-sig-draw" hidden>
+      <canvas id="mp-sig-canvas" class="pr-sig-canvas" aria-label="확인자 서명칸"></canvas>
+      <div class="pr-sig-guide">여기에 손가락(또는 마우스)으로 서명하세요</div>
+    </div>
+    <div class="pr-seal-box" id="mp-seal-box">
+      <div class="pr-seal-paper"><span class="pr-seal-hint">(인 또는 서명)</span><img class="pr-seal-img" src="img/rx-stamp-hospital.png" alt="병원 직인"></div>
+      <div class="pr-seal-help">병원 직인을 찍습니다(지금까지 찍히던 도장).<br>예전에 발급한 승인서도 이 도장으로 나옵니다.</div>
+    </div>
+    <div class="pr-sig-bar">
+      <span id="mp-sig-state" class="pr-sig-state"></span>
+      <button type="button" class="btn btn-outline btn-sm" id="mp-sig-clear" onclick="clearMpSignature()" hidden>🧽 지우기</button>
+    </div>
+    <div class="text-muted" style="font-size:11px;margin-top:4px">손 서명은 한 번 쓰면 이 기기에서 다음 승인서(사진·엑셀 일괄 발급 포함)에도 그대로 불러옵니다.</div>
+
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-move-permit')">취소</button>
       <button class="btn btn-primary" onclick="saveMovePermit()">저장</button>
@@ -2641,7 +2665,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261230j"></script>
+<script src="js/supabaseClient.js?v=20261231a"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2659,10 +2683,10 @@
 <script src="js/preShipment.js?v=20261230g"></script>
 <script src="js/paddleOcr.js?v=20261222a"></script>
 <script src="js/drugStatements.js?v=20261230f"></script>
-<script src="js/movePermit.js?v=20261223a"></script>
-<script src="js/movePermitBulk.js?v=20261221a"></script>
+<script src="js/signature.js?v=20261231a"></script>
+<script src="js/movePermit.js?v=20261231a"></script>
+<script src="js/movePermitBulk.js?v=20261231a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>
-<script src="js/signature.js?v=20261230j"></script>
 <script src="js/henShipment.js?v=20261230j"></script>
 <script src="js/necropsyReport.js?v=20261229a"></script>
 <script src="js/placementReport.js?v=20261230j"></script>
