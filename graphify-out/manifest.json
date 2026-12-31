@@ -139,9 +139,9 @@
     "semantic_hash": ""
   },
   "js/prescriptions.js": {
-    "mtime": 1798514517.3915539,
-    "seen": 1798514751.6722515,
-    "ast_hash": "65d6ea0577375dd69586dfc733a014d5",
+    "mtime": 1798702290.2163439,
+    "seen": 1798702411.6758435,
+    "ast_hash": "680bfc66566a086b15f391e780ac669d",
     "semantic_hash": ""
   },
   "js/print.js": {
@@ -187,9 +187,9 @@
     "semantic_hash": ""
   },
   "js/supabaseClient.js": {
-    "mtime": 1798701734.2946153,
-    "seen": 1798701980.3582153,
-    "ast_hash": "abfca1ad197313190a95a3d29d7ff7f1",
+    "mtime": 1798702290.2150223,
+    "seen": 1798702411.675975,
+    "ast_hash": "9887df411091527a5d8f9b1a2cb0aaa1",
     "semantic_hash": ""
   },
   "js/vetReport.js": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1798701734.2977488,
-    "seen": 1798701980.3584313,
-    "ast_hash": "0bf195305913c48e66f3f4c003c48325",
+    "mtime": 1798702290.2127218,
+    "seen": 1798702411.6761718,
+    "ast_hash": "6cc24a52d8698d58a153fb6b1d65a654",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -241,9 +241,9 @@
     "semantic_hash": ""
   },
   "login.html": {
-    "mtime": 1798701734.2988737,
-    "seen": 1798701980.3584793,
-    "ast_hash": "e165b5f372b9793ce79406fdd0c7b77e",
+    "mtime": 1798702290.2133453,
+    "seen": 1798702411.676214,
+    "ast_hash": "a499066078bafd6a0acf134d70cf5026",
     "semantic_hash": ""
   },
   "sms-relay/README.md": {
@@ -325,9 +325,9 @@
     "semantic_hash": ""
   },
   "css/styles.css": {
-    "mtime": 1798701734.2998834,
-    "seen": 1798701980.3573623,
-    "ast_hash": "dbff4fc89dea9ce14d13203d16b84508",
+    "mtime": 1798702290.2157905,
+    "seen": 1798702411.6753047,
+    "ast_hash": "c02def95e79ab5d10679eeca0cdade5f",
     "semantic_hash": ""
   },
   "supabase/functions/auto-ship-sms/index.ts": {
@@ -379,9 +379,9 @@
     "semantic_hash": ""
   },
   "js/signature.js": {
-    "mtime": 1798701734.2912107,
-    "seen": 1798701980.3581922,
-    "ast_hash": "706841d66918304dd63abdc729363a90",
+    "mtime": 1798702290.213651,
+    "seen": 1798702411.6759536,
+    "ast_hash": "334b123a09a5077b38aaace7715a65a0",
     "semantic_hash": ""
   }
 }

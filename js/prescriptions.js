@@ -146,6 +146,62 @@ function openRxPrescriptionModal(id) {
   onRxFarmChange();
   initRxItemSlots(rx?.items || []);
   openModal('modal-prescription');
+  // 처방 수의사 서명: 편집은 그 건을 따르고(예전 건은 도장), 새 건은 이 기기에서 마지막으로 쓴 방식.
+  // 손 서명칸에는 그 건의 서명을, 없으면(새 건·도장이던 건) 이 기기에 기억해 둔 수의사 서명을 깔아 둔다.
+  const mode = rx ? rxSignModeOf(rx) : rxLastSignMode();
+  rxPad.reset(rx && mode === 'sign' ? (rx.signature || null) : vetLastSignature());
+  setRxSignMode(mode);
+}
+
+// ─── 처방 수의사 서명(✍️ 손 서명 / 🔴 도장) ──────────────────────────────────
+// 이동승인서·부검소견서와 같은 방식(서명칸은 js/signature.js 공용). 도장은 지금까지 찍던 병원 직인 그림이고,
+// sign_mode가 없는 예전 건은 도장이다. 수의사 손 서명은 다른 서류와 같이 기억해 쓴다(vetLastSignature).
+// 판매 약사(대한가축약품) 도장은 다른 사람의 것이라 고르지 않고 늘 그대로 찍는다.
+const rxPad = sigPadCreate('rx-sig-canvas', { modalId: 'modal-prescription', onChange: () => rxSigUpdateState() });
+let rxSignMode = 'seal';
+function rxSignModeOf(rx) { return rx && rx.signMode === 'sign' ? 'sign' : 'seal'; }
+function rxLastSignMode() {
+  try { return localStorage.getItem('rxSignMode') === 'sign' ? 'sign' : 'seal'; } catch (_) { return 'seal'; }
+}
+
+function setRxSignMode(mode) {
+  rxSignMode = mode === 'sign' ? 'sign' : 'seal';
+  document.querySelectorAll('input[name="rx-sign-mode"]').forEach(x => { x.checked = x.value === rxSignMode; });
+  document.getElementById('rx-sig-draw').hidden = rxSignMode === 'seal';
+  document.getElementById('rx-seal-box').hidden = rxSignMode !== 'seal';
+  document.getElementById('rx-sig-clear').hidden = rxSignMode === 'seal';
+  if (rxSignMode === 'sign') requestAnimationFrame(() => rxPad.redraw()); // 숨겨져 있던 캔버스는 폭이 0이었다
+  rxSigUpdateState();
+}
+
+function rxSigUpdateState() {
+  const el = document.getElementById('rx-sig-state');
+  if (!el) return;
+  const has = rxSignMode === 'seal' || rxPad.hasInk();
+  el.textContent = rxSignMode === 'seal' ? '✓ 도장 — 「최동명 (서명/날인)」 위에 병원 직인이 찍힙니다'
+    : has ? '✓ 서명됨' : '서명 없음 — 비워 두면 서명 자리가 빈 채로 인쇄되어 직접 서명할 수 있습니다';
+  el.className = has ? 'pr-sig-state ok' : 'pr-sig-state';
+}
+
+function clearRxSignature() { rxPad.clear(); }
+
+function rxSignBadge(p) {
+  if (rxSignModeOf(p) === 'seal') return '<span class="badge badge-red" title="병원 직인">도장</span>';
+  return p.signature ? '<span class="badge badge-green">서명</span>'
+    : '<span class="text-muted" style="font-size:11px" title="손 서명을 고르고 비워 둔 처방전입니다 — 종이에 직접 서명하세요">없음</span>';
+}
+
+// 「처방 수의사」 칸 내용. 도장이면 지금까지와 똑같이(칸의 72% 자리에 직인), 손 서명이면 「(서명/날인)」 글자에서
+// 시작하는 서명 그림(높이 10mm, 폭은 칸 오른쪽 끝을 넘지 않게 24mm까지), 비워 둔 손 서명이면 글자만.
+function rxVetSignCell(rx) {
+  const hint = '(서명/날인)';
+  if (rxSignModeOf(rx) === 'seal') return `${RX_CLINIC.vetName} ${hint}<img class="rx-stamp rx-stamp-hospital" src="img/rx-stamp-hospital.png" alt="">`;
+  if (!rx.signature) return `${RX_CLINIC.vetName} ${hint}`;
+  const size = sigPngSize(rx.signature);
+  let h = 10, w = size ? h * size.w / size.h : 20;
+  if (w > 24) { h = h * 24 / w; w = 24; }
+  const url = String(rx.signature).replace(/"/g, '&quot;');
+  return `${RX_CLINIC.vetName} <span class="rx-sign-slot">${hint}<img class="rx-sig-img" src="${url}" alt="" style="width:${w.toFixed(1)}mm;height:${h.toFixed(1)}mm;margin-top:${(-h / 2).toFixed(1)}mm"></span>`;
 }
 
 async function saveRxPrescription() {
@@ -162,12 +218,16 @@ async function saveRxPrescription() {
     ownerBirth: farm.owner_birth, animalType: farm.type, headCount: farm.count, barnRange: farm.barn_range,
     items,
     issuedByEmail: await currentUserEmail(),
+    signMode: rxSignMode,
+    signature: rxSignMode === 'sign' ? rxPad.exportPng() : null,
   };
   let saved;
   try {
     if (editingId.prescription) saved = await updateRow('prescriptions', editingId.prescription, data);
     else saved = await insertRow('prescriptions', data);
   } catch (e) { alert('저장 실패: ' + e.message); return; }
+  try { localStorage.setItem('rxSignMode', data.signMode); } catch (_) { /* 저장 공간이 없으면 기억만 못 한다 */ }
+  if (data.signMode === 'sign') vetRememberSignature(data.signature);
   const isNew = !editingId.prescription;
   closeModal('modal-prescription');
   populateRxFarmFilter();
@@ -294,6 +354,7 @@ function renderPrescriptions() {
       <td>${p.owner || '-'}</td>
       <td>${productLabel}</td>
       <td>${items.length}개</td>
+      <td style="text-align:center">${rxSignBadge(p)}</td>
     </tr>`;
   }).join('');
 }
@@ -405,7 +466,7 @@ function buildPrescriptionHtml(rx) {
     rxCell('value', 14, 16, 11, 12, RX_CLINIC.bizNo),
 
     rxCell('label', 1, 5, 12, 13, '처방 수의사'),
-    rxCell('value stamp-anchor', 5, 9, 12, 13, `${RX_CLINIC.vetName} (서명/날인)<img class="rx-stamp rx-stamp-hospital" src="img/rx-stamp-hospital.png" alt="">`),
+    rxCell('value stamp-anchor', 5, 9, 12, 13, rxVetSignCell(rx)),
     rxCell('label', 9, 13, 12, 13, '면허번호'),
     rxCell('value', 13, 16, 12, 13, `제 ${RX_CLINIC.licenseNo} 호`),
 

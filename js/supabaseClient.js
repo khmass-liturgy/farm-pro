@@ -162,6 +162,7 @@ const TABLES = {
         barn_range_snapshot: o.barnRange || null,
         items: o.items || [],
         issued_by_email: o.issuedByEmail || null,
+        signature: o.signature || null, sign_mode: o.signMode || null,
       };
     },
     fromRow(r) {
@@ -172,6 +173,7 @@ const TABLES = {
         animalType: r.animal_type_snapshot, headCount: r.head_count_snapshot, barnRange: r.barn_range_snapshot,
         items: r.items || [],
         issuedByEmail: r.issued_by_email, createdAt: r.created_at,
+        signature: r.signature || null, signMode: r.sign_mode || null,
       };
     },
   },

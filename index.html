@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261231b">
+<link rel="stylesheet" href="css/styles.css?v=20261231c">
 </head>
 <body>
 
@@ -886,7 +886,7 @@
             <thead>
               <tr>
                 <th style="width:36px"><input type="checkbox" id="rx-check-all" onchange="toggleRxSelectAll(this.checked)"></th>
-                <th>발급번호</th><th>발급일</th><th>농장명</th><th>농장주</th><th>품목</th><th>품목수</th>
+                <th>발급번호</th><th>발급일</th><th>농장명</th><th>농장주</th><th>품목</th><th>품목수</th><th style="text-align:center">서명</th>
               </tr>
             </thead>
             <tbody id="rx-tbody"></tbody>
@@ -2615,6 +2615,26 @@
     </div>
     <div id="rx-items-wrap"></div>
     <button class="btn btn-outline btn-sm" id="rx-add-item-btn" onclick="addRxItemSlot()" style="margin-bottom:16px">+ 품목 추가</button>
+
+    <div class="pr-sec">처방 수의사 서명 <span class="text-muted" style="font-weight:400">(인쇄물 「최동명 (서명/날인)」 자리 — 판매 약사 도장은 그대로)</span></div>
+    <div class="pr-chips pr-sign-mode">
+      <label class="pr-chip"><input type="radio" name="rx-sign-mode" value="sign" onchange="setRxSignMode('sign')"> ✍️ 손 서명</label>
+      <label class="pr-chip"><input type="radio" name="rx-sign-mode" value="seal" onchange="setRxSignMode('seal')"> 🔴 도장</label>
+    </div>
+    <div class="pr-sig-wrap" id="rx-sig-draw" hidden>
+      <canvas id="rx-sig-canvas" class="pr-sig-canvas" aria-label="처방 수의사 서명칸"></canvas>
+      <div class="pr-sig-guide">여기에 손가락(또는 마우스)으로 서명하세요</div>
+    </div>
+    <div class="pr-seal-box" id="rx-seal-box">
+      <div class="pr-seal-paper"><span class="pr-seal-hint">최동명 (서명/날인)</span><img class="pr-seal-img" src="img/rx-stamp-hospital.png" alt="병원 직인"></div>
+      <div class="pr-seal-help">병원 직인을 찍습니다(지금까지 찍히던 도장).<br>예전에 발급한 처방전도 이 도장으로 나옵니다.</div>
+    </div>
+    <div class="pr-sig-bar">
+      <span id="rx-sig-state" class="pr-sig-state"></span>
+      <button type="button" class="btn btn-outline btn-sm" id="rx-sig-clear" onclick="clearRxSignature()" hidden>🧽 지우기</button>
+    </div>
+    <div class="text-muted" style="font-size:11px;margin-top:4px">손 서명은 한 번 쓰면 이 기기에서 다음 처방전·이동승인서·부검소견서에도 그대로 불러옵니다.</div>
+
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-prescription')">취소</button>
       <button class="btn btn-primary" onclick="saveRxPrescription()">저장</button>
@@ -2685,7 +2705,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261231b"></script>
+<script src="js/supabaseClient.js?v=20261231c"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2699,11 +2719,11 @@
 <script src="js/programs.js?v=20261229a"></script>
 <script src="js/batches.js?v=20261224a"></script>
 <script src="js/medicationLog.js?v=20261224a"></script>
-<script src="js/prescriptions.js?v=20261229a"></script>
+<script src="js/signature.js?v=20261231c"></script>
+<script src="js/prescriptions.js?v=20261231a"></script>
 <script src="js/preShipment.js?v=20261230g"></script>
 <script src="js/paddleOcr.js?v=20261222a"></script>
 <script src="js/drugStatements.js?v=20261230f"></script>
-<script src="js/signature.js?v=20261231b"></script>
 <script src="js/movePermit.js?v=20261231b"></script>
 <script src="js/movePermitBulk.js?v=20261231a"></script>
 <script src="js/movePermitPhoto.js?v=20261221b"></script>

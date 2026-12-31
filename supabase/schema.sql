@@ -269,6 +269,11 @@ create table if not exists prescriptions (
 
 create index if not exists idx_prescriptions_farm_id on prescriptions(farm_id);
 create index if not exists idx_prescriptions_issue_date on prescriptions(issue_date);
+-- 처방 수의사 서명(이동승인서·부검소견서와 같은 방식). sign_mode: 'sign'(손 서명 — signature에 PNG data URL) |
+-- 'seal'(도장 — 병원 직인 그림 img/rx-stamp-hospital.png). null은 예전 건(=도장, 원래 찍히던 대로).
+-- 판매 약사 도장(img/rx-stamp-pharmacist.png)은 다른 사람의 것이라 여기에 해당하지 않는다(늘 그대로 찍는다).
+alter table prescriptions add column if not exists signature text;
+alter table prescriptions add column if not exists sign_mode text;
 
 -- 기존 배포본에 이미 prescriptions 테이블이 있을 경우를 위한 컬럼 추가/마이그레이션
 -- (유효기간 = 발급일로부터 1년, DB가 항상 자동으로 계산/저장 / 품목을 단일 컬럼에서

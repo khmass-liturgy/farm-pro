@@ -712,6 +712,9 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .rx-td.stamp-anchor { position: relative; overflow: visible; }
 .rx-stamp { position: absolute; pointer-events: none; z-index: 2; top: 50%; }
 .rx-stamp-hospital { width: 14.6mm; height: 14.6mm; left: 72%; transform: translate(-50%, -50%); opacity: 0.92; }
+/* 처방 수의사 손 서명: 「(서명/날인)」 글자에서 시작해 오른쪽으로 놓는다(앞의 「최동명」을 덮지 않게). 크기는 건마다 정한다. */
+.rx-sign-slot { position: relative; display: inline-block; }
+.rx-sig-img { position: absolute; left: 0; top: 50%; max-width: none; pointer-events: none; z-index: 2; }
 .rx-stamp-pharmacist { width: 14.6mm; height: 14.6mm; left: 78%; transform: translate(-50%, -50%); opacity: 0.92; }
 /* 공수의 업무 1 — 출하전검사(AI 시료채취 내역서).
    원본 AI-출하전검사.xlsx 「의뢰서식」 시트의 항목 순서와 표 구성을 그대로 옮겼다.
