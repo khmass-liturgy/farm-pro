@@ -293,9 +293,11 @@ function openProgramModal(id, source) {
   document.getElementById('prog-ref-name').textContent = isDup ? `(${prog.name})` : '';
   populateFarmSelect('p-farm', prog?.farmId || '');
   document.getElementById('p-name').value = isDup ? `${prog.name} (복사본)` : (prog?.name || '');
-  // 편집·복제로 열었을 때 기존 이름이 자동 생성으로 덮이지 않도록 추적값을 비운다.
+  // 편집으로 열면 기존 이름이 자동 생성으로 덮이지 않도록 추적값을 비운다.
+  // 복제는 「(복사본)」 이름을 자동 이름으로 쳐 두어, 입추일·농장을 고르면 「26-12-31-홍길동」처럼
+  // 새 회차 이름으로 바뀌게 한다(이름 칸을 직접 고치면 onProgramNameInput()이 그때부터 보존).
   // 새 등록이면 농장을 고르는 순간 applyProgramAutoName()이 채운다.
-  progLastAutoName = '';
+  progLastAutoName = isDup ? document.getElementById('p-name').value : '';
   document.getElementById('p-duration').value = prog?.duration || 30;
   // 복제본은 다음 회차용이라 지난 회차의 입추일이 그대로 남아 있으면 일령별 날짜가
   // 옛 날짜로 저장되기 쉽다. 비워서 새로 지정하게 한다.
