@@ -308,10 +308,10 @@ document.addEventListener('visibilitychange', async () => {
 // 검색칸을 비운다. 지금 선택된 농장은 검색어와 안 맞아도 목록에 남겨, 거르는 동안 선택이 몰래 풀리지 않게 한다.
 const FARM_SEARCH_SELECT_IDS = [
   // 입력·편집 모달
-  'ml-farm-sel', 'p-farm', 'b-farm', 'rx-farm', 'ca-farm', 'rc-farm', 'ps-farm', 'mp-farm', 'mpbulk-farm', 'hs-farm', 'nc-farm', 'vetentry-farm', 'dst-farm',
+  'ml-farm-sel', 'p-farm', 'b-farm', 'rx-farm', 'ca-farm', 'rc-farm', 'ps-farm', 'mp-farm', 'mpbulk-farm', 'hs-farm', 'nc-farm', 'vetentry-farm', 'dst-farm', 'pr-farm',
   // 목록 필터
   'mc-farm-filter', 'prog-filter-farm', 'rx-filter-farm', 'ca-filter-farm', 'rc-filter-farm', 'ps-filter-farm', 'mp-filter-farm',
-  'hs-filter-farm', 'nc-filter-farm', 'sched-farm-select',
+  'hs-filter-farm', 'nc-filter-farm', 'sched-farm-select', 'pr-filter-farm',
 ];
 const HANGUL_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const HANGUL_JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
