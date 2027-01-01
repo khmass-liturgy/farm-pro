@@ -829,6 +829,22 @@ drop trigger if exists trg_vet_photos_updated_at on vet_photos;
 create trigger trg_vet_photos_updated_at before update on vet_photos
   for each row execute function set_updated_at();
 
+-- 사진자료실 사진마다 다는 코멘트(여러 사람이 여러 개). 사진 행에 배열로 넣지 않고 따로 두어, 두 사람이 동시에
+-- 달아도 서로 덮어쓰지 않게 한다. 사진을 지우면 코멘트도 같이 지워진다.
+create table if not exists vet_photo_comments (
+  id uuid primary key default gen_random_uuid(),
+  photo_id uuid not null references vet_photos(id) on delete cascade,
+  body text not null,
+  created_by_email text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_vet_photo_comments_photo_id on vet_photo_comments(photo_id);
+
+drop trigger if exists trg_vet_photo_comments_updated_at on vet_photo_comments;
+create trigger trg_vet_photo_comments_updated_at before update on vet_photo_comments
+  for each row execute function set_updated_at();
+
 -- ─────────────────────────────────────────────────────────────────────────
 -- 데이터: 약품 거래명세표 (농장에 약품을 전달할 때 주는 거래명세표를 사진으로 찍어 읽어 둔 기록)
 --
@@ -961,7 +977,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports','drug_statements','placement_reports','vet_photos']
+  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports','drug_statements','placement_reports','vet_photos','vet_photo_comments']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists authenticated_full_access on %I', t);

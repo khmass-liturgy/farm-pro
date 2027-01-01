@@ -10,6 +10,8 @@
 // 사진은 긴 변 1600px JPEG(인쇄용, path)와 긴 변 480px 미리보기(목록용, thumb_path) 두 벌을 올린다 —
 // 목록에 인쇄용 원본을 그대로 띄우면 휴대폰에서 한 달 치만 열어도 수십 MB를 받게 된다.
 // 분류 목록은 기본 네 가지 + 지금까지 사진에 적힌 분류(직접 입력한 것)다 — 한 번 적은 분류는 다음부터 목록에 남는다.
+// 사진마다 여러 사람이 💬 코멘트를 달 수 있다(vet_photo_comments 표, 작성자·시각과 함께). 「내용」(caption)은 사진대지에
+// 찍히는 한 줄 설명이고, 코멘트는 메모·의견을 쌓아 두는 곳이다. 사진대지에는 「💬 코멘트 함께」를 켰을 때만 찍힌다.
 // 일자별 근무내용 관련자료 창의 「🗂️ 사진자료실에서 가져오기」(openVphPicker)로 자료실 사진을 그날 기록에 넣는다.
 // 파일을 복사하지 않고 같은 경로를 vet_report_entries.photos에 넣으므로, 자료실 카드에는 어느 날 근무내용에 들어갔는지
 // 표시하고(vphUsageMap), 어느 한쪽에서 지워도 다른 쪽이 쓰는 파일은 저장소에 남긴다(vetPhotoPathInUse).
@@ -70,6 +72,22 @@ function vphUsedBadge(entries) {
   if (!entries?.length) return '';
   const days = [...new Set(entries.map(e => vphShortDate(e.visitDate)))];
   return `<div class="vph-used" title="일자별 근무내용 관련자료로 쓰는 중: ${entries.map(e => e.visitDate).join(', ')}">🗓️ 근무내용 ${days.slice(0, 3).join(', ')}${days.length > 3 ? ` 외 ${days.length - 3}일` : ''}</div>`;
+}
+
+// ── 코멘트 ──
+// 사진 id → 코멘트들(오래된 것부터).
+function vphCommentsByPhoto() {
+  const m = new Map();
+  load('vetPhotoComments').forEach(c => { if (!m.has(c.photoId)) m.set(c.photoId, []); m.get(c.photoId).push(c); });
+  m.forEach(list => list.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')));
+  return m;
+}
+function vphWho(email) { return email ? String(email).split('@')[0] : '알 수 없음'; }
+function vphWhen(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return `${d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()}년 `}${d.getMonth() + 1}월 ${d.getDate()}일 ${vphPad(d.getHours())}:${vphPad(d.getMinutes())}`;
 }
 
 // ── 분류 ──
@@ -150,9 +168,10 @@ function vphFiltered() {
   const cat = document.getElementById('vph-filter-cat')?.value || '';
   const farm = document.getElementById('vph-filter-farm')?.value || '';
   const q = document.getElementById('vph-search')?.value || '';
+  const cmts = q ? vphCommentsByPhoto() : null;
   return load('vetPhotos').filter(p =>
     (!ym || (p.takenDate || '').startsWith(ym)) && (!cat || p.category === cat) && (!farm || p.farmId === farm) &&
-    searchMatchAny([p.caption, p.farmName, p.owner, p.category, p.fileName], q)
+    searchMatchAny([p.caption, p.farmName, p.owner, p.category, p.fileName, ...(cmts?.get(p.id) || []).map(c => c.body)], q)
   );
 }
 
@@ -211,6 +230,7 @@ async function renderVetPhotos() {
   }
   empty.style.display = 'none';
   const usage = vphUsageMap();
+  const cmts = vphCommentsByPhoto();
   const groups = [];
   list.forEach(p => {
     const g = groups[groups.length - 1];
@@ -221,13 +241,15 @@ async function renderVetPhotos() {
     return `<div class="vph-group">
       <label class="vph-group-head"><input type="checkbox" ${allOn ? 'checked' : ''} onchange="toggleVphGroup('${g.date}', this.checked)">
         <strong>${vphDateLabel(g.date)}</strong> <span class="text-muted">${g.items.length}장</span></label>
-      <div class="vph-grid">${g.items.map(p => vphCardHtml(p, usage)).join('')}</div>
+      <div class="vph-grid">${g.items.map(p => vphCardHtml(p, usage, cmts)).join('')}</div>
     </div>`;
   }).join('');
   await vphLoadThumbs(box);
 }
 
-function vphCardHtml(p, usage) {
+function vphCardHtml(p, usage, cmts) {
+  const cs = cmts?.get(p.id) || [];
+  const last = cs[cs.length - 1];
   const on = vphSelectedIds.has(p.id);
   const farm = p.farmName ? `${vphEsc(p.farmName)}${p.owner ? ` <span class="text-muted">(${vphEsc(p.owner)})</span>` : ''}` : '<span class="text-muted">농장 없음</span>';
   return `<div class="vph-card${on ? ' selected' : ''}">
@@ -239,6 +261,8 @@ function vphCardHtml(p, usage) {
       <span class="vph-cat">${vphEsc(p.category)}</span> ${farm}
       ${p.caption ? `<div class="vph-caption">${vphEsc(p.caption)}</div>` : ''}
       ${vphUsedBadge(usage?.get(p.path))}
+      ${cs.length ? `<button type="button" class="vph-cmt-badge" onclick="openVphEdit(['${p.id}'], true)" title="${vphEsc(cs.map(c => `${vphWho(c.createdByEmail)}: ${c.body}`).join('\n'))}">💬 ${cs.length} <span>${vphEsc(last.body)}</span></button>`
+        : `<button type="button" class="vph-cmt-badge empty" onclick="openVphEdit(['${p.id}'], true)">💬 코멘트 달기</button>`}
     </div>
   </div>`;
 }
@@ -406,7 +430,7 @@ async function saveVphUpload() {
 }
 
 // ── 정보 수정(한 장 / 여러 장 일괄) ──
-async function openVphEdit(ids) {
+async function openVphEdit(ids, focusComment) {
   const photos = ids.map(id => load('vetPhotos').find(p => p.id === id)).filter(Boolean);
   if (!photos.length) return;
   vphEditIds = photos.map(p => p.id);
@@ -428,7 +452,14 @@ async function openVphEdit(ids) {
   const preview = document.getElementById('vph-edit-preview');
   preview.innerHTML = single ? '<div class="text-muted" style="font-size:12px">사진 불러오는 중...</div>' : '';
   preview.style.display = single ? '' : 'none';
+  document.getElementById('vph-cmt-wrap').style.display = single ? '' : 'none';
+  document.getElementById('vph-cmt-input').value = '';
+  if (single) {
+    renderVphComments();
+    if (!vphMyEmail) currentUserEmail().then(e => { vphMyEmail = e || null; if (vphEditIds[0] === single.id) renderVphComments(); }).catch(() => {});
+  }
   openModal('modal-vph-edit');
+  if (single && focusComment) setTimeout(() => document.getElementById('vph-cmt-input').focus(), 50);
   if (single) {
     const urls = await vetPhotoUrls([single.path]);
     const u = urls[single.path];
@@ -439,6 +470,56 @@ async function openVphEdit(ids) {
          ${vphUsageLine(single)}`
       : '<div class="text-muted" style="font-size:12px">사진을 불러오지 못했습니다(인터넷 연결 확인).</div>';
   }
+}
+
+function renderVphComments() {
+  const id = vphEditIds.length === 1 ? vphEditIds[0] : null;
+  const list = id ? (vphCommentsByPhoto().get(id) || []) : [];
+  const me = vphMyEmail;
+  document.getElementById('vph-cmt-count').textContent = list.length ? `${list.length}개` : '';
+  const box = document.getElementById('vph-cmt-list');
+  const missing = STORE_FAILED.has('vetPhotoComments');
+  document.getElementById('vph-cmt-add').disabled = missing;
+  if (missing) {
+    box.innerHTML = '<div class="alert-row red" style="display:block">데이터베이스에 코멘트 표(vet_photo_comments)가 아직 없어 코멘트를 달 수 없습니다. Supabase SQL Editor에서 supabase/schema.sql을 다시 실행한 뒤 새로고침하세요.</div>';
+    return;
+  }
+  box.innerHTML = list.length ? list.map(c => `
+    <div class="vph-cmt">
+      <div class="vph-cmt-head"><strong title="${vphEsc(c.createdByEmail || '')}">${vphEsc(vphWho(c.createdByEmail))}</strong> <span class="text-muted">${vphEsc(vphWhen(c.createdAt))}</span>
+        ${!c.createdByEmail || !me || c.createdByEmail === me ? `<button type="button" class="vph-cmt-x" onclick="deleteVphComment('${c.id}')" title="이 코멘트 지우기">✕</button>` : ''}</div>
+      <div class="vph-cmt-body">${vphEsc(c.body)}</div>
+    </div>`).join('')
+    : '<div class="text-muted" style="font-size:12px">아직 코멘트가 없습니다. 아래에 적고 「코멘트 달기」를 누르세요.</div>';
+  box.scrollTop = box.scrollHeight;
+}
+
+let vphMyEmail = null;   // 내가 단 코멘트만 지울 수 있게(✕) 내 로그인 이메일을 한 번 읽어 둔다
+async function addVphComment() {
+  const id = vphEditIds.length === 1 ? vphEditIds[0] : null;
+  const input = document.getElementById('vph-cmt-input');
+  const body = input.value.trim();
+  if (!id) return;
+  if (!body) { input.focus(); return; }
+  const btn = document.getElementById('vph-cmt-add');
+  btn.disabled = true;
+  try {
+    if (!vphMyEmail) vphMyEmail = await currentUserEmail().catch(() => null);
+    await insertRow('vetPhotoComments', { photoId: id, body, createdByEmail: vphMyEmail });
+    input.value = '';
+  } catch (e) { alert('코멘트를 저장하지 못했습니다: ' + e.message); }
+  finally { btn.disabled = false; }
+  renderVphComments();
+  renderVetPhotos();
+}
+function onVphCommentKey(ev) {
+  if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); addVphComment(); }
+}
+async function deleteVphComment(cid) {
+  if (!confirm('이 코멘트를 지울까요?')) return;
+  try { await deleteRow('vetPhotoComments', cid); } catch (e) { alert('지우지 못했습니다: ' + e.message); return; }
+  renderVphComments();
+  renderVetPhotos();
 }
 
 function vphUsageLine(p) {
@@ -489,6 +570,8 @@ async function vphDelete(ids) {
     try { await deleteRow('vetPhotos', p.id); gone.add(p.id); vphSelectedIds.delete(p.id); }
     catch (e) { failed++; console.warn('사진자료실 삭제 실패', e); }
   }
+  // 코멘트는 데이터베이스가 사진과 함께 지운다(on delete cascade). 화면의 목록에서도 뺀다.
+  STORE.vetPhotoComments = load('vetPhotoComments').filter(c => !gone.has(c.photoId));
   // 목록에서 빠진 사진의 파일을 저장소에서 치운다. 입력대장 관련자료 등 다른 곳이 같은 파일을 쓰면 남긴다.
   const paths = photos.filter(p => gone.has(p.id)).flatMap(p => [p.path, p.thumbPath]).filter(Boolean).filter(path => !vetPhotoPathInUse(path));
   if (paths.length) { try { await sb.storage.from(VY_BUCKET).remove(paths); } catch (_) { /* 남은 파일은 목록에 안 보인다 */ } }
@@ -514,7 +597,8 @@ function vphSheetPeriod(list) {
   return `${f(first)} ~ ${f(last)}`;
 }
 
-function buildVetPhotoSheetHtml(list, urls, per) {
+function buildVetPhotoSheetHtml(list, urls, per, withComments) {
+  const cmts = withComments ? vphCommentsByPhoto() : null;
   const { cols, rows } = VPH_SHEET_LAYOUT[per] || VPH_SHEET_LAYOUT[6];
   const pages = [];
   for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per));
@@ -531,6 +615,7 @@ function buildVetPhotoSheetHtml(list, urls, per) {
               <tr><th>일 자</th><td>${vphEsc(vphDateLabel(p.takenDate))}</td><th>분 류</th><td>${vphEsc(p.category)}</td></tr>
               <tr><th>장 소</th><td colspan="3">${p.farmName ? `${vphEsc(p.farmName)}${p.owner ? ` (${vphEsc(p.owner)})` : ''}` : ''}</td></tr>
               <tr><th>내 용</th><td colspan="3">${vphEsc(p.caption || '')}</td></tr>
+              ${cmts ? `<tr><th>코멘트</th><td colspan="3"><div class="vph-sheet-cmt">${(cmts.get(p.id) || []).map(c => vphEsc(c.body)).join('<br>')}</div></td></tr>` : ''}
             </table>
           </div>`).join('')}
       </div>
@@ -543,7 +628,8 @@ async function printVetPhotoSheet() {
   if (!list.length) { alert('사진대지로 인쇄할 사진을 먼저 체크해주세요.'); return; }
   const per = Number(document.getElementById('vph-per-page')?.value) || 6;
   const urls = await vetPhotoUrls(list.map(p => p.path));
-  document.getElementById('print-area').innerHTML = buildVetPhotoSheetHtml(list, urls, per);
+  const withComments = !!document.getElementById('vph-print-comments')?.checked;
+  document.getElementById('print-area').innerHTML = buildVetPhotoSheetHtml(list, urls, per, withComments);
   // 사진이 다 불려온 뒤에 인쇄 창을 연다(안 그러면 빈 칸으로 인쇄된다).
   const imgs = [...document.querySelectorAll('#print-area img')];
   await Promise.race([

@@ -8,7 +8,7 @@
 
 const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
-const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [], drugStatements: [], placementReports: [], vetPhotos: [] };
+const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [], drugStatements: [], placementReports: [], vetPhotos: [], vetPhotoComments: [] };
 
 // 현재 편집 중인 각 엔티티의 id. 여러 feature 파일이 공유하는 전역 상태라 여기서 한 번만 선언한다.
 const editingId = { farm: null, drug: null, vaccine: null, feed: null, program: null, batch: null, medicationLog: null, rxProduct: null, prescription: null, clinicalAssessment: null, rodentAssessment: null, preShipment: null, movePermit: null, henShipment: null, necropsyReport: null, vetReportEntry: null, drugStatement: null, placementReport: null };
@@ -368,6 +368,16 @@ const TABLES = {
         path: r.path, thumbPath: r.thumb_path, fileName: r.file_name,
         createdByEmail: r.created_by_email, createdAt: r.created_at,
       };
+    },
+  },
+  // 사진자료실 사진마다 다는 코멘트(js/vetPhotos.js). 오래된 것부터.
+  vetPhotoComments: {
+    table: 'vet_photo_comments', orderBy: 'created_at', ascending: true,
+    toRow(o) {
+      return { photo_id: o.photoId, body: String(o.body || '').trim(), created_by_email: o.createdByEmail || null };
+    },
+    fromRow(r) {
+      return { id: r.id, photoId: r.photo_id, body: r.body || '', createdByEmail: r.created_by_email, createdAt: r.created_at };
     },
   },
   // 입식신고(가축(닭ㆍ오리)의 입식 사전 신고서). 신고인 정보는 신고 당시 값을 스냅샷으로 남긴다.

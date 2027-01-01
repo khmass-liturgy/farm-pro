@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20270101b">
+<link rel="stylesheet" href="css/styles.css?v=20270101c">
 </head>
 <body>
 
@@ -880,6 +880,7 @@
             <select id="vph-per-page" class="vph-filter" title="사진대지 한 장에 넣을 사진 수" style="padding:5px 8px;font-size:12px">
               <option value="6">한 장에 6매</option><option value="4">한 장에 4매</option><option value="2">한 장에 2매</option>
             </select>
+            <label class="text-muted" style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer" title="사진대지에 사진마다 코멘트 칸을 더해 찍습니다"><input type="checkbox" id="vph-print-comments"> 💬 코멘트 함께</label>
             <button class="btn btn-primary btn-sm" id="vph-print-btn" onclick="printVetPhotoSheet()" title="체크한 사진을 촬영일 순으로 사진대지(일자·분류·장소·내용)로 인쇄" disabled>🖨️ 사진대지 인쇄</button>
             <button class="btn btn-outline btn-sm" id="vph-pdf-btn" onclick="pdfFromPrint(this, vphPdfName(), printVetPhotoSheet)" title="체크한 사진의 사진대지를 PDF 파일로 저장" disabled>📥 사진대지 PDF</button>
           </div>
@@ -2531,6 +2532,15 @@
       <button class="btn btn-outline" onclick="closeModal('modal-vph-edit')">취소</button>
       <button class="btn btn-primary" id="vph-edit-save" onclick="saveVphEdit()">저장</button>
     </div>
+    <div id="vph-cmt-wrap" class="vph-cmt-wrap">
+      <div class="vph-cmt-title">💬 코멘트 <span class="text-muted" id="vph-cmt-count"></span>
+        <span class="text-muted" style="font-weight:400;font-size:11px">— 「코멘트 달기」를 누르면 바로 저장됩니다(위 「저장」과 따로). 여러 사람이 달 수 있고 내가 단 것만 지울 수 있습니다.</span></div>
+      <div id="vph-cmt-list" class="vph-cmt-list"></div>
+      <div class="vph-cmt-new">
+        <textarea id="vph-cmt-input" rows="2" maxlength="1000" placeholder="이 사진에 대한 코멘트 (예: 다음 방문 때 같은 계사 재확인 / 시험소 결과 음성)  · Ctrl+Enter로 달기" onkeydown="onVphCommentKey(event)"></textarea>
+        <button class="btn btn-primary btn-sm" id="vph-cmt-add" onclick="addVphComment()">코멘트 달기</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -2823,7 +2833,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20270101a"></script>
+<script src="js/supabaseClient.js?v=20270101b"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2849,14 +2859,14 @@
 <script src="js/necropsyReport.js?v=20261231a"></script>
 <script src="js/placementReport.js?v=20261230j"></script>
 <script src="js/vetReport.js?v=20270101a"></script>
-<script src="js/vetPhotos.js?v=20270101c"></script>
+<script src="js/vetPhotos.js?v=20270101d"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>
 <script src="js/schedule.js?v=20261228a"></script>
 <script src="js/dashboard.js?v=20261230e"></script>
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261231a"></script>
-<script src="js/backup.js?v=20270101a"></script>
+<script src="js/backup.js?v=20270101b"></script>
 <script src="js/weather.js?v=20261224a"></script>
 <script src="js/app.js?v=20270101a"></script>
 </body>

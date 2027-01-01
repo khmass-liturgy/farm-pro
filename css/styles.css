@@ -641,6 +641,19 @@ option.opt-inject { color: #c62828; font-weight: 700; }
 .vph-pick.used .vph-thumb { cursor: default; }
 .vph-pick .vph-check { pointer-events: none; }
 .vph-in { font-size: 11px; font-weight: 700; color: var(--teal); line-height: 1.4; padding: 0 2px; }
+.vph-cmt-badge { display: flex; align-items: center; gap: 4px; width: 100%; margin-top: 4px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-secondary); font-size: 11px; font-family: inherit; text-align: left; cursor: pointer; }
+.vph-cmt-badge span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.vph-cmt-badge.empty { border-style: dashed; color: var(--text-muted); }
+.vph-cmt-wrap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.vph-cmt-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.vph-cmt-list { max-height: 30vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.vph-cmt { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+.vph-cmt-head { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 2px; }
+.vph-cmt-x { margin-left: auto; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; }
+.vph-cmt-x:hover { color: var(--red); }
+.vph-cmt-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.vph-cmt-new { display: flex; gap: 8px; align-items: flex-end; }
+.vph-cmt-new textarea { flex: 1; resize: vertical; font-family: inherit; font-size: 13px; padding: 7px 9px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); }
 @media (max-width: 600px) {
   .vph-grid, .vph-up-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   #vph-list { padding: 0 10px 12px !important; }
@@ -1017,6 +1030,7 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .vph-sheet-cap th, .vph-sheet-cap td { border-top: 0.75pt solid #000; padding: 1.1mm 1.6mm; line-height: 1.3; vertical-align: middle; overflow-wrap: anywhere; }
 .vph-sheet-cap th { font-weight: 700; text-align: center; background: #f2f2f2; white-space: nowrap; border-right: 0.75pt solid #000; }
 .vph-sheet-cap td + th { border-left: 0.75pt solid #000; }
+.vph-sheet-cmt { max-height: 3.9em; overflow: hidden; }
 .vph-sheet-foot { text-align: center; font-size: 8pt; padding-top: 2mm; }
 
 .no-print { display: none !important; }
