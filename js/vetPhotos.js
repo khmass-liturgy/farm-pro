@@ -663,3 +663,75 @@ async function saveVphPick() {
   const st = document.getElementById('vetphoto-status');
   if (st) st.textContent = `사진자료실에서 ${add.length}장을 넣었습니다.`;
 }
+
+// ── 일자별 근무내용: 자료실 사진 자동 넣기 ──
+// 고른 달(체크한 줄이 있으면 그 줄만)의 방문 기록마다, 같은 날 같은 농장에서 찍은 자료실 사진을 관련자료 끝에
+// 촬영일 순으로 넣는다. 이미 들어 있는 사진은 다시 넣지 않으므로 여러 번 눌러도 겹치지 않고, 나중에 올린 사진만 더해진다.
+// 농장이 정해지지 않은 자료실 사진과 등록 농장과 이어지지 않은 방문 기록은 맞춰 볼 수 없어 건너뛰고, 그 수를 알려 준다.
+function vphAutoLinkPlan() {
+  const ym = document.getElementById('vetdaily-month').value || vetDefaultYm();
+  const all = vetEntriesForYm(ym);
+  const checked = all.filter(e => vetDailySelectedIds.has(e.id));
+  const targets = checked.length ? checked : all;
+  const monthPhotos = vetPhotosFor({ from: `${ym}-01`, to: `${ym}-31` });
+  const plan = [];
+  let already = 0;
+  targets.forEach(v => {
+    if (!v.farmId) return;
+    const raw = load('vetReportEntries').find(e => e.id === v.id) || v;
+    const have = new Set(raw.photos || []);
+    const same = monthPhotos.filter(p => p.takenDate === v.visitDate && p.farmId === v.farmId);
+    already += same.filter(p => have.has(p.path)).length;
+    const add = same.filter(p => !have.has(p.path));
+    if (add.length) plan.push({ entry: v, paths: add.map(p => p.path) });
+  });
+  const visitKeys = new Set(targets.filter(v => v.farmId).map(v => `${v.visitDate}|${v.farmId}`));
+  return {
+    ym, targets, subset: checked.length > 0, plan, already, monthPhotos,
+    noFarmEntries: targets.filter(v => !v.farmId).length,
+    noFarmPhotos: monthPhotos.filter(p => !p.farmId).length,
+    noVisitPhotos: monthPhotos.filter(p => p.farmId && !visitKeys.has(`${p.takenDate}|${p.farmId}`)).length,
+  };
+}
+
+async function autoLinkVetLibraryPhotos() {
+  const r = vphAutoLinkPlan();
+  const ymLabel = `${r.ym.slice(0, 4)}년 ${Number(r.ym.slice(5))}월`;
+  if (!r.targets.length) { alert(`${ymLabel}에 방문 기록이 없습니다. 입력대장에서 먼저 등록해주세요.`); return; }
+  const skipNotes = [
+    r.noFarmPhotos ? `· 농장이 정해지지 않은 자료실 사진 ${r.noFarmPhotos}장 (사진자료실에서 농장을 정하면 넣을 수 있습니다)` : '',
+    !r.subset && r.noVisitPhotos ? `· 같은 날 같은 농장 방문 기록이 없는 자료실 사진 ${r.noVisitPhotos}장` : '',
+    r.noFarmEntries ? `· 등록 농장과 이어지지 않은 방문 기록 ${r.noFarmEntries}일 (입력대장에서 농장을 다시 고르면 맞춰 볼 수 있습니다)` : '',
+  ].filter(Boolean);
+  if (!r.plan.length) {
+    const why = !r.monthPhotos.length
+      ? `${ymLabel}에 찍은 자료실 사진이 없습니다. 공수의 보고서 › 📷 사진자료실에서 먼저 올려주세요.`
+      : r.already
+        ? `넣을 사진이 없습니다. 같은 날·같은 농장 자료실 사진 ${r.already}장이 이미 모두 들어 있습니다.`
+        : `${r.subset ? '체크한 기록' : ymLabel + ' 기록'}과 같은 날·같은 농장인 자료실 사진이 없습니다.`;
+    alert(why + (skipNotes.length && r.monthPhotos.length ? `\n\n맞춰 보지 못한 것:\n${skipNotes.join('\n')}` : ''));
+    return;
+  }
+  const total = r.plan.reduce((n, x) => n + x.paths.length, 0);
+  const lines = r.plan.slice(0, 8).map(x => `· ${vphShortDate(x.entry.visitDate)} ${x.entry.owner || x.entry.farmName || ''} — ${x.paths.length}장`);
+  if (r.plan.length > 8) lines.push(`· 외 ${r.plan.length - 8}일`);
+  const msg = `${ymLabel} 일자별 근무내용${r.subset ? `(체크한 ${r.targets.length}일)` : ''}에 사진자료실 사진을 넣습니다.\n\n${lines.join('\n')}\n\n` +
+    `합계 ${r.plan.length}일 · ${total}장. 각 날짜 관련자료 끝에 촬영일 순으로 붙고, 이미 들어 있는 사진은 다시 넣지 않습니다.` +
+    (skipNotes.length ? `\n\n넣지 않는 것:\n${skipNotes.join('\n')}` : '') + '\n\n계속할까요?';
+  if (!confirm(msg)) return;
+  const status = document.getElementById('vetdaily-bulk-status');
+  let saved = 0, added = 0, failed = 0;
+  for (let i = 0; i < r.plan.length; i++) {
+    status.textContent = `자료실 사진 넣는 중 ${i + 1}/${r.plan.length}...`;
+    const { entry, paths } = r.plan[i];
+    const cur = load('vetReportEntries').find(e => e.id === entry.id);
+    if (!cur) { failed++; continue; }
+    const have = new Set(cur.photos || []);
+    const add = paths.filter(p => !have.has(p));
+    if (!add.length) continue;
+    try { await updateRow('vetReportEntries', cur.id, { ...cur, photos: [...(cur.photos || []), ...add] }); saved++; added += add.length; }
+    catch (err) { failed++; console.warn('자료실 사진 자동 넣기 저장 실패', err); }
+  }
+  renderVetDaily();
+  status.textContent = `사진자료실에서 ${saved}일에 ${added}장을 넣었습니다.` + (failed ? ` (저장 실패 ${failed}일 — 다시 누르면 빠진 것만 넣습니다)` : '');
+}

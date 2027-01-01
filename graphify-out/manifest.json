@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1798814304.4803145,
-    "seen": 1798814367.71131,
-    "ast_hash": "997bf79b270984dfe42ec9c58442fd1d",
+    "mtime": 1798814683.2982612,
+    "seen": 1798814737.776078,
+    "ast_hash": "7bc76c066a8d593c2bc5c4b65284ccb4",
     "semantic_hash": ""
   },
   "kakao-view.html": {
@@ -385,9 +385,9 @@
     "semantic_hash": ""
   },
   "js/vetPhotos.js": {
-    "mtime": 1798814304.478858,
-    "seen": 1798814367.7111328,
-    "ast_hash": "9afa7b61324a7d9c75a55bd7c4e4c6b5",
+    "mtime": 1798814683.2850728,
+    "seen": 1798814737.7759311,
+    "ast_hash": "423c69334d4762f9b7e14640f5bd9a19",
     "semantic_hash": ""
   }
 }

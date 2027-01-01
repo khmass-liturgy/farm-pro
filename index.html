@@ -830,6 +830,7 @@
           <div class="flex-gap">
             <button class="btn btn-outline btn-sm" onclick="openVetDailyBulk('kit')" title="간이키트 검사·음성인 날짜들에 사진을 무작위로 나눠 넣습니다">🧪 간이키트 사진 일괄</button>
             <button class="btn btn-outline btn-sm" onclick="openVetDailyBulk('patrol')" title="질병예찰인 날짜들에 사진을 파일 이름 순서대로 차례로 넣습니다">🔍 질병예찰 사진 일괄</button>
+            <button class="btn btn-outline btn-sm" onclick="autoLinkVetLibraryPhotos()" title="선택한 달(체크한 줄이 있으면 그 줄만)의 방문일마다 같은 날·같은 농장에서 찍은 사진자료실 사진을 관련자료에 넣습니다">🗂️ 자료실 사진 자동 넣기</button>
             <input type="file" id="vetdaily-bulk-file" accept="image/*" multiple style="display:none" onchange="onVetDailyBulkFiles(this)">
             <button class="btn btn-primary btn-sm" id="vetdaily-print-btn" onclick="printSelectedVetDaily()" disabled>🖨️ 선택 인쇄</button>
             <button class="btn btn-outline btn-sm" onclick="printAllVetDaily()">🖨️ 한 달 전체 인쇄</button>
@@ -2848,7 +2849,7 @@
 <script src="js/necropsyReport.js?v=20261231a"></script>
 <script src="js/placementReport.js?v=20261230j"></script>
 <script src="js/vetReport.js?v=20270101a"></script>
-<script src="js/vetPhotos.js?v=20270101b"></script>
+<script src="js/vetPhotos.js?v=20270101c"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>
 <script src="js/schedule.js?v=20261228a"></script>
