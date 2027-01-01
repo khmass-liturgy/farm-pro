@@ -612,6 +612,33 @@ option.opt-inject { color: #c62828; font-weight: 700; }
 .modal-footer.pr-footer { flex-wrap: wrap; }
 
 /* ── 인쇄 전용 ─────────────────────────────────────────────────── */
+/* 공수의 보고서 › 사진자료실(js/vetPhotos.js) — 촬영일별 묶음 + 미리보기 격자 */
+.vph-filter { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; background: var(--bg-card); }
+.vph-group { margin-top: 14px; }
+.vph-group-head { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; cursor: pointer; }
+.vph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.vph-card { position: relative; border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-card); }
+.vph-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.vph-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: #f1f3f5; cursor: zoom-in; }
+.vph-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vph-thumb.broken::after { content: '사진을 불러오지 못했습니다'; display: block; padding-top: 30%; font-size: 11px; color: var(--text-muted); }
+.vph-check { position: absolute; top: 6px; left: 6px; background: rgba(255,255,255,.92); border-radius: 6px; padding: 3px 5px; line-height: 0; cursor: pointer; }
+.vph-check input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+.vph-meta { padding: 6px 8px 8px; font-size: 12px; line-height: 1.45; }
+.vph-cat { display: inline-block; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--purple-bg); color: var(--purple); font-weight: 700; font-size: 11px; }
+.vph-caption { margin-top: 3px; color: var(--text-primary); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vph-up-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-height: 46vh; overflow-y: auto; }
+.vph-up-item { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.vph-up-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #f1f3f5; }
+.vph-up-item input[type=date] { width: 100%; border: 0; border-top: 1px solid var(--border); padding: 5px 6px; font-size: 12px; font-family: inherit; }
+.vph-up-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; font-size: 12px; }
+.vph-edit-preview { margin-bottom: 14px; text-align: center; }
+.vph-edit-preview img { max-width: 100%; max-height: 46vh; object-fit: contain; border-radius: var(--radius-sm); background: #f1f3f5; }
+@media (max-width: 600px) {
+  .vph-grid, .vph-up-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #vph-list { padding: 0 10px 12px !important; }
+}
+
 /* 인쇄 용지를 A4로 고정한다. 이게 없으면 브라우저/프린터의 기본 용지(레터 등)를
    따르게 되어, 210mm×297mm(A4) 기준으로 맞춘 서식(특히 처방전)이 다른 크기 용지에
    맞춰 축소/여백 재배치되면서 비율이 어긋나거나 다음 페이지로 밀려날 수 있다. */
@@ -968,6 +995,22 @@ body { display: block !important; height: auto !important; overflow: visible !im
 .pr-flow-in td.arr { width: 6.25%; font-size: 12pt; color: #555; }
 .pr-flow-in tr.who td { padding-top: 2.5mm !important; font-size: 8.5pt; line-height: 1.6; }
 .pr-paper { margin-top: auto; text-align: right; font-size: 7.5pt; padding: 2mm 0 3mm; }
+
+/* 사진대지(js/vetPhotos.js buildVetPhotoSheetHtml) — 한 장 = A4 인쇄 높이보다 1mm 낮게 고정(뒤에 빈 종이 방지) */
+.vph-page { height: 276mm; overflow: hidden; display: flex; flex-direction: column; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; break-inside: avoid; page-break-inside: avoid; }
+.vph-sheet-head { position: relative; text-align: center; padding: 1mm 0 3mm; border-bottom: 1.5pt solid #000; margin-bottom: 3mm; }
+.vph-sheet-title { font-size: 20pt; font-weight: 700; letter-spacing: 6pt; }
+.vph-sheet-period { position: absolute; right: 0; bottom: 3mm; font-size: 9.5pt; }
+.vph-sheet-grid { flex: 1; min-height: 0; display: grid; gap: 3.5mm; }
+.vph-sheet-cell { display: flex; flex-direction: column; min-height: 0; border: 0.75pt solid #000; }
+.vph-sheet-img { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 1.2mm; }
+.vph-sheet-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.vph-sheet-img span { font-size: 9pt; color: #888; }
+.vph-sheet-cap { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 9pt; }
+.vph-sheet-cap th, .vph-sheet-cap td { border-top: 0.75pt solid #000; padding: 1.1mm 1.6mm; line-height: 1.3; vertical-align: middle; overflow-wrap: anywhere; }
+.vph-sheet-cap th { font-weight: 700; text-align: center; background: #f2f2f2; white-space: nowrap; border-right: 0.75pt solid #000; }
+.vph-sheet-cap td + th { border-left: 0.75pt solid #000; }
+.vph-sheet-foot { text-align: center; font-size: 8pt; padding-top: 2mm; }
 
 .no-print { display: none !important; }
 }

@@ -15,6 +15,7 @@ const PAGE_TITLES = {
   'vet-diary': '예찰일지',
   'vet-trip': '출장일지',
   'vet-daily': '일자별 근무내용',
+  'vet-photos': '사진자료실',
   clinical: '계군 임상평가',
   rodent: '구서작업 컨설팅 평가',
   farms: '농장 등록/관리',
@@ -50,6 +51,7 @@ const PAGE_ACTIONS = {
   necropsy: `<button class="btn btn-primary" onclick="openNecropsyModal()">+ 부검소견서 작성</button>`,
   placement: `<button class="btn btn-primary" onclick="openPlacementReportModal()">+ 입식신고 작성</button>`,
   'vet-invoice': `<button class="btn btn-outline" onclick="openVetOfficeInfoModal()">⚙️ 사무실 정보</button>`,
+  'vet-photos': `<button class="btn btn-primary" onclick="openVetPhotoUpload()">📷 사진 올리기</button>`,
   'vet-entries': `<button class="btn btn-outline" onclick="openVetOfficeInfoModal()">⚙️ 사무실 정보</button><button class="btn btn-primary" onclick="openVetEntryModal()">+ 방문 기록 추가</button>`,
   drugs: `<button class="btn btn-primary" onclick="openDrugModal()">+ 약품 추가</button>`,
   drugstatements: `<button class="btn btn-outline" onclick="openDrugStatementModalBlank()">+ 직접 입력</button><button class="btn btn-primary" onclick="dstPickFiles()">📷 명세표 스캔</button>`,
@@ -208,6 +210,7 @@ function showPage(name) {
   if (name === 'vet-diary') renderVetDiaryList();
   if (name === 'vet-trip') renderVetTripSummary();
   if (name === 'vet-daily') renderVetDaily();
+  if (name === 'vet-photos') showVetPhotosPage();
   if (name === 'schedule') populateScheduleSelects();
   if (name === 'reports') renderReports();
   if (name === 'drugs') renderDrugs();
@@ -308,10 +311,10 @@ document.addEventListener('visibilitychange', async () => {
 // 검색칸을 비운다. 지금 선택된 농장은 검색어와 안 맞아도 목록에 남겨, 거르는 동안 선택이 몰래 풀리지 않게 한다.
 const FARM_SEARCH_SELECT_IDS = [
   // 입력·편집 모달
-  'ml-farm-sel', 'p-farm', 'b-farm', 'rx-farm', 'ca-farm', 'rc-farm', 'ps-farm', 'mp-farm', 'mpbulk-farm', 'hs-farm', 'nc-farm', 'vetentry-farm', 'dst-farm', 'pr-farm',
+  'ml-farm-sel', 'p-farm', 'b-farm', 'rx-farm', 'ca-farm', 'rc-farm', 'ps-farm', 'mp-farm', 'mpbulk-farm', 'hs-farm', 'nc-farm', 'vetentry-farm', 'dst-farm', 'pr-farm', 'vph-up-farm', 'vph-edit-farm',
   // 목록 필터
   'mc-farm-filter', 'prog-filter-farm', 'rx-filter-farm', 'ca-filter-farm', 'rc-filter-farm', 'ps-filter-farm', 'mp-filter-farm',
-  'hs-filter-farm', 'nc-filter-farm', 'sched-farm-select', 'pr-filter-farm',
+  'hs-filter-farm', 'nc-filter-farm', 'sched-farm-select', 'pr-filter-farm', 'vph-filter-farm',
 ];
 const HANGUL_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const HANGUL_JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];

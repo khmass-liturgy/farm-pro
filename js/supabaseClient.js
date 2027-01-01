@@ -8,7 +8,7 @@
 
 const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
-const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [], drugStatements: [], placementReports: [] };
+const STORE = { farms: [], drugs: [], vaccines: [], feeds: [], programs: [], batches: [], medicationLogs: [], rxProducts: [], prescriptions: [], clinicalAssessments: [], rodentAssessments: [], preShipments: [], movePermits: [], carriers: [], henShipments: [], necropsyReports: [], vetReportEntries: [], vetOfficeInfo: [], vetSavedReports: [], drugStatements: [], placementReports: [], vetPhotos: [] };
 
 // 현재 편집 중인 각 엔티티의 id. 여러 feature 파일이 공유하는 전역 상태라 여기서 한 번만 선언한다.
 const editingId = { farm: null, drug: null, vaccine: null, feed: null, program: null, batch: null, medicationLog: null, rxProduct: null, prescription: null, clinicalAssessment: null, rodentAssessment: null, preShipment: null, movePermit: null, henShipment: null, necropsyReport: null, vetReportEntry: null, drugStatement: null, placementReport: null };
@@ -347,6 +347,29 @@ const TABLES = {
       };
     },
   },
+  // 공수의 보고서 › 사진자료실(js/vetPhotos.js). 농장 이름·농장주는 올릴 당시 값을 스냅샷으로 남긴다.
+  // path = 인쇄용 사진(긴 변 1600px), thumbPath = 목록용 미리보기(긴 변 480px). 둘 다 necropsy-photos 버킷 경로.
+  vetPhotos: {
+    table: 'vet_photos', orderBy: 'taken_date', ascending: false,
+    toRow(o) {
+      return {
+        taken_date: o.takenDate, farm_id: o.farmId || null,
+        farm_name_snapshot: o.farmName || null, owner_snapshot: o.owner || null,
+        category: String(o.category || '').trim() || '기타', caption: o.caption || null,
+        path: o.path, thumb_path: o.thumbPath || null, file_name: o.fileName || null,
+        created_by_email: o.createdByEmail || null,
+      };
+    },
+    fromRow(r) {
+      return {
+        id: r.id, takenDate: r.taken_date, farmId: r.farm_id,
+        farmName: r.farm_name_snapshot, owner: r.owner_snapshot,
+        category: r.category || '기타', caption: r.caption || '',
+        path: r.path, thumbPath: r.thumb_path, fileName: r.file_name,
+        createdByEmail: r.created_by_email, createdAt: r.created_at,
+      };
+    },
+  },
   // 입식신고(가축(닭ㆍ오리)의 입식 사전 신고서). 신고인 정보는 신고 당시 값을 스냅샷으로 남긴다.
   // placement_dates = [{ date: 'YYYY-MM-DD', count: 수수|null }], checklist = { 항목key: { i, q, w } },
   // signature = 신고인 서명 PNG(data URL) — js/placementReport.js 참고.
@@ -536,12 +559,15 @@ async function refreshOne(key) {
 // 새 기능을 배포한 직후 supabase/schema.sql을 아직 실행하지 않았으면 그 테이블만
 // 조회에 실패하는데, 예전처럼 Promise.all로 묶으면 부팅이 통째로 중단돼 화면이 뜨지 않았다.
 // 전부 실패한 경우(설정·네트워크·인증 문제)에만 호출부로 에러를 올린다.
+// 마지막 새로고침에서 읽지 못한 표의 key(새 기능의 표를 schema.sql로 아직 만들지 않은 경우 등) — 화면이 이유를 안내하는 데 쓴다.
+let STORE_FAILED = new Set();
 async function refreshAllStores() {
   const keys = Object.keys(TABLES);
   const results = await Promise.allSettled(keys.map(refreshOne));
   const failed = results
     .map((r, i) => (r.status === 'rejected' ? { key: keys[i], table: TABLES[keys[i]].table, reason: r.reason } : null))
     .filter(Boolean);
+  STORE_FAILED = new Set(failed.map(f => f.key));
   if (failed.length === keys.length) throw failed[0].reason;
   failed.forEach(f => {
     console.warn(`[farm-pro] '${f.table}' 테이블을 불러오지 못했습니다. supabase/schema.sql을 실행했는지 확인하세요.`, f.reason);

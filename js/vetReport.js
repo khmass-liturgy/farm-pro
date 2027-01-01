@@ -200,8 +200,8 @@ async function deleteSelectedVetEntries() {
   } catch (e) { alert('삭제 실패: ' + e.message); return; }
   // 기록이 지워지면 거기 딸린 관련자료 사진도 저장소에서 치운다(실패해도 기록 삭제는 이미 끝났으므로 조용히 넘어간다).
   // 일괄 올리기로 여러 날이 같은 사진을 함께 쓰는 경우가 있어, 남은 기록이 아직 쓰는 파일은 지우지 않는다.
-  const stillUsed = new Set(load('vetReportEntries').flatMap(e => e.photos || []));
-  const orphan = [...new Set(photoPaths)].filter(p => !stillUsed.has(p));
+  // 사진자료실(js/vetPhotos.js)에서 가져다 쓴 사진도 자료실이 계속 쓰므로 남긴다.
+  const orphan = [...new Set(photoPaths)].filter(p => !vetPhotoPathInUse(p));
   if (orphan.length) { try { await sb.storage.from(VY_BUCKET).remove(orphan); } catch (e) { /* 남은 파일은 무해 */ } }
   vetEntrySelectedIds.clear();
   renderVetEntries();
@@ -1302,7 +1302,7 @@ async function removeVetPhoto(i) {
   if (!confirm(`${i + 1}번 사진을 지울까요?`)) return;
   const [gone] = list.splice(i, 1);
   try { await saveVetPhotos(list); } catch (e) { alert('삭제 실패: ' + e.message); return; }
-  if (load('vetReportEntries').some(x => (x.photos || []).includes(gone))) return;   // 다른 날짜도 같이 쓰는 사진(일괄 올리기)
+  if (vetPhotoPathInUse(gone)) return;   // 다른 날짜(일괄 올리기)나 사진자료실이 같이 쓰는 사진
   try { await sb.storage.from(VY_BUCKET).remove([gone]); } catch (e) { /* 파일이 남아도 목록에서는 빠졌다 */ }
 }
 

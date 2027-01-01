@@ -800,6 +800,35 @@ drop trigger if exists trg_vet_saved_reports_updated_at on vet_saved_reports;
 create trigger trg_vet_saved_reports_updated_at before update on vet_saved_reports
   for each row execute function set_updated_at();
 
+-- 공수의 보고서 › 사진자료실 (js/vetPhotos.js): 농장에서 찍은 사진을 촬영일·농장·분류·내용과 함께 모아 두고,
+-- 보고서(사진대지 등)에 골라 쓴다. 분류는 부검·간이키트·환경·기타가 기본이고, 직접 입력한 분류도 그대로 저장돼
+-- 다음부터 선택 목록에 나온다(별도 분류 표 없이 이 표의 category 값을 모은다).
+-- 파일은 necropsy-photos 버킷의 vet-library/YYYY-MM/ 아래에 인쇄용(긴 변 1600px, path)과 목록용 미리보기
+-- (긴 변 480px, thumb_path) 두 벌로 둔다. 일자별 근무내용 관련자료(vet_report_entries.photos)와 같은 버킷이라
+-- 이 경로를 그쪽 사진 목록에 그대로 넣어 쓸 수 있다.
+create table if not exists vet_photos (
+  id uuid primary key default gen_random_uuid(),
+  taken_date date not null,
+  farm_id uuid references farms(id) on delete set null,
+  farm_name_snapshot text,
+  owner_snapshot text,
+  category text not null default '기타',
+  caption text,
+  path text not null,
+  thumb_path text,
+  file_name text,
+  created_by_email text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_vet_photos_taken_date on vet_photos(taken_date);
+create index if not exists idx_vet_photos_farm_id on vet_photos(farm_id);
+create index if not exists idx_vet_photos_category on vet_photos(category);
+
+drop trigger if exists trg_vet_photos_updated_at on vet_photos;
+create trigger trg_vet_photos_updated_at before update on vet_photos
+  for each row execute function set_updated_at();
+
 -- ─────────────────────────────────────────────────────────────────────────
 -- 데이터: 약품 거래명세표 (농장에 약품을 전달할 때 주는 거래명세표를 사진으로 찍어 읽어 둔 기록)
 --
@@ -932,7 +961,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports','drug_statements','placement_reports']
+  foreach t in array array['farms','drugs','vaccines','feeds','programs','batches','medication_logs','prescription_products','prescriptions','clinical_assessments','rodent_assessments','pre_shipment_inspections','move_permits','carriers','hen_shipments','necropsy_reports','vet_report_entries','vet_office_info','vet_saved_reports','drug_statements','placement_reports','vet_photos']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists authenticated_full_access on %I', t);

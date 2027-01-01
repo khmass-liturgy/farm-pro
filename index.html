@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20261231c">
+<link rel="stylesheet" href="css/styles.css?v=20270101a">
 </head>
 <body>
 
@@ -131,6 +131,9 @@
         </div>
         <div class="sidebar-item" onclick="showPage('vet-daily')">
           <span class="icon">🗓️</span> 일자별 근무내용
+        </div>
+        <div class="sidebar-item" onclick="showPage('vet-photos')">
+          <span class="icon">📷</span> 사진자료실
         </div>
       </div>
     </div>
@@ -852,6 +855,39 @@
         <div id="vetdaily-empty" class="empty-state" style="display:none">
           <div class="icon-big">🗓️</div>
           <p>선택한 달에 방문 기록이 없습니다. 입력대장에서 먼저 등록해주세요.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 공수의 보고서 › 사진자료실 (js/vetPhotos.js) -->
+    <div id="page-vet-photos" class="page">
+      <div class="search-bar">
+        <input type="month" id="vph-month" onchange="renderVetPhotos()" title="촬영한 달" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:13px; font-family:inherit; background:var(--bg-card);">
+        <button class="btn btn-outline btn-sm" onclick="vphShowAllPeriod()" title="달 구분 없이 모든 사진 보기">전체 기간</button>
+        <select id="vph-filter-cat" onchange="renderVetPhotos()" class="vph-filter"><option value="">전체 분류</option></select>
+        <select id="vph-filter-farm" onchange="renderVetPhotos()" class="vph-filter"><option value="">전체 농장</option></select>
+        <input class="search-input" id="vph-search" placeholder="🔍  내용·농장·분류 검색 (초성 가능)" oninput="renderVetPhotos()">
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">사진자료실 <span class="text-muted" id="vph-summary" style="font-weight:400;font-size:12px"></span></div>
+          <div class="flex-gap">
+            <label class="text-muted" style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="vph-check-all" onchange="toggleVphSelectAll(this.checked)"> 보이는 사진 모두 선택</label>
+            <span class="text-muted" id="vph-sel-count" style="font-size:12px"></span>
+            <button class="btn btn-outline btn-sm" id="vph-edit-btn" onclick="openVphEdit([...vphSelectedIds])" title="선택한 사진의 분류·농장·내용·촬영일을 한꺼번에 고칩니다" disabled>✏️ 선택 수정</button>
+            <button class="btn btn-outline btn-sm" id="vph-delete-btn" onclick="deleteSelectedVetPhotos()" disabled>🗑️ 선택 삭제</button>
+            <select id="vph-per-page" class="vph-filter" title="사진대지 한 장에 넣을 사진 수" style="padding:5px 8px;font-size:12px">
+              <option value="6">한 장에 6매</option><option value="4">한 장에 4매</option><option value="2">한 장에 2매</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="vph-print-btn" onclick="printVetPhotoSheet()" title="체크한 사진을 촬영일 순으로 사진대지(일자·분류·장소·내용)로 인쇄" disabled>🖨️ 사진대지 인쇄</button>
+            <button class="btn btn-outline btn-sm" id="vph-pdf-btn" onclick="pdfFromPrint(this, vphPdfName(), printVetPhotoSheet)" title="체크한 사진의 사진대지를 PDF 파일로 저장" disabled>📥 사진대지 PDF</button>
+          </div>
+        </div>
+        <div id="vph-notice"></div>
+        <div id="vph-list" style="padding:0 16px 16px"></div>
+        <div id="vph-empty" class="empty-state" style="display:none">
+          <div class="icon-big">📷</div>
+          <p id="vph-empty-text">아직 올린 사진이 없습니다.</p>
         </div>
       </div>
     </div>
@@ -2439,6 +2475,64 @@
 </div>
 
 <!-- 모달: 공수의 보고서 — 일자별 근무내용의 관련자료 사진(날짜별, 올린 순서대로) -->
+<!-- 모달: 공수의 보고서 › 사진자료실 — 사진 올리기 (js/vetPhotos.js) -->
+<div class="modal-bg" id="modal-vph-upload">
+  <div class="modal modal-wide" style="width:760px; max-width:97vw;">
+    <div class="modal-header">
+      <div class="modal-title">📷 사진자료실 — 사진 올리기</div>
+      <button class="modal-close" onclick="closeVphUpload()">✕</button>
+    </div>
+    <p class="text-muted mb-16">고른 사진 모두에 아래 분류·농장·내용이 같이 들어갑니다(올린 뒤 사진마다 고칠 수 있습니다). 촬영일은 사진 파일에 적힌 찍은 날짜로 채워지며, 사진마다 바꿀 수 있습니다.</p>
+    <div class="form-row">
+      <div class="form-group"><label>분류 *</label>
+        <select id="vph-up-cat" onchange="onVphCatChange('vph-up')"></select>
+        <input id="vph-up-cat-custom" maxlength="30" placeholder="새 분류 이름 (예: 수질검사) — 다음부터 선택 목록에 남습니다" style="display:none;margin-top:6px">
+      </div>
+      <div class="form-group"><label>농장</label><select id="vph-up-farm"><option value="">농장 없음(선택 안 함)</option></select></div>
+    </div>
+    <div class="form-group"><label>내용</label><input id="vph-up-caption" maxlength="200" placeholder="사진대지의 「내용」 칸 (예: 맹장 출혈 소견 / AI 간이키트 음성 / 계사 환기 상태)"></div>
+    <div class="flex-gap mb-16" style="flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="document.getElementById('vph-up-file').click()">🖼️ 사진 고르기</button>
+      <input type="file" id="vph-up-file" accept="image/*" multiple style="display:none" onchange="onVphUpFiles(this)">
+      <span class="text-muted" style="font-size:12px">촬영일 한꺼번에</span>
+      <input type="date" id="vph-up-alldate" min="1900-01-01" max="2999-12-31" style="padding:4px 8px;font-size:12px">
+      <button class="btn btn-outline btn-sm" onclick="vphApplyAllDate()">모두 적용</button>
+      <span class="text-muted" id="vph-up-status" style="font-size:12px"></span>
+    </div>
+    <div id="vph-up-list" class="vph-up-list"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeVphUpload()">취소</button>
+      <button class="btn btn-primary" id="vph-up-save" onclick="saveVphUpload()" disabled>올리기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 모달: 공수의 보고서 › 사진자료실 — 사진 정보 보기·수정(한 장 / 여러 장 일괄) -->
+<div class="modal-bg" id="modal-vph-edit">
+  <div class="modal" style="width:620px; max-width:97vw;">
+    <div class="modal-header">
+      <div class="modal-title" id="vph-edit-title">사진 정보</div>
+      <button class="modal-close" onclick="closeModal('modal-vph-edit')">✕</button>
+    </div>
+    <div id="vph-edit-preview" class="vph-edit-preview"></div>
+    <p id="vph-edit-hint" class="text-muted mb-16" style="display:none">바꿀 칸만 고르거나 적으세요. 「(그대로)」나 빈 칸은 사진마다 원래 값이 남습니다.</p>
+    <div class="form-row">
+      <div class="form-group"><label>촬영일</label><input id="vph-edit-date" type="date" min="1900-01-01" max="2999-12-31"></div>
+      <div class="form-group"><label>분류</label>
+        <select id="vph-edit-cat" onchange="onVphCatChange('vph-edit')"></select>
+        <input id="vph-edit-cat-custom" maxlength="30" placeholder="새 분류 이름 — 다음부터 선택 목록에 남습니다" style="display:none;margin-top:6px">
+      </div>
+    </div>
+    <div class="form-group"><label>농장</label><select id="vph-edit-farm"><option value="">농장 없음(선택 안 함)</option></select></div>
+    <div class="form-group"><label>내용</label><input id="vph-edit-caption" maxlength="200" placeholder="사진대지의 「내용」 칸"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="vph-edit-delete" onclick="deleteVphFromEdit()" style="margin-right:auto">삭제</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-vph-edit')">취소</button>
+      <button class="btn btn-primary" id="vph-edit-save" onclick="saveVphEdit()">저장</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modal-vet-photos">
   <div class="modal modal-wide" style="width:760px; max-width:97vw;">
     <div class="modal-header">
@@ -2705,7 +2799,7 @@
      쓰는 시점(사진 저장·이메일 발송)엔 이미 다 로드돼 있다. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/config.js?v=20261222c"></script>
-<script src="js/supabaseClient.js?v=20261231c"></script>
+<script src="js/supabaseClient.js?v=20270101a"></script>
 <script src="js/auth.js?v=20261015a"></script>
 <script src="js/googleDrive.js?v=20261030e"></script>
 <script src="js/breedStandards.js?v=20261228b"></script>
@@ -2730,15 +2824,16 @@
 <script src="js/henShipment.js?v=20261230j"></script>
 <script src="js/necropsyReport.js?v=20261231a"></script>
 <script src="js/placementReport.js?v=20261230j"></script>
-<script src="js/vetReport.js?v=20261229a"></script>
+<script src="js/vetReport.js?v=20270101a"></script>
+<script src="js/vetPhotos.js?v=20270101a"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>
 <script src="js/schedule.js?v=20261228a"></script>
 <script src="js/dashboard.js?v=20261230e"></script>
 <script src="js/reports.js?v=20261015a"></script>
 <script src="js/print.js?v=20261231a"></script>
-<script src="js/backup.js?v=20261230a"></script>
+<script src="js/backup.js?v=20270101a"></script>
 <script src="js/weather.js?v=20261224a"></script>
-<script src="js/app.js?v=20261231a"></script>
+<script src="js/app.js?v=20270101a"></script>
 </body>
 </html>
