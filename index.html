@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon.ico?v=20261031c">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261031b">
 <link rel="manifest" href="manifest.webmanifest?v=20261031b">
-<link rel="stylesheet" href="css/styles.css?v=20270101a">
+<link rel="stylesheet" href="css/styles.css?v=20270101b">
 </head>
 <body>
 
@@ -2539,15 +2539,38 @@
       <div class="modal-title" id="vetphoto-title">관련자료 사진</div>
       <button class="modal-close" onclick="closeModal('modal-vet-photos')">✕</button>
     </div>
-    <p class="text-muted mb-16">사진은 올린 순서대로 번호가 붙어 그 순서로 인쇄됩니다. ◀ ▶로 순서를 바꾸고 ✕로 지울 수 있습니다. 한 번에 여러 장을 고르면 고른 순서대로 올라갑니다.</p>
-    <div class="flex-gap mb-16">
+    <p class="text-muted mb-16">사진은 올린 순서대로 번호가 붙어 그 순서로 인쇄됩니다. ◀ ▶로 순서를 바꾸고 ✕로 지울 수 있습니다. 한 번에 여러 장을 고르면 고른 순서대로 올라갑니다. 「사진자료실에서 가져오기」로 자료실에 올려 둔 사진을 넣을 수도 있습니다(✕로 빼도 자료실 사진은 그대로 남습니다).</p>
+    <div class="flex-gap mb-16" style="flex-wrap:wrap">
       <button class="btn btn-primary btn-sm" onclick="document.getElementById('vetphoto-file').click()">📷 사진 추가</button>
+      <button class="btn btn-outline btn-sm" onclick="openVphPicker()" title="공수의 보고서 › 사진자료실에 올려 둔 사진을 골라 넣습니다">🗂️ 사진자료실에서 가져오기</button>
       <input type="file" id="vetphoto-file" accept="image/*" multiple style="display:none" onchange="onVetPhotoFiles(this)">
       <span class="text-muted" id="vetphoto-status"></span>
     </div>
     <div id="vetphoto-grid" style="display:flex;flex-wrap:wrap;gap:12px"></div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal('modal-vet-photos')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 모달: 일자별 근무내용 관련자료 — 사진자료실에서 가져오기 (js/vetPhotos.js openVphPicker). 관련자료 창 위에 겹쳐 뜨도록 그 뒤에 둔다. -->
+<div class="modal-bg" id="modal-vph-pick">
+  <div class="modal modal-wide" style="width:820px; max-width:97vw;">
+    <div class="modal-header">
+      <div class="modal-title" id="vph-pick-title">🗂️ 사진자료실에서 가져오기</div>
+      <button class="modal-close" onclick="closeModal('modal-vph-pick')">✕</button>
+    </div>
+    <p class="text-muted mb-16">넣을 사진을 눌러 고르세요. 고른 사진은 촬영일 순으로 이 날 관련자료 끝에 붙습니다. 사진을 복사하지 않고 자료실 사진을 그대로 씁니다.</p>
+    <div class="flex-gap mb-16" style="flex-wrap:wrap">
+      <select id="vph-pick-range" class="vph-filter" onchange="renderVphPicker()"></select>
+      <label style="font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="vph-pick-farm" onchange="renderVphPicker()"> 이 농장 사진만</label>
+      <select id="vph-pick-cat" class="vph-filter" onchange="renderVphPicker()"></select>
+      <span class="text-muted" id="vph-pick-count" style="font-size:12px"></span>
+    </div>
+    <div id="vph-pick-list" class="vph-grid" style="max-height:56vh;overflow-y:auto"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-vph-pick')">취소</button>
+      <button class="btn btn-primary" id="vph-pick-save" onclick="saveVphPick()" disabled>넣기</button>
     </div>
   </div>
 </div>
@@ -2825,7 +2848,7 @@
 <script src="js/necropsyReport.js?v=20261231a"></script>
 <script src="js/placementReport.js?v=20261230j"></script>
 <script src="js/vetReport.js?v=20270101a"></script>
-<script src="js/vetPhotos.js?v=20270101a"></script>
+<script src="js/vetPhotos.js?v=20270101b"></script>
 <script src="js/clinicalAssessment.js?v=20261229a"></script>
 <script src="js/rodentControl.js?v=20261229a"></script>
 <script src="js/schedule.js?v=20261228a"></script>

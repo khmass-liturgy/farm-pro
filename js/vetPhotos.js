@@ -10,6 +10,9 @@
 // 사진은 긴 변 1600px JPEG(인쇄용, path)와 긴 변 480px 미리보기(목록용, thumb_path) 두 벌을 올린다 —
 // 목록에 인쇄용 원본을 그대로 띄우면 휴대폰에서 한 달 치만 열어도 수십 MB를 받게 된다.
 // 분류 목록은 기본 네 가지 + 지금까지 사진에 적힌 분류(직접 입력한 것)다 — 한 번 적은 분류는 다음부터 목록에 남는다.
+// 일자별 근무내용 관련자료 창의 「🗂️ 사진자료실에서 가져오기」(openVphPicker)로 자료실 사진을 그날 기록에 넣는다.
+// 파일을 복사하지 않고 같은 경로를 vet_report_entries.photos에 넣으므로, 자료실 카드에는 어느 날 근무내용에 들어갔는지
+// 표시하고(vphUsageMap), 어느 한쪽에서 지워도 다른 쪽이 쓰는 파일은 저장소에 남긴다(vetPhotoPathInUse).
 
 const VPH_DEFAULT_CATS = ['부검', '간이키트', '환경', '기타'];
 const VPH_CUSTOM = '__custom__';
@@ -18,6 +21,8 @@ let vphSelectedIds = new Set();
 let vphUpFiles = [];     // 올리기 창에서 고른 사진: { file, date, url }
 let vphEditIds = [];     // 정보 수정 창이 고치는 사진 id(여러 장이면 일괄 수정)
 let vphUploading = false;
+let vphPickEntryId = null; // 가져오기 창이 사진을 넣을 일자별 근무내용 기록
+let vphPickIds = new Set();
 
 function vphEsc(t) {
   return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,6 +53,23 @@ function vetPhotoPathInUse(path, { exceptPhotoIds } = {}) {
   if (!path) return false;
   return load('vetReportEntries').some(e => (e.photos || []).includes(path)) ||
     load('vetPhotos').some(p => !(exceptPhotoIds && exceptPhotoIds.has(p.id)) && (p.path === path || p.thumbPath === path));
+}
+
+// 저장소 경로 → 그 사진이 들어간 일자별 근무내용 기록들(방문일 순).
+function vphUsageMap() {
+  const m = new Map();
+  load('vetReportEntries').forEach(e => (e.photos || []).forEach(path => {
+    if (!m.has(path)) m.set(path, []);
+    m.get(path).push(e);
+  }));
+  m.forEach(list => list.sort((a, b) => (a.visitDate || '').localeCompare(b.visitDate || '')));
+  return m;
+}
+function vphShortDate(ymd) { return ymd ? `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}` : ''; }
+function vphUsedBadge(entries) {
+  if (!entries?.length) return '';
+  const days = [...new Set(entries.map(e => vphShortDate(e.visitDate)))];
+  return `<div class="vph-used" title="일자별 근무내용 관련자료로 쓰는 중: ${entries.map(e => e.visitDate).join(', ')}">🗓️ 근무내용 ${days.slice(0, 3).join(', ')}${days.length > 3 ? ` 외 ${days.length - 3}일` : ''}</div>`;
 }
 
 // ── 분류 ──
@@ -188,6 +210,7 @@ async function renderVetPhotos() {
     return;
   }
   empty.style.display = 'none';
+  const usage = vphUsageMap();
   const groups = [];
   list.forEach(p => {
     const g = groups[groups.length - 1];
@@ -198,13 +221,13 @@ async function renderVetPhotos() {
     return `<div class="vph-group">
       <label class="vph-group-head"><input type="checkbox" ${allOn ? 'checked' : ''} onchange="toggleVphGroup('${g.date}', this.checked)">
         <strong>${vphDateLabel(g.date)}</strong> <span class="text-muted">${g.items.length}장</span></label>
-      <div class="vph-grid">${g.items.map(vphCardHtml).join('')}</div>
+      <div class="vph-grid">${g.items.map(p => vphCardHtml(p, usage)).join('')}</div>
     </div>`;
   }).join('');
   await vphLoadThumbs(box);
 }
 
-function vphCardHtml(p) {
+function vphCardHtml(p, usage) {
   const on = vphSelectedIds.has(p.id);
   const farm = p.farmName ? `${vphEsc(p.farmName)}${p.owner ? ` <span class="text-muted">(${vphEsc(p.owner)})</span>` : ''}` : '<span class="text-muted">농장 없음</span>';
   return `<div class="vph-card${on ? ' selected' : ''}">
@@ -215,6 +238,7 @@ function vphCardHtml(p) {
     <div class="vph-meta">
       <span class="vph-cat">${vphEsc(p.category)}</span> ${farm}
       ${p.caption ? `<div class="vph-caption">${vphEsc(p.caption)}</div>` : ''}
+      ${vphUsedBadge(usage?.get(p.path))}
     </div>
   </div>`;
 }
@@ -411,9 +435,16 @@ async function openVphEdit(ids) {
     if (vphEditIds[0] !== single.id) return;   // 그 사이에 다른 사진을 열었다
     preview.innerHTML = u
       ? `<a href="${u}" target="_blank" rel="noopener" title="새 창에서 원본 크기로 보기"><img src="${u}" alt=""></a>
-         <div class="text-muted" style="font-size:11px;margin-top:4px">${vphEsc(single.fileName || '')}${single.createdByEmail ? ` · 올린 사람 ${vphEsc(single.createdByEmail)}` : ''}</div>`
+         <div class="text-muted" style="font-size:11px;margin-top:4px">${vphEsc(single.fileName || '')}${single.createdByEmail ? ` · 올린 사람 ${vphEsc(single.createdByEmail)}` : ''}</div>
+         ${vphUsageLine(single)}`
       : '<div class="text-muted" style="font-size:12px">사진을 불러오지 못했습니다(인터넷 연결 확인).</div>';
   }
+}
+
+function vphUsageLine(p) {
+  const used = vphUsageMap().get(p.path);
+  if (!used?.length) return '';
+  return `<div style="font-size:12px;margin-top:4px">🗓️ 일자별 근무내용 관련자료로 쓰는 중: ${used.map(e => `${vphEsc(e.visitDate)} ${vphEsc(vetEntryView(e).owner || '')}`).join(', ')}</div>`;
 }
 
 async function saveVphEdit() {
@@ -448,7 +479,10 @@ async function saveVphEdit() {
 async function vphDelete(ids) {
   const photos = ids.map(id => load('vetPhotos').find(p => p.id === id)).filter(Boolean);
   if (!photos.length) return false;
-  if (!confirm(photos.length === 1 ? '이 사진을 사진자료실에서 삭제할까요? 되돌릴 수 없습니다.' : `선택한 사진 ${photos.length}장을 삭제할까요? 되돌릴 수 없습니다.`)) return false;
+  const usage = vphUsageMap();
+  const usedN = photos.filter(p => usage.has(p.path)).length;
+  const usedNote = usedN ? `\n\n${photos.length === 1 ? '이 사진은' : `이 중 ${usedN}장은`} 일자별 근무내용 관련자료에 들어가 있어, 그쪽에는 그대로 남습니다.` : '';
+  if (!confirm((photos.length === 1 ? '이 사진을 사진자료실에서 삭제할까요? 되돌릴 수 없습니다.' : `선택한 사진 ${photos.length}장을 삭제할까요? 되돌릴 수 없습니다.`) + usedNote)) return false;
   const gone = new Set();
   let failed = 0;
   for (const p of photos) {
@@ -524,4 +558,108 @@ function vphPdfName() {
   if (!list.length) return pdfDatedName('사진대지');
   const a = list[0].takenDate, b = list[list.length - 1].takenDate;
   return `사진대지_${a.slice(0, 7) === b.slice(0, 7) ? a.slice(0, 7) : `${a}~${b}`}`;
+}
+
+// ── 일자별 근무내용 관련자료로 가져오기 ──
+// 관련자료 사진 창(modal-vet-photos)에서 연다. 처음에는 그날·그 농장 사진부터 보여 주고, 없으면 범위를 넓혀
+// 사진이 있는 첫 범위(같은 날 → 같은 날 전체 농장 → 앞뒤 7일 이 농장 → 같은 달 전체)로 연다.
+// 고른 사진은 촬영일 순으로 그 기록의 사진 목록 끝에 붙는다(이미 들어 있는 사진은 다시 넣지 않는다).
+function vphShiftYmd(ymd, days) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+function vphPickRange(visitDate, mode) {
+  if (mode === 'day') return { from: visitDate, to: visitDate };
+  if (mode === 'week') return { from: vphShiftYmd(visitDate, -7), to: vphShiftYmd(visitDate, 7) };
+  if (mode === 'month') return { from: `${visitDate.slice(0, 7)}-01`, to: `${visitDate.slice(0, 7)}-31` };
+  return {};
+}
+function vphPickEntry() { return load('vetReportEntries').find(e => e.id === vphPickEntryId); }
+
+function openVphPicker() {
+  const e = vetPhotoEntry();
+  if (!e) return;
+  vphPickEntryId = e.id;
+  vphPickIds = new Set();
+  const v = vetEntryView(e);
+  const d = e.visitDate;
+  document.getElementById('vph-pick-title').textContent = `🗂️ 사진자료실에서 가져오기 — ${d} ${v.owner || ''}`;
+  const range = document.getElementById('vph-pick-range');
+  const w = vphPickRange(d, 'week');
+  range.innerHTML = `<option value="day">같은 날 (${vphShortDate(d)})</option>
+    <option value="week">앞뒤 7일 (${vphShortDate(w.from)}~${vphShortDate(w.to)})</option>
+    <option value="month">같은 달 (${Number(d.slice(5, 7))}월)</option>
+    <option value="all">전체 기간</option>`;
+  const farmChk = document.getElementById('vph-pick-farm');
+  farmChk.disabled = !v.farmId;
+  farmChk.parentElement.title = v.farmId ? `${v.farmName || ''} 사진만 보기` : '이 기록은 등록 농장과 이어져 있지 않아 농장으로 거를 수 없습니다';
+  const cat = document.getElementById('vph-pick-cat');
+  cat.innerHTML = '<option value="">전체 분류</option>' + vphCategories().map(c => `<option value="${vphEsc(c)}">${vphEsc(c)}</option>`).join('');
+  // 사진이 있는 첫 범위로 연다.
+  const tries = [['day', true], ['day', false], ['week', true], ['month', false]].filter(([, f]) => !f || v.farmId);
+  const [mode, farmOnly] = tries.find(([m, f]) => vetPhotosFor({ ...vphPickRange(d, m), farmId: f ? v.farmId : '' }).length) || ['month', false];
+  range.value = mode;
+  farmChk.checked = farmOnly;
+  openModal('modal-vph-pick');
+  renderVphPicker();
+}
+
+async function renderVphPicker() {
+  const e = vphPickEntry();
+  if (!e) return;
+  const v = vetEntryView(e);
+  const mode = document.getElementById('vph-pick-range').value;
+  const farmOnly = document.getElementById('vph-pick-farm').checked && !!v.farmId;
+  const category = document.getElementById('vph-pick-cat').value;
+  const list = vetPhotosFor({ ...vphPickRange(e.visitDate, mode), farmId: farmOnly ? v.farmId : '', category });
+  const inEntry = new Set(e.photos || []);
+  const live = new Set(list.map(p => p.id));
+  vphPickIds.forEach(id => { if (!live.has(id)) vphPickIds.delete(id); });
+  const box = document.getElementById('vph-pick-list');
+  const fresh = list.filter(p => !inEntry.has(p.path)).length;
+  document.getElementById('vph-pick-count').textContent = list.length ? `${list.length}장${fresh < list.length ? ` (이미 들어 있음 ${list.length - fresh})` : ''}` : '';
+  const btn = document.getElementById('vph-pick-save');
+  btn.disabled = !vphPickIds.size;
+  btn.textContent = vphPickIds.size ? `${vphPickIds.size}장 넣기` : '넣기';
+  if (!list.length) {
+    box.innerHTML = `<div class="text-muted" style="grid-column:1/-1;font-size:13px;padding:20px 0;text-align:center">${load('vetPhotos').length
+      ? '이 조건에 맞는 자료실 사진이 없습니다. 위에서 기간을 넓히거나 「이 농장 사진만」을 끄세요.'
+      : '사진자료실에 아직 사진이 없습니다. 공수의 보고서 › 📷 사진자료실에서 먼저 올려주세요.'}</div>`;
+    return;
+  }
+  box.innerHTML = list.map(p => {
+    const used = inEntry.has(p.path);
+    const on = vphPickIds.has(p.id);
+    return `<div class="vph-card vph-pick${on ? ' selected' : ''}${used ? ' used' : ''}" ${used ? 'title="이 날 관련자료에 이미 들어 있습니다"' : `onclick="toggleVphPick('${p.id}')"`}>
+      <div class="vph-thumb"><img data-path="${vphEsc(p.thumbPath || p.path)}" alt="" loading="lazy"></div>
+      <span class="vph-check">${used ? '<span class="vph-in">✔ 들어 있음</span>' : `<input type="checkbox" ${on ? 'checked' : ''} tabindex="-1">`}</span>
+      <div class="vph-meta">
+        <span class="vph-cat">${vphEsc(p.category)}</span> <span class="text-muted">${vphShortDate(p.takenDate)}</span> ${p.farmName ? vphEsc(p.farmName) : ''}
+        ${p.caption ? `<div class="vph-caption">${vphEsc(p.caption)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  await vphLoadThumbs(box);
+}
+
+function toggleVphPick(id) {
+  if (vphPickIds.has(id)) vphPickIds.delete(id); else vphPickIds.add(id);
+  renderVphPicker();
+}
+
+async function saveVphPick() {
+  const e = vphPickEntry();
+  if (!e || !vphPickIds.size) return;
+  const have = new Set(e.photos || []);
+  const add = load('vetPhotos').filter(p => vphPickIds.has(p.id) && !have.has(p.path)).sort(vphChrono).map(p => p.path);
+  const btn = document.getElementById('vph-pick-save');
+  btn.disabled = true;
+  try {
+    // saveVetPhotos(js/vetReport.js)는 관련자료 창이 열어 둔 기록에 저장하고 그 창과 목록을 다시 그린다.
+    if (vetPhotoEntryId !== e.id) vetPhotoEntryId = e.id;
+    await saveVetPhotos([...(e.photos || []), ...add]);
+  } catch (err) { alert('사진을 넣지 못했습니다: ' + err.message); btn.disabled = false; return; }
+  closeModal('modal-vph-pick');
+  const st = document.getElementById('vetphoto-status');
+  if (st) st.textContent = `사진자료실에서 ${add.length}장을 넣었습니다.`;
 }

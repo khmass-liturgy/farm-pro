@@ -1,17 +1,17 @@
 # Graph Report - farm-pro  (2027-01-01)
 
 ## Corpus Check
-- 51 files · ~174,051 words
+- 51 files · ~175,087 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .webmanifest 1)
 
 ## Summary
-- 1427 nodes · 2933 edges · 65 communities (60 shown, 5 thin omitted)
+- 1439 nodes · 2968 edges · 65 communities (60 shown, 5 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 56 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c13b2870`
+- Built from commit: `36d17e59`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -83,10 +83,10 @@
 2. `dstReadExtra()` - 21 edges
 3. `openDrugStatementModal()` - 17 edges
 4. `saveDrugStatement()` - 17 edges
-5. `vetEntriesForYm()` - 16 edges
-6. `renderPrograms()` - 15 edges
-7. `renderVetPhotos()` - 15 edges
-8. `vetDefaultYm()` - 15 edges
+5. `renderVetPhotos()` - 16 edges
+6. `vetEntriesForYm()` - 16 edges
+7. `vetDefaultYm()` - 15 edges
+8. `renderPrograms()` - 15 edges
 9. `openMovePermitModal()` - 14 edges
 10. `dstRenderPhoto()` - 14 edges
 
@@ -336,8 +336,8 @@ Cohesion: 0.17
 Nodes (17): sealCache, sealCachedUrl(), sealCells(), sealFontChars, sealLoadFont(), sealMakeDataUrl(), sealName(), sealPrepareFont() (+9 more)
 
 ### Community 63 - "vetPhotos.js"
-Cohesion: 0.09
-Nodes (46): buildVetPhotoSheetHtml(), closeVphUpload(), deleteSelectedVetPhotos(), deleteVphFromEdit(), onVphUpFiles(), openVetPhotoUpload(), openVphEdit(), populateVphFilters() (+38 more)
+Cohesion: 0.08
+Nodes (58): buildVetPhotoSheetHtml(), closeVphUpload(), deleteSelectedVetPhotos(), deleteVphFromEdit(), onVphUpFiles(), openVetPhotoUpload(), openVphEdit(), openVphPicker() (+50 more)
 
 ### Community 64 - "openProgramModal"
 Cohesion: 0.24
@@ -345,20 +345,20 @@ Nodes (10): applyProgramAutoName(), applyProgramBreedDefault(), currentProgramFa
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-2047`, `RFC-2231`, `RFC-822`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 309 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 310 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **What connects `RFC-2047`, `RFC-2231`, `RFC-822` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `programs.js` be split into smaller, more focused modules?**
   _Cohesion score 0.11231884057971014 - nodes in this community are weakly interconnected._
-- **Why does `kakaoSendSelectedPrograms()` connect `renderPrograms` to `programs.js`, `movePermitBulk.js`?**
-  _High betweenness centrality (0.006) - this node is a cross-community bridge._
+- **Why does `buildProgramPrintHtml()` connect `movePermitBulk.js` to `renderPrograms`?**
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Should `drugSearch.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
 - **Should `preShipment.js` be split into smaller, more focused modules?**

@@ -634,6 +634,13 @@ option.opt-inject { color: #c62828; font-weight: 700; }
 .vph-up-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; font-size: 12px; }
 .vph-edit-preview { margin-bottom: 14px; text-align: center; }
 .vph-edit-preview img { max-width: 100%; max-height: 46vh; object-fit: contain; border-radius: var(--radius-sm); background: #f1f3f5; }
+.vph-used { margin-top: 3px; font-size: 11px; color: var(--teal); font-weight: 600; }
+.vph-pick { cursor: pointer; }
+.vph-pick .vph-thumb { cursor: pointer; }
+.vph-pick.used { opacity: .55; cursor: default; }
+.vph-pick.used .vph-thumb { cursor: default; }
+.vph-pick .vph-check { pointer-events: none; }
+.vph-in { font-size: 11px; font-weight: 700; color: var(--teal); line-height: 1.4; padding: 0 2px; }
 @media (max-width: 600px) {
   .vph-grid, .vph-up-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   #vph-list { padding: 0 10px 12px !important; }
